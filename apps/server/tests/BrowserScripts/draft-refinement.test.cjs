@@ -30,6 +30,8 @@ async function fixture(t, {available=true, sources=[], uuidAvailable=true}={}) {
     </details></aside></div></main>`, {url:'https://support.example.test/dashboard/conversations/WF-SYNTHETIC',runScripts:'outside-only',pretendToBeVisual:true});
   t.after(() => dom.window.close());
   const {window} = dom, requests=[], timers=[], announcements=[], feedbackUses=[], feedbackViews=[]; window.wayfindrAssistFeedback={used:(...args)=>feedbackUses.push(args),viewed:(...args)=>feedbackViews.push(args)};
+  // Start acting as the user after jsdom has finished the initial page lifecycle.
+  const pageShown = new Promise(resolve => window.addEventListener('pageshow', resolve, {once:true}));
   let time=0, uuid=0, sends=0, storageWrites=0;
   Object.defineProperty(window.performance,'now',{value:()=>time});
   Object.defineProperty(window.crypto,'randomUUID',{value:uuidAvailable?()=>`11111111-1111-4111-8111-${String(++uuid).padStart(12,'0')}`:undefined});
@@ -44,7 +46,7 @@ async function fixture(t, {available=true, sources=[], uuidAvailable=true}={}) {
   window.addEventListener('wayfindr:assist-action',event=>announcements.push(event.detail.message));
   window.document.addEventListener('submit',event=>{event.preventDefault();if(event.target.matches('[data-reply-composer]'))sends++;});
   const shell=window.document.querySelector('[data-reply-shell]'), body=shell.querySelector('[data-reply-body]');body.value=original;
-  window.eval(script('assist-draft-review-script'));window.eval(script('draft-refinement-script'));await flush();
+  window.eval(script('assist-draft-review-script'));window.eval(script('draft-refinement-script'));await pageShown;
   const byPath=pathname=>requests.filter(request=>request.url.pathname===pathname);
   const pending = (id=generation) => ({generation:id,draft_revision:JSON.parse((byPath('/refine').at(-1)||byPath('/refine/authorize').at(-1)).options.body).draft_revision,policy_revision:'policy',state:'pending',expires_at:2000000000,ttl_seconds:900,preview:null,sources:[]});
   const authorized = () => ({...pending(),state:'authorized'});

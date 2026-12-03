@@ -173,14 +173,13 @@ test('the brand token actually reads the configured one, in both themes', async 
   await widget.open();
   await settle();
 
-  // JSDOM does not resolve var(), so the declaration itself comes back — which
-  // is the thing under test.
-  const declared = dom.window.getComputedStyle(widget.root).getPropertyValue('--wf-brand');
-
-  assert.match(declared, /var\(--wf-brand-configured\s*,/);
-  assert.match(declared, /#0D6F68/, 'Wayfindr’s own colour remains the fallback');
+  const brand = () => dom.window.getComputedStyle(widget.root).getPropertyValue('--wf-brand');
+  assert.equal(brand(), '#7C3AED');
+  widget.root.setAttribute('data-wf-theme', 'dark');
+  assert.equal(brand(), '#8243EE');
 
   const css = [...dom.window.document.querySelectorAll('style')].map((s) => s.textContent).join('');
+  assert.match(css, /--wf-brand:var\(--wf-brand-configured,\s*#0D6F68\)/, 'Wayfindr’s own colour remains the fallback');
 
   // Both dark rules: the prefers-color-scheme query and the explicit attribute.
   assert.equal((css.match(/--wf-brand:var\(--wf-brand-configured-dark,/g) || []).length, 2);
