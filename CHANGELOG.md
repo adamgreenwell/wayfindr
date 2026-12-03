@@ -30,7 +30,7 @@ missed while skimming.
 
 ## [Unreleased]
 
-## [1.7.1] - 2026-11-13
+## [1.7.1] - 2026-12-03
 
 **No operator action required.** There are no migrations and no configuration
 changes. Installs that scan attachments with ClamAV get stricter verdict
@@ -59,8 +59,12 @@ handling automatically.
 
 ### Changed
 
-- Runtime dependencies were updated: `laravel/framework` 13.42, `laravel/reverb`
-  1.13, `laravel/ai` 1.4 and `predis/predis` 3.7.
+- Updated runtime dependencies, including Laravel Framework 13.44.1, Laravel AI
+  1.4.2, Reverb 1.14.0, Tinker 3.2.0, Predis 3.8.0, and Guzzle 7.17.0.
+- Updated development dependencies to Laravel PAO 1.1.6, Pint 1.32.3,
+  Collision 8.9.6, Terser 5.51.3, and jsdom 31.0.1. The widget color and
+  dashboard draft-refinement tests now account for jsdom 31's behavior.
+- Updated the release workflow to Docker Login Action 4.8.0.
 
 ### Fixed
 
