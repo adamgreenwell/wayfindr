@@ -79,6 +79,15 @@ def run(command, *, timeout=45):
                           env=SAFE_ENV, timeout=timeout, check=True).stdout.decode().strip()
 
 
+def docker_setup_run(step, command, *, timeout=45):
+    # These static step names locate a pre-Start provisioning failure without
+    # publishing command output, host details or any later application secrets.
+    try:
+        return run(command, timeout=timeout)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        raise Blocked(f"docker_setup_{step}_failed") from None
+
+
 def digest(path):
     with path.open("rb") as stream:
         return file_digest(stream, "sha256").hexdigest()
@@ -124,7 +133,19 @@ def hosted_vm():
 def verify_publications():
     preflight = module_at("update_vm_preflight", ROOT / "scripts/self-host/update_vm_preflight.py")
     gate = preflight.assess(SOURCE["tag"], TARGET["tag"], helper_tag=SOURCE["tag"])
-    require(gate["status"] == "ready", "public_release_gate_blocked")
+    if gate["status"] != "ready":
+        # The gate emits fixed public codes; include one in the sanitized
+        # receipt so a transient metadata refusal is distinguishable from an
+        # immutable publication mismatch. Never include fetched response text.
+        allowed_codes = set(preflight.REASONS) | {"stable_tag_required", "target_must_be_newer",
+                                                   "upgrade_floor_not_met"}
+        first = next(((item.get("role"), item.get("code")) for item in gate.get("reasons", [])
+                      if item.get("role") in {"source", "target", "helper", "pair"}
+                      and item.get("code") in allowed_codes), None)
+        reason = "public_release_gate_blocked"
+        if first is not None:
+            reason += f"_{first[0]}_{first[1]}"
+        raise Blocked(reason)
     for name, expected in (("source", SOURCE), ("target", TARGET)):
         observed = gate[name]
         require(all(observed[key] == value for key, value in expected.items()), "published_identity_mismatch")
@@ -152,7 +173,7 @@ def source_distribution(helper):
 
 
 def configure_docker(store):
-    run(["systemctl", "stop", "docker.service", "docker.socket", "containerd.service"])
+    docker_setup_run("stop_services", ["systemctl", "stop", "docker.service", "docker.socket", "containerd.service"])
     engine_pin = f"5:{DOCKER_VERSION}-1~ubuntu.24.04~noble"
     compose_pin = f"{COMPOSE_VERSION}-1~ubuntu.24.04~noble"
     docker_file = Path("/etc/docker/daemon.json")
@@ -167,24 +188,25 @@ def configure_docker(store):
 
     key = Path("/etc/apt/keyrings/wayfindr-docker.asc")
     key.parent.mkdir(exist_ok=True)
-    run(["curl", "--fail", "--silent", "--show-error", "--proto", "=https", "--max-time", "30",
+    docker_setup_run("fetch_signing_key", ["curl", "--fail", "--silent", "--show-error", "--proto", "=https", "--max-time", "30",
          "--output", str(key), "https://download.docker.com/linux/ubuntu/gpg"])
     # Docker's signing key is public. The primary fingerprint pins the trust root.
-    key_fields = [row.split(":") for row in run(["gpg", "--batch", "--with-colons", "--show-keys", str(key)]).splitlines()]
-    require(sum(row[0] == "pub" for row in key_fields) == 1
-            and next(row[9] for row in key_fields if row[0] == "fpr") == "9DC858229FC7DD38854AE2D88D81803C0EBFCD88",
+    key_fields = [row.split(":") for row in docker_setup_run("inspect_signing_key", ["gpg", "--batch", "--with-colons", "--show-keys", str(key)]).splitlines()]
+    fingerprints = [row[9] for row in key_fields if len(row) > 9 and row[0] == "fpr"]
+    require(sum(row[0] == "pub" for row in key_fields) == 1 and len(fingerprints) == 1
+            and fingerprints[0] == "9DC858229FC7DD38854AE2D88D81803C0EBFCD88",
             "unexpected_docker_signing_key")
     key.chmod(0o644)
     Path("/etc/apt/sources.list.d/docker.sources").write_text(
         f"Types: deb\nURIs: https://download.docker.com/linux/ubuntu\nSuites: noble\n"
         f"Components: stable\nArchitectures: amd64\nSigned-By: {key}\n")
-    run(["apt-get", "--quiet", "update"], timeout=180)
-    run(["apt-get", "--quiet", "--yes", "install", f"docker-ce={engine_pin}", f"docker-ce-cli={engine_pin}",
+    docker_setup_run("apt_update", ["apt-get", "--quiet", "update"], timeout=180)
+    docker_setup_run("apt_install", ["apt-get", "--quiet", "--yes", "install", f"docker-ce={engine_pin}", f"docker-ce-cli={engine_pin}",
          f"docker-compose-plugin={compose_pin}", "containerd.io"], timeout=420)
-    run(["systemctl", "restart", "containerd.service", "docker.service"])
-    engine = run(DOCKER + ["version", "--format", "{{.Server.Version}}"])
-    compose = run(DOCKER + ["compose", "version", "--short"]).removeprefix("v")
-    info = json.loads(run(DOCKER + ["info", "--format", "{{json .}}"]))
+    docker_setup_run("restart_services", ["systemctl", "restart", "containerd.service", "docker.service"])
+    engine = docker_setup_run("inspect_engine", DOCKER + ["version", "--format", "{{.Server.Version}}"])
+    compose = docker_setup_run("inspect_compose", DOCKER + ["compose", "version", "--short"]).removeprefix("v")
+    info = json.loads(docker_setup_run("inspect_store", DOCKER + ["info", "--format", "{{json .}}"]))
     driver_status = dict(info["DriverStatus"] or ())
     if store == "classic":
         require(info["Driver"] == "overlay2" and "driver-type" not in driver_status, "classic_store_unverified")
@@ -193,8 +215,10 @@ def configure_docker(store):
     require(engine == DOCKER_VERSION and compose == COMPOSE_VERSION and info["DockerRootDir"] == str(DAEMON_DATA)
             and not any("rootless" in item or "userns" in item for item in info["SecurityOptions"]),
             "unexpected_docker_configuration")
-    require(run(DOCKER + ["ps", "-aq"]) == "" and run(DOCKER + ["image", "ls", "-aq"]) == ""
-            and run(DOCKER + ["volume", "ls", "-q"]) == "", "docker_store_already_used")
+    require(docker_setup_run("inspect_containers", DOCKER + ["ps", "-aq"]) == ""
+            and docker_setup_run("inspect_images", DOCKER + ["image", "ls", "-aq"]) == ""
+            and docker_setup_run("inspect_volumes", DOCKER + ["volume", "ls", "-q"]) == "",
+            "docker_store_already_used")
     require(shutil.disk_usage("/var/lib").free >= 6 * 1024**3, "guest_disk_insufficient")
     return {"architecture": "amd64", "os": "ubuntu-24.04", "docker": engine, "compose": compose, "store": store}
 
