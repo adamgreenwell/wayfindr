@@ -307,6 +307,33 @@ maintenance posture below); a live backup is safe, and restore verifies
 attachment integrity either way, but a row whose binary was deleted in the same
 instant is only ever a concern on a live backup.
 
+## Protective backups for managed updates
+
+An enrolled managed update takes a fresh protective backup while the helper
+holds application writes. Check the original operation with
+`sudo wayfindr-updater status --json` while it is active, or supply its UUID to
+the [host status command](managed-updater.md#inspect-and-recover-the-same-operation)
+to inspect a retained operation. Local custody records that the helper verified
+the archive bytes, manifest, source identity, SQL dump and included local
+attachments. The archive is held under the root-only operation directory on
+the same host. Keep an independent backup and recovery plan for loss of that host.
+
+If an offsite backup disk is configured, protective archives use a separate
+`protective/<operation-uuid>` prefix. The upload check verifies that the object
+exists and matches the local byte count. A successful restore is a separate
+test against the exact archive on a disposable compatible installation.
+Keep the original `APP_KEY` and any required `APP_PREVIOUS_KEYS` secured
+separately, preserve the latest erasure ledger, and retain access to external
+attachment stores. The managed archive does not contain those external
+attachment binaries or the original decryption keys.
+
+If a managed update is interrupted, follow the
+[same-operation recovery runbook](managed-updater.md#inspect-and-recover-the-same-operation).
+Ordinary restore refuses while a managed hold is active, including with
+`--force`. Once migration may have run, returning to the old image cannot
+reverse schema changes. A [separate restore drill](managed-update-qualification.md#separate-restore-drill)
+is how to demonstrate data recovery without touching the original installation.
+
 ## Restoring
 
 Restore replaces the database wholesale and puts local attachment binaries back
@@ -380,7 +407,8 @@ Three things to know:
     enough:
 
     ```bash
-    tar -xzOf /backups/<prefix>/wayfindr-backup-YYYYMMDD-HHMMSS-xxxxxx.tar.gz ./manifest.json
+    read -r -p 'Local backup archive path: ' archive
+    tar -xzOf "$archive" ./manifest.json
     ```
 
     Read `wayfindr_commit` (identifies the exact code, even when the version is

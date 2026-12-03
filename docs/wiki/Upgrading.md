@@ -2,11 +2,10 @@
 
 [Back to Home](Home)
 
-Treat an upgrade as an operator change, not merely an image pull. Back up first,
-read the release notes, and have a rollback target before changing a persistent
-installation.
+Before changing a persistent installation, read the release notes, take a
+backup and confirm how you would recover the application and its data.
 
-## Installer-Managed Stack
+## Unenrolled Installer-Managed Stack
 
 From the directory containing the generated `wayfindr` folder:
 
@@ -17,6 +16,19 @@ From the directory containing the generated `wayfindr` folder:
 The installer resolves the newest release, refreshes the stack files, pulls the
 image, and restarts the services. Its preflight and the artifact enforce actions
 that apply to the `image` profile before migration or before serving traffic.
+
+## Enrolled Managed Updater
+
+On an eligible official Linux VM, enrollment is an explicit host administrator
+action. After enrollment, use **Operator → Updates** to review and approve a
+stable release. If the web application goes offline, SSH into the host to
+inspect the same operation. Follow the
+[managed updater runbook](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/managed-updater.md#operator-runbook)
+for enrollment, reconnecting, checking the target release and recovering after a
+failure. Managed updates remain under disposable-VM qualification.
+
+For external Docker, source builds, and platform- or hosting-managed
+installations, use the deployment process that owns the stack.
 
 ## Host-Managed PHP
 
@@ -47,9 +59,12 @@ profile and already carries these dependencies.
 
 1. Confirm the currently running version in `/operator`.
 2. Read the target [GitHub release](https://github.com/adamgreenwell/wayfindr/releases).
-3. Take a fresh backup and verify the offsite copy.
+3. Take a fresh backup. Verify any offsite copy and keep a tested restore path.
 4. Check the release's required actions and advisory notices.
-5. Preserve the previous image tag and environment so rollback remains possible.
+5. Preserve the previous image reference and configuration securely. If migration
+   has started, an old image and configuration cannot reverse schema changes.
+   Follow the [backup and restore guide](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/backup-restore.md)
+   for data recovery.
 
 Dependency-only security refreshes are still normal upgrades. Wayfindr-built
 images carry the reviewed dependency set. After completing any applicable
@@ -57,10 +72,9 @@ pre-pull actions, host installs should update the checkout, run
 `composer install --no-dev --prefer-dist --no-interaction` from `apps/server`,
 and verify `composer audit --locked` before serving traffic.
 
-Do not bypass a release guard casually. A refusal is designed to keep the old
-release running when the new artifact cannot safely continue. Follow the
-on-screen action, or step through an intermediate release if the guard says the
-upgrade skipped required work.
+Follow a release guard's on-screen action or step through an intermediate
+release if required work was skipped. For a managed update that needs recovery,
+check the host operation before attempting another upgrade.
 
 The authoritative behavior is documented in the
 [release manifest guide](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/release-manifest.md)

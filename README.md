@@ -13,9 +13,8 @@ and still accepts the original Wayfindr-signed proxy format for existing
 integrations. Older `v0.7.0` predates that direct-provider support. See the
 [inbound mail guide](docs/self-hosting/inbound-mail.md) for the exact contracts.
 
-The capability list below describes public `v1.4.4` at `8ce37cb4`.
-The Status section separates implementation, verified public artifacts and
-ARM64 source/ordinary-recovery evidence from open managed-update qualification.
+See [the latest stable release](https://github.com/adamgreenwell/wayfindr/releases/latest)
+for current release notes and published artifacts.
 
 - install a small widget on a site, themed to match it and speaking the
   visitor's language;
@@ -157,8 +156,17 @@ Start with [data-responsibility.md](docs/privacy/data-responsibility.md), the
 
 ## Status
 
-The latest public release is [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
-at `8ce37cb41cc2b0a94d3ca038ee0b29164ea539b4`, with release notes dated
+See [the latest stable release](https://github.com/adamgreenwell/wayfindr/releases/latest)
+for the current version, release notes and published artifacts. The
+[managed updater guide](docs/self-hosting/managed-updater.md) covers the opt-in
+update and recovery procedure. Production qualification and independent
+operator acceptance remain open in [#1115](https://github.com/adamgreenwell/wayfindr/issues/1115)
+and [#1116](https://github.com/adamgreenwell/wayfindr/issues/1116).
+
+### Dated v1.4.4 publication and update attempt (October 2026)
+
+Public [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4)
+is frozen at `8ce37cb41cc2b0a94d3ca038ee0b29164ea539b4`, with release notes dated
 October 12, 2026. All five [exact-main CI jobs](https://github.com/adamgreenwell/wayfindr/actions/runs/38301307593)
 and the [guarded publisher](https://github.com/adamgreenwell/wayfindr/actions/runs/38321421228)
 passed. Root and independent public audits verified the Release/assets, exact
@@ -185,12 +193,7 @@ Another fresh pair needs separate authorization and scoped container TCP/TLS
 and object-store admission before Start. Complete application upgrade, recovery
 and separate-VM restore remain independent gates. Managed updates are **not
 qualified for production use**, with **0/100** managed scenarios qualified.
-U8/#1115, U9/#1116, #1153 and epic #1107 remain open.
-
-Development source now identifies the next line as `1.5.0-dev`. The
-required-action declaration remains empty; standing notices and all retained
-release history remain intact. This housekeeping publishes no release and does
-not choose its feature scope.
+At that checkpoint, U8/#1115, U9/#1116, #1153 and epic #1107 remained open.
 
 ### Dated v1.4.0 publication (October 10, 2026)
 
