@@ -217,7 +217,10 @@ def configure_docker(store):
     docker_setup_run("apt_update", ["apt-get", "--quiet", "update"], timeout=180)
     docker_setup_run("apt_install", ["apt-get", "--quiet", "--yes", "install", f"docker-ce={engine_pin}", f"docker-ce-cli={engine_pin}",
          f"docker-compose-plugin={compose_pin}", "containerd.io"], timeout=420)
-    docker_setup_run("restart_services", ["systemctl", "restart", "containerd.service", "docker.service"])
+    docker_setup_run("reload_units", ["systemctl", "daemon-reload"])
+    docker_setup_run("validate_daemon", ["/usr/bin/dockerd", "--validate", "--config-file", str(docker_file)])
+    docker_setup_run("restart_containerd", ["systemctl", "restart", "containerd.service"])
+    docker_setup_run("restart_docker", ["systemctl", "restart", "docker.service"])
     engine = docker_setup_run("inspect_engine", DOCKER + ["version", "--format", "{{.Server.Version}}"])
     compose = docker_setup_run("inspect_compose", DOCKER + ["compose", "version", "--short"]).removeprefix("v")
     info = json.loads(docker_setup_run("inspect_store", DOCKER + ["info", "--format", "{{json .}}"]))

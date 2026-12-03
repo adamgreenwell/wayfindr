@@ -493,6 +493,19 @@ class PublicationGateTest(unittest.TestCase):
                 report = self.blocked(code)
                 self.assertNotIn("secret=", json.dumps(report))
 
+    def test_public_rate_limit_is_distinct_from_other_http_failures(self):
+        for status, headers, code in ((403, {"X-RateLimit-Remaining": "0"}, "public_rate_limited"),
+                                      (403, {"Retry-After": "60"}, "public_rate_limited"),
+                                      (429, {}, "public_rate_limited"),
+                                      (403, {}, "public_metadata_unavailable"),
+                                      (404, {}, "public_artifact_not_found")):
+            with self.subTest(status=status, headers=headers):
+                self.fixture = Fixture()
+                self.fixture.urls[self.fixture.release_url()] = urllib.error.HTTPError(
+                    self.fixture.release_url(), status, "secret=forbidden", headers, None)
+                report = self.blocked(code)
+                self.assertNotIn("secret=", json.dumps(report))
+
     def test_response_type_and_size_are_bounded_for_injected_fetch(self):
         for value, code in (("{}", "public_metadata_invalid"), (b" " * (preflight.MAX_BODY + 1), "public_response_too_large")):
             with self.subTest(code=code):
