@@ -1,0 +1,70 @@
+name: Native AMD64 managed patch evidence
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: managed-update-native-amd64
+  cancel-in-progress: false
+
+jobs:
+  managed-patch:
+    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    name: Published v1.7.0 to v1.7.1 (${{ matrix.store }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [classic, containerd]
+
+    steps:
+      - name: Refuse any other runner
+        id: host
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          RUNNER_ARCHITECTURE: ${{ runner.arch }}
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$RUNNER_ARCHITECTURE" = X64
+          test "$(uname -m)" = x86_64
+
+      - name: Check out the reviewed evidence driver
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Observe one normal managed patch
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          RUNNER_ARCHITECTURE: ${{ runner.arch }}
+          WAYFINDR_IMAGE_STORE: ${{ matrix.store }}
+        run: |
+          sudo /usr/bin/env \
+            GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
+            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REF="$GITHUB_REF" \
+            RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_ARCHITECTURE="$RUNNER_ARCHITECTURE" \
+            /usr/bin/timeout 39m /usr/bin/python3 scripts/smoke/managed-update-native-amd64.py "$WAYFINDR_IMAGE_STORE"
+
+      - name: Collect the allowlisted receipt
+        if: ${{ always() }}
+        run: |
+          receipt_dir="$RUNNER_TEMP/managed-patch-evidence"
+          install -d -m 0700 "$receipt_dir"
+          sudo /usr/bin/install -m 0644 /root/wayfindr-native-amd64/receipt.json "$receipt_dir/receipt.json"
+          cd "$receipt_dir"
+          sha256sum receipt.json > receipt.sha256
+
+      - name: Retain the sanitized receipt and checksum
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: managed-patch-amd64-${{ matrix.store }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/managed-patch-evidence/receipt.json
+            ${{ runner.temp }}/managed-patch-evidence/receipt.sha256
+          if-no-files-found: error
+          retention-days: 14
