@@ -307,7 +307,7 @@ def restore(value, environments, artifacts, schema=1):
     serving(value["serving"], schema)
 
 
-def synthetic(value):
+def synthetic(value, schema=1):
     object_shape(value, {"content", "digest_method", "fixture_id", "invariants", "erased_content_absent"})
     enum(value["content"], {"synthetic_only"})
     enum(value["digest_method"], {"run_keyed_logical_sha256"})
@@ -315,11 +315,36 @@ def synthetic(value):
     boolean(value["erased_content_absent"])
     object_shape(value["invariants"], INVARIANTS)
     for observation in value["invariants"].values():
-        object_shape(observation, {"before", "after", "restored", "count", "verified"})
-        for key in ("before", "after", "restored"):
+        keys = {"before", "after", "restored", "count", "verified"}
+        if schema == 2 and "post_erasure" in observation:
+            keys.add("post_erasure")
+        object_shape(observation, keys)
+        for key in ("before", "after", "restored") + (("post_erasure",) if "post_erasure" in keys else ()):
             pattern(observation[key], HEX)
         integer(observation["count"], 1, 100_000)
         boolean(observation["verified"])
+
+
+def synthetic_invariants_match(data, schema):
+    if data is None or not data["erased_content_absent"]:
+        return False
+    for name, item in data["invariants"].items():
+        if not item["verified"] or item["before"] != item["after"]:
+            return False
+        if schema == 1:
+            if item["after"] != item["restored"]:
+                return False
+            continue
+        if "post_erasure" not in item:
+            return False
+        if item["post_erasure"] != item["restored"]:
+            return False
+        if name == "erasure_tombstones":
+            if item["after"] == item["post_erasure"]:
+                return False
+        elif item["after"] != item["post_erasure"]:
+            return False
+    return True
 
 
 def operation(value):
@@ -480,7 +505,10 @@ def qualified_scenario(item, artifacts, environments, issues, data, schema=1):
         issues.add("identity_mismatch")
     if schema == 2 and any(artifact_store(selected) != environments[item["environment_id"]]["image_store"] for selected in (source, target)):
         issues.add("identity_mismatch")
-    if item["execution"] != "actual_vm" or item["observer"] != "vm_probe_v1" or environments[item["environment_id"]]["kind"] != "actual_vm" or not all(item["checks"].values()):
+    # An ordinary M01 success has no fault seam to inject; other scenarios do.
+    required_checks = (value for name, value in item["checks"].items()
+                       if name != "injection_observed" or schema != 2 or ident not in {"stable_patch", "stable_minor"})
+    if item["execution"] != "actual_vm" or item["observer"] != "vm_probe_v1" or environments[item["environment_id"]]["kind"] != "actual_vm" or not all(required_checks):
         issues.add("scenario_unverified")
     if (version(target["tag"]) <= version(source["tag"]) or current["requested_tag"] != target["tag"]
             or source["index_digest"] == target["index_digest"] or source["config_digest"] == target["config_digest"]):
@@ -672,7 +700,7 @@ def _validate_report(value):
     if value["restore"] is not None:
         restore(value["restore"], environments, artifacts, schema)
     if value["synthetic"] is not None:
-        synthetic(value["synthetic"])
+        synthetic(value["synthetic"], schema)
     issues = set()
     if schema == 1:
         issues.add("legacy_image_binding")
@@ -701,7 +729,7 @@ def _validate_report(value):
             or restored["artifact_id"] != saved["source_artifact_id"]
             or restored["installation_identity_sha256"] != saved["installation_identity_sha256"]):
         issues.add("restore_unverified")
-    if (data is None or not data["erased_content_absent"] or any(not item["verified"] or item["before"] != item["after"] or item["before"] != item["restored"] for item in data["invariants"].values())):
+    if not synthetic_invariants_match(data, schema):
         issues.add("synthetic_invariants_unverified")
     for item in cases.values():
         qualified_scenario(item, artifacts, environments, issues, data, schema)
@@ -733,7 +761,7 @@ def _validate_report(value):
         issues.add("reboot_unverified")
     # An explicitly limited claim never upgrades itself to release qualification.
     status = value["claim"] if value["claim"] != "qualification" else ("unqualified" if issues else "qualified")
-    return {"schema": 1, "status": status, "qualified": status == "qualified", "scenario_count": len(cases),
+    return {"schema": schema, "status": status, "qualified": status == "qualified", "scenario_count": len(cases),
             "issues": sorted(issues), "missing_scenarios": missing}
 
 
