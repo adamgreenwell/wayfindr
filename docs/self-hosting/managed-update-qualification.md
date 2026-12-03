@@ -6,7 +6,30 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately and cannot complete its rows.
+separately. One accepted case does not complete the matrix.
+
+## December 3 native M01 stable-minor observation — one of 100 cases
+
+A fresh Ubuntu 24.04 ARM64/containerd guest completed one ordinary published
+`v1.6.0` → `v1.7.0` Start on a populated synthetic installation. The helper
+reached `succeeded / serving_verified` with five fresh target app roles, six
+additive migrations and a retained protective archive. The source and target
+OCI chains, configured-origin HTTPS/WSS, support loop, and nine run-keyed data,
+key, TLS and proxy checks passed. A separate guest restored the exact source
+archive without force, replayed one post-snapshot erasure and verified the
+surviving local/S3 bytes, serving state and support loop. The actual
+four-stage HMACs, helper status and image observations were independently
+matched to the [sanitized receipt](evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd.json)
+and [schema-2 case report](evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json).
+
+The corrected schema-2 validator reports no local `stable_minor` case issues.
+This accounts for **1/100 native cases**. The full report still exits `2`:
+other scenarios, the reboot gate and the remaining native combinations are
+unverified. Managed updates remain **unqualified for production**. The
+protective archive was local and excluded host Caddy private state; the
+separate restore handoff carried integrity-checked Caddy material. Offsite
+custody, browser-session authorization, interruption and failure recovery
+remain open. No historical held operation was touched.
 
 ## October 14 native checkpoint — failed-safe preservation and ordinary restore
 
@@ -342,6 +365,17 @@ The evidence contract names these invariants `conversations`,
 `tls_certificates` and `proxy_configuration`. Missing before/after/restored
 observations leave the corresponding claim unproved.
 
+Schema-2 reports also record `post_erasure` for each invariant. The pre-update
+and post-update digests must match. A real erasure after the protective archive
+must change the `erasure_tombstones` digest, and the independent restore must
+match that changed digest after replaying the latest ledger. The other eight
+digests must remain equal across all four stages so a deleted synthetic victim
+cannot hide damage to surviving data, keys, TLS or proxy configuration. An
+ordinary `stable_patch` or `stable_minor` success records
+`injection_observed: false`; fault scenarios must prove their intervention.
+Earlier schema-2 partial reports without `post_erasure` remain readable, but
+cannot satisfy the post-snapshot erasure gate.
+
 Here, `installation_identity` and its run-keyed digest describe the preserved
 logical application/site identity. Record the helper's host enrollment UUID
 separately. A second restore VM must have its own host authority; matching
@@ -364,7 +398,8 @@ image-binding matrix. Synthetic fixtures exercise report consistency only.
 
 The scenario identifiers below are the evidence contract identifiers. A grouped
 row requires separate observations for each identifier; one successful operation
-does not pass every scenario in the row. All rows are initially **unexecuted**.
+does not pass every scenario in the row. The December 3 ARM64/containerd
+`stable_minor` case above is the only accepted case so far.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

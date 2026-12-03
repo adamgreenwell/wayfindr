@@ -1,5 +1,37 @@
 # Managed-update qualification evidence
 
+## December 3, 2026: first populated ARM64/containerd stable-minor case
+
+The [sanitized native receipt](2026-12-03-m01-stable-minor-arm64-containerd.json)
+records one ordinary published `v1.6.0` → `v1.7.0` update on a fresh Ubuntu
+24.04 ARM64/containerd guest with helper 0.11.0. One Start reached
+`succeeded / serving_verified`; five fresh target roles, six additive
+migrations, signed HTTPS/WSS and the synthetic visitor-to-agent API support
+loop passed. Nine run-keyed logical, binary, key, identity, TLS and proxy
+checks matched before and after. After the protected archive, one synthetic
+visitor was erased and the latest ledger was retained. A separate unenrolled
+VM restored the exact source archive without force, replayed that erasure,
+verified surviving local and S3 bytes, and passed the nine checks and support
+loop before/after serving. Both VMs had distinct machine and boot IDs.
+
+The [schema-2 case report](2026-12-03-m01-stable-minor-arm64-containerd-schema2.json)
+retains the four observed invariant stages. Independent readback matched its
+HMACs to the saved native snapshots, its operation and archive identities to
+the helper's terminal status, its OCI identities to the source/target image
+observations, and the two distinct support-loop summaries and private log
+hashes. The corrected validator finds no `stable_minor` case issues. Its
+overall exit is `2` because 99 cases, the reboot gate and the full native
+matrix remain outstanding. The manual receipt's `matrix_counted: false` is
+its pre-review submission state; this review accepts **one of 100** cases.
+Managed updates remain **unqualified for production**.
+
+The managed protective archive stayed local and did not contain host Caddy
+private state. The separate restore handoff carried integrity-checked Caddy
+data, Caddyfile and root material; no helper credential, enrollment or journal
+was copied. Browser-session broadcast authorization, real customer data,
+offsite archive custody, interruption and failure recovery were not tested.
+The historical held operation was not touched.
+
 ## October 14, 2026: helper 0.10 exchange, failed-safe preservation and ordinary restore
 
 The [sanitized native checkpoint](2026-10-14-helper010-failedsafe-amd64.json) records a normal idle helper 0.9 → published 0.10 exchange on the fresh AMD64 Source VM. One ordinary v1.4.3 → v1.4.4 Start ended `failed_safe` / `previous_serving_verified` before application mutation, migration or protective backup. The original services and configured origin were verified, with no active operation or owned hold. Two fresh data snapshots, both effective keys and local/remote attachment reads passed. The historical refusal cause remains unresolved; later health-check observations reproduce a normal exec-refusal path without identifying the historical exec.

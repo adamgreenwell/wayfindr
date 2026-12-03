@@ -85,7 +85,12 @@ def complete_fixture():
     hashes = {key: digest("logical-synthetic-" + key) for key in EVIDENCE.INVARIANTS}
     result["synthetic"] = {"content": "synthetic_only", "digest_method": "run_keyed_logical_sha256",
                            "fixture_id": identifier("fixture"), "erased_content_absent": True,
-                           "invariants": {key: {"before": value, "after": value, "restored": value, "count": 3, "verified": True}
+                           "invariants": {key: {"before": value, "after": value,
+                                                 "post_erasure": digest("erased-logical-synthetic-" + key)
+                                                 if key == "erasure_tombstones" else value,
+                                                 "restored": digest("erased-logical-synthetic-" + key)
+                                                 if key == "erasure_tombstones" else value,
+                                                 "count": 3, "verified": True}
                                           for key, value in hashes.items()}}
     result["backup"] = {"environment_id": "vm-1", "source_artifact_id": source["id"],
                         "installation_identity_sha256": hashes["installation_identity"], "created": True,
@@ -195,6 +200,7 @@ class EvidenceTests(unittest.TestCase):
     def test_complete_synthetic_record_only_exercises_consistency(self):
         result = self.validate()
         self.assertEqual("qualified", result["status"])
+        self.assertEqual(2, result["schema"])
         self.assertEqual(100, result["scenario_count"])
         self.assertEqual([], result["issues"])
         self.assertEqual([], result["missing_scenarios"])
@@ -257,6 +263,9 @@ class EvidenceTests(unittest.TestCase):
 
     def test_legacy_schema_remains_readable_but_can_never_qualify(self):
         self.report["schema"] = 1
+        for item in self.report["synthetic"]["invariants"].values():
+            del item["post_erasure"]
+            item["restored"] = item["before"]
         self.report["scenarios"] = self.report["scenarios"][:25]
         self.report["artifacts"] = self.report["artifacts"][:4]
         self.report["environments"] = self.report["environments"][:2]
@@ -273,6 +282,7 @@ class EvidenceTests(unittest.TestCase):
             del observed["platform_manifest_digest"]
         result = self.validate()
         self.assertEqual("unqualified", result["status"])
+        self.assertEqual(1, result["schema"])
         self.assertEqual(["legacy_image_binding"], result["issues"])
         self.assertEqual(25, result["scenario_count"])
 
@@ -606,6 +616,34 @@ class EvidenceTests(unittest.TestCase):
             self.case()["synthetic_after"][name] = old
         self.report["synthetic"]["erased_content_absent"] = False
         self.assert_refused("synthetic_invariants_unverified")
+
+    def test_post_snapshot_erasure_must_change_and_replay_exactly(self):
+        tombstone = self.report["synthetic"]["invariants"]["erasure_tombstones"]
+        original = tombstone["post_erasure"]
+        del tombstone["post_erasure"]
+        self.assert_refused("synthetic_invariants_unverified")
+        self.assertEqual(2, self.validate()["schema"])
+        tombstone["post_erasure"] = original
+        tombstone["post_erasure"] = tombstone["after"]
+        self.assert_refused("synthetic_invariants_unverified")
+        tombstone["post_erasure"] = original
+        tombstone["restored"] = tombstone["after"]
+        self.assert_refused("synthetic_invariants_unverified")
+        tombstone["restored"] = original
+
+        survivor = self.report["synthetic"]["invariants"]["local_attachments"]
+        survivor["post_erasure"] = "f" * 64
+        self.assert_refused("synthetic_invariants_unverified")
+
+    def test_ordinary_patch_and_minor_do_not_claim_fault_injection(self):
+        ordinary = [item for item in self.report["scenarios"] if item["id"] in {"stable_patch", "stable_minor"}]
+        for item in ordinary:
+            item["checks"]["injection_observed"] = False
+        self.assertTrue(self.validate()["qualified"])
+
+        injected_failure = self.case("pull_failure")
+        injected_failure["checks"]["injection_observed"] = False
+        self.assert_refused("scenario_unverified")
 
     def test_compatibility_is_exact_and_new_app_old_helper_stays_refused(self):
         case = self.case()

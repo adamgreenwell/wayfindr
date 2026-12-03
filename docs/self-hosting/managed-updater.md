@@ -20,8 +20,10 @@ Start with the [supported enrollment requirements](#supported-enrollment).
 Managed updates remain under disposable-VM qualification. Published
 [v1.7.0 → v1.7.1 observations](https://github.com/adamgreenwell/wayfindr/issues/1115)
 cover one ordinary patch update on each of two fresh ARM64 guests: Docker
-classic and containerd image stores. The full matrix remains at 0/100
-qualified scenarios. Production qualification and
+classic and containerd image stores. A separate populated ARM64/containerd
+`v1.6.0` → `v1.7.0` minor update and independent source-archive restore
+passed the [first schema-2 case](evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json).
+The full matrix is **1/100**. Production qualification and
 [independent operator acceptance](https://github.com/adamgreenwell/wayfindr/issues/1116)
 are still open.
 
