@@ -3,15 +3,19 @@
 This records the release and qualification sequence prepared on October 9,
 2026 for the U1–U8 managed update work in
 [epic #1107](https://github.com/adamgreenwell/wayfindr/issues/1107).
-It records current public/source/ordinary-recovery results and preserves the
-original preparation sequence. It does not authorize a tag, publication, merge,
-deployment or enrollment of a shared installation. Follow [RELEASING.md](../../RELEASING.md) for the
-actual cut procedure and the [U8 matrix](managed-update-qualification.md) for
-independent VM evidence.
+It preserves the dated public/source/ordinary-recovery results and the
+original preparation sequence. For the current release, see the
+[latest stable publication](https://github.com/adamgreenwell/wayfindr/releases/latest);
+for current managed-update evidence, see the
+[U8 matrix](managed-update-qualification.md) and
+[issue #1115](https://github.com/adamgreenwell/wayfindr/issues/1115).
+This historical record does not authorize a tag, publication, merge,
+deployment or enrollment of a shared installation. Follow
+[RELEASING.md](../../RELEASING.md) for the actual cut procedure.
 
-## Current publication: v1.4.4 and helper 0.10.0
+## October 12 publication: v1.4.4 and helper 0.10.0
 
-The latest public release is [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
+At that checkpoint, the latest public release was [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
 at `8ce37cb41cc2b0a94d3ca038ee0b29164ea539b4`, with release notes dated
 October 12, 2026. All five [exact-main CI jobs](https://github.com/adamgreenwell/wayfindr/actions/runs/38301307593)
 and the [guarded publisher](https://github.com/adamgreenwell/wayfindr/actions/runs/38321421228)

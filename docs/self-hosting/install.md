@@ -84,12 +84,26 @@ review the latest stable release with `php artisan wayfindr:update-plan` before
 starting an upgrade. It reports required work and deployment ownership without
 changing files, images, or data.
 
-Upgrading later is one command. It selects the newest release, prepares its
-stack files and image, restarts, and runs new migrations automatically:
+### Choose how to upgrade
+
+For an **unenrolled installer-managed stack**, use the terminal installer. It
+selects the newest stable release, prepares its stack files and image, restarts,
+and runs new migrations automatically:
 
 ```bash
 ./wayfindr/install.sh --upgrade
 ```
+
+The installer leaves new installations unenrolled. On a compatible official
+Linux VM, a host administrator can opt in later by following the
+[managed updater runbook](managed-updater.md#enroll-an-official-installation).
+After enrollment, use **Operator → Updates** and the runbook's host status and
+recovery commands. The terminal installer refuses an enrolled installation to
+preserve the helper's ownership of the stack.
+
+For Compose you manage yourself, use your own deployment workflow. For Forge,
+host PHP, or another deployment or hosting platform, use that platform's
+update procedure. These paths do not require helper enrollment.
 
 For an older installation, launch the current bootstrap directly to get the
 protected preparation path:
@@ -190,6 +204,10 @@ there — on macOS via Keychain Access (System → drag in → Always Trust), on
 Debian/Ubuntu by copying it to `/usr/local/share/ca-certificates/` and
 running `update-ca-certificates`. The root lives in a Docker volume, so it
 survives upgrades and only needs trusting once per client machine.
+
+If you opt into managed updates, verify the configured HTTPS origin from the
+Linux host and the application image as well as the browser. Those use separate
+trust stores. See [configured-origin trust](managed-updater.md#check-the-configured-https-origin-before-start).
 
 DNS for a `.local` name is still yours to arrange (mDNS or a hosts entry) —
 the certificate does not make the name resolve.

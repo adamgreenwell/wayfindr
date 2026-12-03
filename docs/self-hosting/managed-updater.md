@@ -4,6 +4,173 @@ The host helper is an explicit opt-in for an official installer-managed Linux
 VM. It runs independently of Wayfindr's web and queue processes, so its durable
 operation record remains available when the application is unavailable.
 
+## Operator runbook
+
+[Wayfindr v1.7.1](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.1)
+ships the source distribution for helper `0.11.0`, protocol `1`. The helper
+handles manually approved, stable application image updates on eligible
+installer-managed stacks. The installer leaves the helper unenrolled. Once you
+enroll, use the managed updater for application updates. For an unenrolled
+installer stack, use the [terminal upgrade](install.md#choose-how-to-upgrade).
+If you run external Compose, build your own image, use host PHP or deploy
+through a platform or hosting provider, update through the system that owns
+that deployment.
+
+Start with the [supported enrollment requirements](#supported-enrollment).
+Managed updates remain under disposable-VM qualification. Published
+[v1.7.0 → v1.7.1 observations](https://github.com/adamgreenwell/wayfindr/issues/1115)
+cover one ordinary patch update on each of two fresh ARM64 guests: Docker
+classic and containerd image stores. The full matrix remains at 0/100
+qualified scenarios. Production qualification and
+[independent operator acceptance](https://github.com/adamgreenwell/wayfindr/issues/1116)
+are still open.
+
+### Enroll an official installation
+
+Stage the reviewed **source of the running release** on the Linux host. This
+example uses a fresh staging path for `v1.7.1`. For an existing eligible
+installation running another release, use its tag, its full release commit and
+a separate staging path. Enrollment verifies the installed Compose and
+installer files against that distribution.
+
+```bash
+sudo git clone --depth 1 --branch v1.7.1 https://github.com/adamgreenwell/wayfindr.git \
+  /root/reviewed-wayfindr-v1.7.1
+sudo git -C /root/reviewed-wayfindr-v1.7.1 rev-parse HEAD
+```
+
+For this example, require commit `c47a3d6f342d4ba98c11b1e7353942320b45f0ec`.
+Review the complete distribution before running any of its commands as root.
+The release manifest and image digest describe the application artifact. The
+source commit identifies the installer and helper code you are about to run.
+
+For a **new installation**, run the reviewed installer as root so the stack
+starts in the required ownership posture. Use the real HTTPS origin for your
+installation. Complete `/setup` and verify the stack is serving before enrolling.
+
+```bash
+read -r -p 'Wayfindr HTTPS origin: ' origin
+sudo bash /root/reviewed-wayfindr-v1.7.1/scripts/self-host/install.sh \
+  --app-url "$origin" --dir /opt/wayfindr --ref v1.7.1
+```
+
+For an **existing installation**, keep the running stack and use its actual
+install directory in the commands below. Confirm the location and installed
+files meet the [ownership requirements](#supported-enrollment) first. If
+enrollment refuses an older or customized controller, use the supported
+terminal route while unenrolled and review compatibility again.
+
+Enroll, review the generated `compose.updater.yml`, then activate it during a
+maintenance window. Activation recreates the web container. These activation
+and verification commands run from the installation directory.
+
+```bash
+sudo /usr/bin/python3 /root/reviewed-wayfindr-v1.7.1/scripts/self-host/enroll-updater.py \
+  enroll --install-dir /opt/wayfindr
+cd /opt/wayfindr
+sudo /usr/bin/docker --host unix:///var/run/docker.sock --config /etc/wayfindr-updater/docker \
+  compose --env-file .env -f compose.yml -f compose.updater.yml up -d web
+sudo /usr/local/bin/wayfindr-updater status --json
+sudo /usr/bin/docker --host unix:///var/run/docker.sock --config /etc/wayfindr-updater/docker \
+  compose --env-file .env -f compose.yml -f compose.updater.yml exec -T web \
+  php artisan wayfindr:updater-status --json
+```
+
+Check that both status commands succeed and report the same installation ID,
+the expected helper version and no active operation on a freshly enrolled
+host. The application command puts the helper's response inside its `status`
+object and verifies authentication through the activated overlay. Installing
+a newer application image leaves the host helper on its installed version.
+[Helper replacement](#upgrading-the-installed-helper) has its own eligibility
+and recovery rules.
+
+### Check the configured HTTPS origin before Start
+
+Verify the real configured origin from the Linux host with its standard CA
+store. If you just installed using the example, reuse the same origin. For an
+existing installation, enter the origin the web application is configured to
+serve. Expect HTTP 200 before Start.
+
+```bash
+read -r -p 'Configured Wayfindr HTTPS origin: ' origin
+curl --noproxy '*' --fail --silent --show-error --output /dev/null \
+  --max-time 10 --write-out '%{http_code}\n' "${origin%/}/up"
+```
+
+This checks HTTPS reachability and ordinary certificate verification. The
+helper independently proves the serving release's identity with a fresh signed
+challenge. Check host trust separately from browser trust. For internal TLS,
+add the approved CA's public certificate to the host system trust store. On
+Debian or Ubuntu, install its PEM `.crt` under
+`/usr/local/share/ca-certificates/` and run `sudo update-ca-certificates`.
+Keep peer and hostname checks enabled. The source and target application
+images also need a working path to the configured realtime endpoint and normal
+PHP TLS trust for WSS. See the
+[host and image checks](managed-update-qualification.md#configured-origin-trust-before-start).
+
+### Start once, reconnect and verify
+
+Sign in as a platform operator and open **Operator → Updates** at
+`/operator/updates/console`. Confirm your password and MFA when prompted,
+choose **Review release**, and wait for the prepared review. Confirm the
+specific target, prerequisites and plan, record the operation UUID, then
+confirm and choose **Start update** once.
+
+Expect HTTP 503 while the helper holds the application. A proxy may briefly
+return HTTP 502 during container replacement. If the page disconnects, leave
+the operation running. Return to the console and reopen the same operation
+from history. If the session expired, sign in again first. If the UI is
+unreachable, use the root status and logs commands below with the original
+UUID. Keep following the same operation if a Start response was uncertain.
+
+Check for `phase = succeeded`, `checkpoint = serving_verified`, no error, and
+released apply and protection holds. Verify the requested target in the
+operation, then check **Wayfindr version** and **Source revision** in
+**Operator → Overview → System identity** on the serving application.
+
+### Inspect and recover the same operation
+
+```bash
+read -r -p 'Managed update operation UUID: ' operation
+sudo /usr/local/bin/wayfindr-updater status --operation "$operation" --json
+sudo /usr/local/bin/wayfindr-updater logs --operation "$operation" --json
+```
+
+If `recovery_required` at `target_verified` reports
+`origin_verification_failed`, confirm that `mutation_started`,
+`apply.migration_started`, `apply.hold_owned`, and `protection.hold_owned` are
+all false. This refusal occurs before the helper fences or stops the original
+services. Confirm the source is still serving and check the configured URL,
+route, issuer and hostname. If trust was the issue, restore normal host trust
+and recheck the origin. See the
+[observed refusal and recovery](https://github.com/adamgreenwell/wayfindr/issues/1153).
+
+After correcting the cause, ensure the helper is running and request recovery
+of the same UUID. Recovery may briefly hold the source while it verifies the
+original services and serving origin.
+
+```bash
+sudo systemctl start wayfindr-updater.service
+sudo /usr/local/bin/wayfindr-updater recover-apply --operation "$operation"
+sudo /usr/local/bin/wayfindr-updater status --operation "$operation" --json
+sudo /usr/local/bin/wayfindr-updater logs --operation "$operation" --json
+```
+
+The request is asynchronous. Repeat the read-only status command until it
+settles. For confirmed source recovery, expect `failed_safe` at
+`previous_serving_verified`, the source release still serving and both holds
+released. The failed update remains in history. To try the update again after
+the cause is fixed, review a new plan after the failed operation has settled.
+
+Cancellation is available only before migration intent. If migration may
+have started, or any hold remains unresolved, use the
+[interrupted apply procedure](#status-and-interrupted-operations) and preserve
+the operation and recovery material. Ambiguous migration execution stays in
+`recovery_required`. Use the [backup and restore guide](backup-restore.md)
+when data recovery is needed.
+
+## Historical helper releases
+
 The helper supports authenticated preparation, durable status, and an
 explicit root-only protection rehearsal: hold new intake, drain the existing
 writers, take and independently verify a protective backup, retain private
@@ -186,9 +353,13 @@ using its retained plan and a fresh request UUID. Supply the local operator's
 numeric ID for attribution:
 
 ```bash
-sudo wayfindr-updater cancel --operation <operation-uuid> --plan-id <approved-plan-id> \
-  --request-id <fresh-request-uuid> --actor-id <operator-id>
-sudo wayfindr-updater status --operation <operation-uuid> --json
+read -r -p 'Managed update operation UUID: ' operation
+read -r -p 'Approved plan ID: ' plan
+read -r -p 'Numeric platform operator ID: ' actor
+request="$(cat /proc/sys/kernel/random/uuid)"
+sudo wayfindr-updater cancel --operation "$operation" --plan-id "$plan" \
+  --request-id "$request" --actor-id "$actor"
+sudo wayfindr-updater status --operation "$operation" --json
 ```
 
 Acceptance only means the request was recorded. Observe `cancelled` and the
@@ -369,9 +540,10 @@ Use the operation UUID from a completed preparation that reached
 through the running authenticated helper:
 
 ```bash
-sudo wayfindr-updater protect --operation <operation-uuid>
-sudo wayfindr-updater status --operation <operation-uuid>
-sudo wayfindr-updater logs --operation <operation-uuid>
+read -r -p 'Prepared operation UUID: ' operation
+sudo wayfindr-updater protect --operation "$operation"
+sudo wayfindr-updater status --operation "$operation"
+sudo wayfindr-updater logs --operation "$operation"
 ```
 
 The first command accepts the operation and returns its durable status. Work
@@ -438,9 +610,10 @@ Use a fresh operation UUID from completed preparation that reached
 apply evidence. Request application through the running helper:
 
 ```bash
-sudo wayfindr-updater apply --operation <operation-uuid>
-sudo wayfindr-updater status --operation <operation-uuid>
-sudo wayfindr-updater logs --operation <operation-uuid>
+read -r -p 'Prepared operation UUID: ' operation
+sudo wayfindr-updater apply --operation "$operation"
+sudo wayfindr-updater status --operation "$operation"
+sudo wayfindr-updater logs --operation "$operation"
 ```
 
 The request contains only an operation UUID. It cannot supply a target image,
@@ -571,7 +744,8 @@ unavailable:
 
 ```bash
 sudo wayfindr-updater status
-sudo wayfindr-updater logs --operation <operation-uuid>
+read -r -p 'Managed update operation UUID: ' operation
+sudo wayfindr-updater logs --operation "$operation"
 sudo systemctl status wayfindr-updater.service
 ```
 
@@ -582,8 +756,9 @@ does not release it. For a preparation-only interrupted operation, root can
 request the restricted reconciliation path:
 
 ```bash
+read -r -p 'Interrupted preparation operation UUID: ' operation
 sudo systemctl stop wayfindr-updater.service
-sudo wayfindr-updater reconcile --operation <operation-uuid>
+sudo wayfindr-updater reconcile --operation "$operation"
 sudo systemctl start wayfindr-updater.service
 ```
 
@@ -596,10 +771,11 @@ or restart the daemon, inspect the retained operation, and explicitly request
 checked old-service recovery:
 
 ```bash
+read -r -p 'Interrupted protection operation UUID: ' operation
 sudo systemctl start wayfindr-updater.service
-sudo wayfindr-updater status --operation <operation-uuid>
-sudo wayfindr-updater recover-protection --operation <operation-uuid>
-sudo wayfindr-updater logs --operation <operation-uuid>
+sudo wayfindr-updater status --operation "$operation"
+sudo wayfindr-updater recover-protection --operation "$operation"
+sudo wayfindr-updater logs --operation "$operation"
 ```
 
 This request is asynchronous and authenticated as root. It does not run a second
@@ -614,10 +790,11 @@ preparation-only `reconcile` command to bypass that hold.
 An interrupted **apply** operation has its own explicit root-only recovery:
 
 ```bash
+read -r -p 'Interrupted apply operation UUID: ' operation
 sudo systemctl start wayfindr-updater.service
-sudo wayfindr-updater status --operation <operation-uuid>
-sudo wayfindr-updater recover-apply --operation <operation-uuid>
-sudo wayfindr-updater logs --operation <operation-uuid>
+sudo wayfindr-updater status --operation "$operation"
+sudo wayfindr-updater recover-apply --operation "$operation"
+sudo wayfindr-updater logs --operation "$operation"
 ```
 
 Restarting the helper records `recovery_required` and preserves the last

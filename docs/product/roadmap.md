@@ -2,9 +2,31 @@
 
 This roadmap is directional and should not include private business strategy.
 
-**Published 1.4.4; managed-update qualification remains open.**
+**Published 1.7.1; managed-update qualification remains open.**
 
-The latest public release is [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
+The latest stable release is [`v1.7.1`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.1)
+at `c47a3d6f342d4ba98c11b1e7353942320b45f0ec`, published December 3,
+2026. This patch tightens ClamAV attachment verdict handling, refreshes
+dependencies and needs no operator action, migration or configuration change.
+The [tagged changelog](https://github.com/adamgreenwell/wayfindr/blob/v1.7.1/CHANGELOG.md)
+records the release details. Its source includes host helper `0.11.0` for
+explicit opt-in enrollment; replacing an installed helper remains a separate
+root-only upgrade. An application image update preserves the installed helper.
+
+Two ordinary `v1.7.0` → `v1.7.1` patch updates passed on separate fresh
+ARM64 guests using Docker's classic and containerd image stores, with
+published images, trusted HTTPS origin and authenticated private realtime
+checks. These synthetic observations do not cover populated support data or
+a separate-VM protective-archive restore. The [full acceptance matrix](../self-hosting/managed-update-qualification.md)
+remains **0/100**, and managed updates are **not qualified for production
+use**. [U8/#1115](https://github.com/adamgreenwell/wayfindr/issues/1115),
+[U9/#1116](https://github.com/adamgreenwell/wayfindr/issues/1116) and
+[epic #1107](https://github.com/adamgreenwell/wayfindr/issues/1107)
+remain open.
+
+## October 2026 release and native checkpoint
+
+At the October 12 checkpoint, the latest public release was [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
 at `8ce37cb41cc2b0a94d3ca038ee0b29164ea539b4`, with release notes dated
 October 12, 2026. All five [exact-main CI jobs](https://github.com/adamgreenwell/wayfindr/actions/runs/38301307593)
 and the [guarded publisher](https://github.com/adamgreenwell/wayfindr/actions/runs/38321421228)
@@ -19,19 +41,20 @@ ownership. It remains a separate root-only administrator upgrade; pulling an
 application image does not replace an installed helper. No operator action or
 migration is required for the application release; standing notices remain.
 
-The fresh AMD64/classic public `v1.4.3` → `v1.4.4` attempt passed its separate
-helper 0.10 installation and pre-Start continuity checks, then one accepted
+The October 13 fresh AMD64/classic public `v1.4.3` → `v1.4.4` attempt
+passed its separate helper 0.10 installation and pre-Start continuity checks, then one accepted
 Start ended in `recovery_required` / `runtime_verification_failed` after
-mutation. Five target roles are running; configuration promotion and runtime
-verification remain incomplete. The [dated native receipt](../self-hosting/evidence/managed-update/2026-10-13-v1.4.4-runtime-verification.json)
+mutation. Five target roles were running at that checkpoint; configuration
+promotion and runtime verification remained incomplete. The [dated native receipt](../self-hosting/evidence/managed-update/2026-10-13-v1.4.4-runtime-verification.json)
 records the failure and read-only preservation evidence. Its Source and Restore
-holds remain preserved. A complete managed application upgrade, recovery
-and separate-VM restore remain independent gates. Managed updates are **not
+holds remain preserved. At that checkpoint, a complete managed application
+upgrade, recovery and separate-VM restore remained independent gates. Managed updates are **not
 qualified for production use**, with **0/100** managed scenarios qualified.
 Earlier failed operations and held installations retain their original recovery
-contracts. U8/#1115, U9/#1116, #1153 and epic #1107 remain open.
+contracts. At that checkpoint, U8/#1115, U9/#1116, #1153 and
+epic #1107 were open.
 
-Development source now identifies the next line as `1.5.0-dev`. The
+At that checkpoint, development source identified `1.5.0-dev`. The
 required-action declaration remains empty; standing notices and all retained
 release history remain intact. This housekeeping publishes no release and does
 not choose its feature scope.
@@ -59,11 +82,11 @@ administrator action. Pulling an application image does not replace host helper
 code. No operator action or migration is required for the application release;
 standing backup-queue guidance remains.
 
-The real `v1.2.0` → `v1.4.0` minor pair is available for native testing.
+The real `v1.2.0` → `v1.4.0` minor pair became available for native testing.
 Publication does not qualify managed protection/apply, reboot, fault recovery
 or separate-VM restore. Managed updates remain **not qualified for production
-use**, with zero of 100 managed scenarios qualified. U8/#1115, U9/#1116,
-#1140 and epic #1107 remain open.
+use**, with zero of 100 managed scenarios qualified. At that checkpoint,
+U8/#1115, U9/#1116, #1140 and epic #1107 were open.
 
 An earlier public release is
 [`v1.1.1`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.1.1)
@@ -127,7 +150,7 @@ U1–U7 implementation is delivered. [U8/#1115](https://github.com/adamgreenwell
 and [U9/#1116](https://github.com/adamgreenwell/wayfindr/issues/1116) remain open,
 with zero qualified managed scenarios. The first compatible published source
 can establish source enrollment, idle reboot and ordinary separate-VM restore;
-the published 1.2.0 → 1.3.0 pair now supplies a real target for managed
+the published 1.2.0 → 1.3.0 pair supplied a real target for managed
 protection/apply tests. See the [qualification plan](../self-hosting/managed-update-qualification.md).
 
 `v1.1.1` changes, relative to `v1.1.0`: dashboard text, forms, pagination

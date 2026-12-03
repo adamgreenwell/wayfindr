@@ -9,9 +9,31 @@ pulling and restarting, a minor adds features and self-migrating schema, and a
 patch only fixes. The release notes and manifest remain the authoritative
 detail.
 
-## Current publication: v1.4.4 and helper 0.10.0
+## Current publication: v1.7.1 and helper 0.11.0
 
-The latest public release is [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
+The latest stable release is [`v1.7.1`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.1)
+at `c47a3d6f342d4ba98c11b1e7353942320b45f0ec`, published December 3,
+2026. The [attached manifest](https://github.com/adamgreenwell/wayfindr/releases/download/v1.7.1/release-manifest.json)
+and [image digest](https://github.com/adamgreenwell/wayfindr/releases/download/v1.7.1/release-image-digest.txt)
+identify the official artifacts. This patch tightens ClamAV attachment
+verdict handling and refreshes dependencies. It needs no operator action,
+migration or configuration change; read the [tagged changelog](https://github.com/adamgreenwell/wayfindr/blob/v1.7.1/CHANGELOG.md).
+
+The tagged source includes host helper `0.11.0` for explicit opt-in
+enrollment. Replacing an installed helper remains a separate root-only
+upgrade; application images preserve it. Two ordinary `v1.7.0` →
+`v1.7.1` patch updates passed on separate fresh ARM64 guests using Docker's
+classic and containerd image stores, with published images, trusted HTTPS
+origin and authenticated private realtime checks. Those synthetic runs do
+not cover populated support data or a separate-VM protective-archive
+restore. The [full acceptance matrix](https://github.com/adamgreenwell/wayfindr/issues/1115)
+remains **0/100**, and managed updates are **not qualified for production
+use**. The [operator runbook](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/managed-updater.md)
+covers enrollment and same-operation recovery.
+
+## October 12 checkpoint: v1.4.4 and helper 0.10.0
+
+At that checkpoint, the latest public release was [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
 at `8ce37cb41cc2b0a94d3ca038ee0b29164ea539b4`, with release notes dated
 October 12, 2026. All five [exact-main CI jobs](https://github.com/adamgreenwell/wayfindr/actions/runs/38301307593)
 and the [guarded publisher](https://github.com/adamgreenwell/wayfindr/actions/runs/38321421228)
@@ -33,10 +55,12 @@ ordinary HTTPS Start returned 202, then native captures found
 Docker layout and readiness checks pass for all five target roles; configuration
 promotion and runtime verification remain incomplete. The [dated failed-attempt
 receipt](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/evidence/managed-update/2026-10-13-v1.4.4-runtime-verification.json)
-records the exact limits. The current Source and Restore holds, and all older
-held operations, remain preserved without recovery or Source handoff to Restore.
+records the exact limits. The October 13 Source and Restore holds, and all
+older held operations, were preserved without recovery or Source handoff to
+Restore at that checkpoint.
 Managed updates are **not qualified for production use**, with **0/100** managed
-scenarios qualified. U8/#1115, U9/#1116, #1153 and epic #1107 remain open.
+scenarios qualified. At that checkpoint, U8/#1115, U9/#1116, #1153 and
+epic #1107 were open.
 
 A later container-to-own-public-HTTPS connection timed out before TLS. A
 read-only policy capture supports a current routing/firewall inference: traffic
@@ -51,7 +75,7 @@ existing SSH restriction. Restore keeps its own CA/bundle outside attachment
 restore scope; a Source-side fixture proof does not establish container access
 or external-object transfer. See the [pre-Start admission boundary](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/managed-update-qualification.md#configured-origin-trust-before-start).
 
-Development source now identifies the next line as `1.5.0-dev`. The
+At that checkpoint, development source identified `1.5.0-dev`. The
 required-action declaration remains empty; standing notices and all retained
 release history remain intact. This housekeeping publishes no release and does
 not choose its feature scope.
@@ -195,11 +219,15 @@ are recorded below.
   published artifacts and operator-facing notes.
 - [`CHANGELOG.md`](https://github.com/adamgreenwell/wayfindr/blob/main/CHANGELOG.md)
   for the cumulative change history.
+- The [attached `v1.7.1` manifest](https://github.com/adamgreenwell/wayfindr/releases/download/v1.7.1/release-manifest.json),
+  [tagged declaration](https://github.com/adamgreenwell/wayfindr/blob/v1.7.1/release.json)
+  and [retained history](https://github.com/adamgreenwell/wayfindr/blob/v1.7.1/releases/history.json)
+  describe the current public artifact. Prior release actions still apply to
+  installations that skipped them.
 - The [attached `v1.4.4` manifest](https://github.com/adamgreenwell/wayfindr/releases/download/v1.4.4/release-manifest.json),
   [tagged declaration](https://github.com/adamgreenwell/wayfindr/blob/v1.4.4/release.json)
   and [retained history](https://github.com/adamgreenwell/wayfindr/blob/v1.4.4/releases/history.json)
-  describe the current public artifact. Prior release actions still apply to
-  installations that skipped them.
+  describe that earlier public artifact.
 - The [attached `v1.2.0` manifest](https://github.com/adamgreenwell/wayfindr/releases/download/v1.2.0/release-manifest.json),
   [tagged declaration](https://github.com/adamgreenwell/wayfindr/blob/v1.2.0/release.json)
   and [retained history](https://github.com/adamgreenwell/wayfindr/blob/v1.2.0/releases/history.json)
@@ -214,9 +242,8 @@ are recorded below.
   `v0.9.0` host-managed PHP runtime action for an install upgrading from
   before it.
 - [Current `release.json`](https://github.com/adamgreenwell/wayfindr/blob/main/release.json)
-  is separate from the immutable published manifest. Development `main` is
-  `1.5.0-dev`; empty current actions do not replace the history carried by
-  `v1.4.4`.
+  is separate from the immutable published manifest. Its empty action list
+  does not replace the skipped-release history carried by `v1.7.1`.
 
 Official images carry their release and commit identity. Source builds identify
 their development lineage, and only a clean build supplied with its commit can
