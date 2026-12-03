@@ -32,5 +32,22 @@ class DockerSigningKeyPinTest(unittest.TestCase):
         self.assertFalse(driver.docker_primary_key_is_pinned(good + "\nfpr:::::::::" + "B" * 40 + ":"))
 
 
+class ContainerdRestartDetailTest(unittest.TestCase):
+    def test_service_logs_are_reduced_to_fixed_categories(self):
+        cases = {
+            "failed to load config from /private/path: invalid TOML": "config",
+            "failed to write metadata: no space left on device": "disk_full",
+            "failed to create root: permission denied at /private/path": "permission",
+            "failed to listen: address already in use": "socket_in_use",
+            "failed to load plugin io.containerd.example": "plugin",
+            "loaded /etc/containerd/config.toml\nfailed to create root: permission denied": "permission",
+            "private host detail with no recognized error": "unknown",
+        }
+        for journal, expected in cases.items():
+            with self.subTest(journal=journal):
+                self.assertEqual(driver.containerd_restart_detail(journal), expected)
+                self.assertNotIn("/private/path", driver.containerd_restart_detail(journal))
+
+
 if __name__ == "__main__":
     unittest.main()

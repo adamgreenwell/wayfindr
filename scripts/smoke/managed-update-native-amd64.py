@@ -115,6 +115,36 @@ def docker_primary_key_is_pinned(key_listing):
     return public_keys == 1 and primary_fingerprints == ["9DC858229FC7DD38854AE2D88D81803C0EBFCD88"]
 
 
+def containerd_restart_detail(journal):
+    """Reduce pre-Start service logs to a fixed, public failure category."""
+    log = "\n".join(line.lower() for line in journal.splitlines()
+                    if any(word in line.lower() for word in ("error", "failed", "fatal", "panic", "invalid")))
+    if any(marker in log for marker in ("failed to decode", "failed to load config", "invalid config", "toml")):
+        return "config"
+    if "no space left on device" in log:
+        return "disk_full"
+    if any(marker in log for marker in ("permission denied", "operation not permitted", "read-only file system")):
+        return "permission"
+    if "address already in use" in log:
+        return "socket_in_use"
+    if any(marker in log for marker in ("failed to load plugin", "plugin failed")):
+        return "plugin"
+    return "unknown"
+
+
+def restart_containerd():
+    started = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        docker_setup_run("restart_containerd", ["systemctl", "restart", "containerd.service"])
+    except Blocked:
+        try:
+            journal = run(["journalctl", "-b", "-u", "containerd.service", "--since", started,
+                           "--no-pager", "--output=cat"], timeout=10)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+            journal = ""
+        raise Blocked(f"docker_setup_restart_containerd_{containerd_restart_detail(journal)}") from None
+
+
 def module_at(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -202,7 +232,9 @@ def configure_docker(store):
     docker_file.write_text(json.dumps(config) + "\n")
     containerd_file = Path("/etc/containerd/config.toml")
     containerd_file.parent.mkdir(exist_ok=True)
-    containerd_file.write_text(f'version = 2\nroot = "{CONTAINERD_DATA}"\ndisabled_plugins = ["cri"]\n')
+    containerd_file.write_text(
+        f'version = 2\nroot = "{CONTAINERD_DATA}"\n'
+        'disabled_plugins = ["io.containerd.grpc.v1.cri"]\n')
 
     key = Path("/etc/apt/keyrings/wayfindr-docker.asc")
     key.parent.mkdir(exist_ok=True)
@@ -219,7 +251,8 @@ def configure_docker(store):
          f"docker-compose-plugin={compose_pin}", "containerd.io"], timeout=420)
     docker_setup_run("reload_units", ["systemctl", "daemon-reload"])
     docker_setup_run("validate_daemon", ["/usr/bin/dockerd", "--validate", "--config-file", str(docker_file)])
-    docker_setup_run("restart_containerd", ["systemctl", "restart", "containerd.service"])
+    docker_setup_run("validate_containerd_config", ["/usr/bin/containerd", "--config", str(containerd_file), "config", "dump"])
+    restart_containerd()
     docker_setup_run("restart_docker", ["systemctl", "restart", "docker.service"])
     engine = docker_setup_run("inspect_engine", DOCKER + ["version", "--format", "{{.Server.Version}}"])
     compose = docker_setup_run("inspect_compose", DOCKER + ["compose", "version", "--short"]).removeprefix("v")
