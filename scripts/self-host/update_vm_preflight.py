@@ -78,7 +78,7 @@ REQUIRED_FILES = (
     "apps/server/lang/it/operator_updates.php",
 )
 REASONS = frozenset({
-    "public_url_refused", "public_redirect_refused", "public_metadata_unavailable",
+    "public_url_refused", "public_redirect_refused", "public_metadata_unavailable", "public_rate_limited",
     "public_response_too_large", "public_fetch_timeout", "public_artifact_not_found",
     "public_metadata_invalid", "public_fetch_limit", "tag_identity_invalid", "tag_chain_invalid",
     "release_asset_invalid", "release_asset_missing", "release_asset_checksum_invalid",
@@ -188,13 +188,23 @@ def public_fetch(url):
                 if not chunk:
                     return bytes(result)
     except urllib.error.HTTPError as error:
-        code = "public_artifact_not_found" if error.code == 404 else "public_metadata_unavailable"
+        code = _http_error_code(error)
         error.close()
         raise Refusal(code) from None
     except (TimeoutError, socket.timeout):
         raise Refusal("public_fetch_timeout") from None
     except (urllib.error.URLError, OSError, http.client.HTTPException):
         raise Refusal("public_metadata_unavailable") from None
+
+
+def _http_error_code(error):
+    # GitHub's shared unauthenticated allowance can be exhausted by other
+    # hosted jobs. Keep response bodies and rate-limit timing out of receipts.
+    headers = error.headers or {}
+    if error.code == 429 or (error.code == 403 and
+                             (headers.get("X-RateLimit-Remaining") == "0" or headers.get("Retry-After"))):
+        return "public_rate_limited"
+    return "public_artifact_not_found" if error.code == 404 else "public_metadata_unavailable"
 
 
 def _object(raw):
@@ -238,7 +248,7 @@ class _Reader:
         except Refusal:
             raise
         except urllib.error.HTTPError as error:
-            code = "public_artifact_not_found" if error.code == 404 else "public_metadata_unavailable"
+            code = _http_error_code(error)
             error.close()
             raise Refusal(code) from None
         except (TimeoutError, socket.timeout):
