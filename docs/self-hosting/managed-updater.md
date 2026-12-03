@@ -17,9 +17,11 @@ through a platform or hosting provider, update through the system that owns
 that deployment.
 
 Start with the [supported enrollment requirements](#supported-enrollment).
-Managed updates remain under disposable-VM qualification. The
-[published v1.7.0 → v1.7.1 observation](https://github.com/adamgreenwell/wayfindr/issues/1115)
-covers one ARM64/classic Docker guest. Production qualification and
+Managed updates remain under disposable-VM qualification. Published
+[v1.7.0 → v1.7.1 observations](https://github.com/adamgreenwell/wayfindr/issues/1115)
+cover one ordinary patch update on each of two fresh ARM64 guests: Docker
+classic and containerd image stores. The full matrix remains at 0/100
+qualified scenarios. Production qualification and
 [independent operator acceptance](https://github.com/adamgreenwell/wayfindr/issues/1116)
 are still open.
 
