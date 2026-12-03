@@ -5,7 +5,23 @@
 Use disposable VM evidence when a clean install, upgrade, backup/restore,
 rollback, or reboot claim needs proof from a fresh self-hosted environment.
 
-The latest public release is [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
+The latest stable release is [`v1.7.1`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.1)
+at `c47a3d6f`, published December 3, 2026. It needs no operator action,
+migration or configuration change; read its [tagged changelog](https://github.com/adamgreenwell/wayfindr/blob/v1.7.1/CHANGELOG.md).
+The tagged source includes host helper `0.11.0` for explicit opt-in
+enrollment. Replacing an installed helper remains a separate root-only
+upgrade; an application image update preserves it. Two ordinary
+`v1.7.0` → `v1.7.1` patch updates passed on separate fresh ARM64 guests
+using Docker's classic and containerd image stores, with published images,
+trusted HTTPS origin and authenticated private realtime checks. Those
+synthetic runs do not cover populated support data or a separate-VM
+protective-archive restore. The [full acceptance matrix](https://github.com/adamgreenwell/wayfindr/issues/1115)
+remains **0/100**, and managed updates are **not qualified for production
+use**.
+
+## October 2026 checkpoint
+
+At the October 12 checkpoint, the latest public release was [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
 at `8ce37cb4`, dated October 12, 2026. Exact-main CI and the guarded publisher
 passed. Separate root and independent audits verified Release/assets, the source
 archive, both architecture OCI chains and static baked identities, and stable
@@ -35,11 +51,12 @@ and exact endpoints while retaining the SSH restriction. Restore keeps its own
 CA/bundle outside attachment restore scope; Source fixture/object evidence does
 not establish container access or external-object transfer.
 
-The current Source and Restore holds and all older held operations remain
-preserved, without recovery or Source keys/archive/ledger handoff to Restore.
+The October 13 Source and Restore holds and all older held operations were
+preserved at that checkpoint, without recovery or Source keys/archive/ledger
+handoff to Restore.
 Managed updates remain **not qualified for production use**, with **0/100**
-scenarios qualified. Development source is `1.5.0-dev`; this reset publishes no
-release.
+scenarios qualified. At that checkpoint, development source was
+`1.5.0-dev`; that reset published no release.
 
 The earlier public release, `v1.2.0` at `56374e95`, was published October 9 EDT
 (October 10 UTC). Its public Release, manifest, both platform image chains and
@@ -60,9 +77,10 @@ and sequence/new API contact checks passed. One current key and no previous
 keys were present, so rotation was not exercised. Erasure used the production
 service, not dashboard confirmation. This is ordinary recovery, not managed
 protective custody.
-The Docker 29 correction and real newer target are now published in 1.3.0.
-Managed protection/apply and active-operation reboot still require separate
-native qualification with the supported installed-helper upgrade.
+The Docker 29 correction and a real newer target were published in 1.3.0.
+At that earlier checkpoint, managed protection/apply and active-operation
+reboot still required separate native qualification with the supported
+installed-helper upgrade.
 An already-enrolled 1.2.0 host also needs a supported helper upgrade path or a
 new published source enrolled with the fixed helper; an application image
 update alone does not replace host helper code.
@@ -71,7 +89,7 @@ U8/#1115 and U9/#1116 remain open; managed scenarios remain zero. Use the
 and [dated evidence index](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/evidence/managed-update/README.md)
 for that separate lane.
 
-The newest hosted public-artifact runs cover a `v1.1.1`
+The earlier hosted public-artifact runs cover a `v1.1.1`
 [clean install](https://github.com/adamgreenwell/wayfindr/actions/runs/36969131572)
 and a [`v0.2.0` upgrade with a custom backup queue](https://github.com/adamgreenwell/wayfindr/actions/runs/36969207425).
 Both matched the published image digest, completed the support loop,

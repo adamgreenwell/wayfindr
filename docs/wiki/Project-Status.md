@@ -2,7 +2,23 @@
 
 [Back to Home](Home)
 
-The latest public release is [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
+The latest stable release is [`v1.7.1`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.1)
+at `c47a3d6f`, published December 3, 2026. It needs no operator action,
+migration or configuration change; read its [tagged changelog](https://github.com/adamgreenwell/wayfindr/blob/v1.7.1/CHANGELOG.md).
+The tagged source includes host helper `0.11.0` for explicit opt-in
+enrollment. Replacing an installed helper remains a separate root-only
+upgrade; an application image update preserves it. Two ordinary
+`v1.7.0` → `v1.7.1` patch updates passed on separate fresh ARM64 guests
+using Docker's classic and containerd image stores, with published images,
+trusted HTTPS origin and authenticated private realtime checks. Those
+synthetic runs do not cover populated support data or a separate-VM
+protective-archive restore. The [full acceptance matrix](https://github.com/adamgreenwell/wayfindr/issues/1115)
+remains **0/100**, and managed updates are **not qualified for production
+use**.
+
+## October 2026 checkpoint
+
+At the October 12 checkpoint, the latest public release was [`v1.4.4`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.4.4),
 at `8ce37cb4`, dated October 12, 2026. Exact-main CI and the guarded publisher
 passed. Separate root and independent audits verified Release/assets, the source
 archive, both architecture OCI chains and static baked identities, and stable
@@ -24,7 +40,8 @@ inference from the unknown historical refusal cause. Before Start on a separatel
 approved additional fresh pair, check web/migration access to its configured
 public HTTPS and external object store, then normal TLS; keep any lab rules
 scoped and Restore's own CA/bundle independent. Existing holds are not repair
-targets. Development source is `1.5.0-dev`; this reset publishes no release.
+targets. At that checkpoint, development source was `1.5.0-dev`;
+that reset published no release.
 
 Earlier `v1.2.0` evidence, at `56374e95`, covers ARM64 baked identity,
 official source installation/enrollment, idle restart/reboot and separate
@@ -43,10 +60,10 @@ hosted runners and disposable bare-metal guests. The October 1 public-artifact
 hosted runs cover a `v1.1.0` clean install and `v0.2.0 → v1.1.0` upgrade with a
 custom backup queue. The dated owner-operated public-artifact
 clean-install/upgrade/reboot matrix covers `v0.3.2`; see [Releases](Releases).
-Later source, ordinary-recovery and failed managed-update observations retain
+Later source, ordinary-recovery and managed-update observations retain
 their separate scopes above.
 
-The newest hosted public-artifact runs cover a `v1.1.1`
+The earlier hosted public-artifact runs cover a `v1.1.1`
 [clean install](https://github.com/adamgreenwell/wayfindr/actions/runs/36969131572)
 and a [`v0.2.0` upgrade with a custom backup queue](https://github.com/adamgreenwell/wayfindr/actions/runs/36969207425).
 Both matched the published image digest, completed the support loop,
