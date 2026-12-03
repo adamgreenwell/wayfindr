@@ -97,6 +97,24 @@ def reference(release):
     return f"{IMAGE}:{release['version']}@{release['image_digest']}"
 
 
+def docker_primary_key_is_pinned(key_listing):
+    # GnuPG emits a fingerprint for the primary key and for each certified
+    # subkey. Pin the primary key while allowing Docker to rotate subkeys.
+    primary_fingerprints = []
+    public_keys = 0
+    in_primary = False
+    for line in key_listing.splitlines():
+        fields = line.split(":")
+        if fields[0] == "pub":
+            public_keys += 1
+            in_primary = True
+        elif fields[0] == "sub":
+            in_primary = False
+        elif fields[0] == "fpr" and in_primary:
+            primary_fingerprints.append(fields[9] if len(fields) > 9 else "")
+    return public_keys == 1 and primary_fingerprints == ["9DC858229FC7DD38854AE2D88D81803C0EBFCD88"]
+
+
 def module_at(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -190,12 +208,8 @@ def configure_docker(store):
     key.parent.mkdir(exist_ok=True)
     docker_setup_run("fetch_signing_key", ["curl", "--fail", "--silent", "--show-error", "--proto", "=https", "--max-time", "30",
          "--output", str(key), "https://download.docker.com/linux/ubuntu/gpg"])
-    # Docker's signing key is public. The primary fingerprint pins the trust root.
-    key_fields = [row.split(":") for row in docker_setup_run("inspect_signing_key", ["gpg", "--batch", "--with-colons", "--show-keys", str(key)]).splitlines()]
-    fingerprints = [row[9] for row in key_fields if len(row) > 9 and row[0] == "fpr"]
-    require(sum(row[0] == "pub" for row in key_fields) == 1 and len(fingerprints) == 1
-            and fingerprints[0] == "9DC858229FC7DD38854AE2D88D81803C0EBFCD88",
-            "unexpected_docker_signing_key")
+    key_listing = docker_setup_run("inspect_signing_key", ["gpg", "--batch", "--with-colons", "--show-keys", str(key)])
+    require(docker_primary_key_is_pinned(key_listing), "unexpected_docker_signing_key")
     key.chmod(0o644)
     Path("/etc/apt/sources.list.d/docker.sources").write_text(
         f"Types: deb\nURIs: https://download.docker.com/linux/ubuntu\nSuites: noble\n"

@@ -89,6 +89,7 @@ managed-update-qualification-test:
 	python3 scripts/test_managed_update_vm.py
 
 host-updater-test: managed-update-qualification-test
+	python3 scripts/test_managed_update_native_amd64.py
 	python3 scripts/test_host_updater.py
 	python3 scripts/test_update_operator.py
 	python3 scripts/test_updater_enrollment.py
