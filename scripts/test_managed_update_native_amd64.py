@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Check the public Docker repository key pin used by the AMD64 evidence VM."""
+
+import importlib.util
+from pathlib import Path
+import unittest
+
+
+SOURCE = Path(__file__).resolve().parent / "smoke/managed-update-native-amd64.py"
+spec = importlib.util.spec_from_file_location("managed_update_native_amd64", SOURCE)
+driver = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(driver)
+
+
+def listing(primary, *subkeys):
+    rows = ["pub:-:4096:1:8D81803C0EBFCD88:0:0:::::", f"fpr:::::::::{primary}:"]
+    for subkey in subkeys:
+        rows.extend(("sub:-:4096:1:7EA0A9C3F273FCD8:0:0:::::", f"fpr:::::::::{subkey}:"))
+    return "\n".join(rows)
+
+
+class DockerSigningKeyPinTest(unittest.TestCase):
+    def test_certified_subkey_does_not_change_primary_pin(self):
+        self.assertTrue(driver.docker_primary_key_is_pinned(listing(
+            "9DC858229FC7DD38854AE2D88D81803C0EBFCD88",
+            "D3306A018370199E527AE7997EA0A9C3F273FCD8")))
+
+    def test_wrong_or_ambiguous_primary_key_is_rejected(self):
+        good = listing("9DC858229FC7DD38854AE2D88D81803C0EBFCD88")
+        self.assertFalse(driver.docker_primary_key_is_pinned(listing("A" * 40)))
+        self.assertFalse(driver.docker_primary_key_is_pinned(good + "\n" + listing("B" * 40)))
+        self.assertFalse(driver.docker_primary_key_is_pinned(good + "\nfpr:::::::::" + "B" * 40 + ":"))
+
+
+if __name__ == "__main__":
+    unittest.main()
