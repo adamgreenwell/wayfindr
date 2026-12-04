@@ -1,5 +1,40 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic disk failure — seventh of 100
+
+One reviewed published `v1.7.0` → `v1.7.1` Start used a dedicated 16 MiB
+filesystem only for helper host custody. Archive capture reached the host
+reservation check and refused as `custody_failed`; the helper resumed the
+unchanged source as `failed_safe / previous_serving_verified` before migration
+or target replacement. The original five roles, nine fixture HMACs, signed
+HTTPS/TLS identity, private WSS and support loop passed. After removing the
+quota, a separate clean update retained the exact source archive. An erasure
+followed; a different fresh VM restored that archive without force, replayed
+the erasure, verified local and independent S3 binaries, nine checks, operator
+login, source roles, support loop and exact source TLS. A real guest reboot
+preserved those checks.
+
+The [sanitized schema-2 disk report](2026-12-04-m06-disk-failure-arm64-classic-schema2.json)
+has SHA-256 `fe2e3fa1dc2d376c0ea33f7f477e71a743dfb521e8ec8306206bacab1409b0f3`.
+The local `disk_failure` case has no validator issues. The full validator exits
+`2` for missing scenarios, image-store coverage, the separate updater-reboot
+case and the explicit qualification limit. This makes **7/100** accepted
+cases; the clean patch is recovery context rather than another stable-patch
+case.
+
+A separate backup-gateway denial on the restored VM produced
+`protective_backup_offsite_failed` and an explicit pre-migration hold. The
+gateway was healthy for an ordinary offsite backup before denial, and the
+attachments gateway stayed available. The first supported recovery remained
+held due to the restore lab's missing PHP CA setting. After correcting that
+disposable container trust setting, a second explicit recovery reached
+`failed_safe / previous_serving_verified`; nine checks, original TLS, five
+source roles, private WSS, support loop and ordinary offsite backup passed.
+There is no post-failure protective archive and distinct restore for this
+second source state, so `backup_failure` remains **unaccepted**. Both VM disks
+and the restricted handoff remain private and preserved. Managed updates
+remain unqualified for production.
+
 ## December 4, 2026: populated ARM64/classic metadata and pull failures — fifth and sixth of 100
 
 On a fresh Ubuntu 24.04 ARM64/classic overlay2 source VM, the published
