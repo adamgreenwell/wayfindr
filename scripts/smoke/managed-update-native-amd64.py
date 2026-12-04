@@ -88,6 +88,20 @@ def docker_setup_run(step, command, *, timeout=45):
         raise Blocked(f"docker_setup_{step}_failed") from None
 
 
+def source_setup_step(step, operation):
+    # Keep pre-Start command output and exception data out of public receipts.
+    try:
+        return operation()
+    except Blocked:
+        raise
+    except Exception:
+        raise Blocked(f"source_setup_{step}_failed") from None
+
+
+def source_setup_run(step, command, *, timeout=45):
+    return source_setup_step(step, lambda: run(command, timeout=timeout))
+
+
 def digest(path):
     with path.open("rb") as stream:
         return file_digest(stream, "sha256").hexdigest()
@@ -283,7 +297,7 @@ def read_oci(api, oci, release):
 
 
 def prepare_installation(source):
-    run(["bash", str(source / "scripts/self-host/install.sh"), "--source-dir", str(source),
+    source_setup_run("installer", ["bash", str(source / "scripts/self-host/install.sh"), "--source-dir", str(source),
          "--ref", SOURCE["tag"], "--dir", str(INSTALLATION), "--app-url", ORIGIN,
          "--behind-proxy", "--no-start"], timeout=120)
     lines = ENV_FILE.read_text().splitlines()
@@ -296,8 +310,8 @@ def prepare_installation(source):
         require(any(line.startswith(key + "=127.0.0.1:") for line in lines), "unexpected_upstream_bind")
     lines = [f"WAYFINDR_IMAGE={reference(SOURCE)}" if line.startswith("WAYFINDR_IMAGE=") else line for line in lines]
     ENV_FILE.write_text("\n".join(lines + [f"SSL_CERT_FILE={BUNDLE}", ""]))
-    run(DOCKER + ["pull", "--platform", "linux/amd64", reference(SOURCE)], timeout=300)
-    run(COMPOSE + ["create"], timeout=300)
+    source_setup_run("source_pull", DOCKER + ["pull", "--platform", "linux/amd64", reference(SOURCE)], timeout=300)
+    source_setup_run("compose_create", COMPOSE + ["create"], timeout=300)
 
 
 def install_private_origin():
@@ -595,21 +609,24 @@ def exercise(store, receipt):
     host = configure_docker(store)
 
     receipt_write(receipt, "setting_up_source", host=host)
-    prepare_installation(source)
-    ca = install_private_origin()
-    start_source()
-    run(["/usr/bin/python3", str(source / "scripts/self-host/enroll-updater.py"),
+    source_setup_step("prepare_installation", lambda: prepare_installation(source))
+    ca = source_setup_step("private_origin", install_private_origin)
+    source_setup_step("start_source", start_source)
+    source_setup_run("enroll_updater", ["/usr/bin/python3", str(source / "scripts/self-host/enroll-updater.py"),
          "enroll", "--install-dir", str(INSTALLATION)], timeout=120)
-    run(OVERLAY + ["up", "-d", "--no-deps", "web"], timeout=120)
-    run(OVERLAY + ["up", "-d", "--wait", "--wait-timeout", "120", "--no-recreate"], timeout=150)
-    installation = updater.Configuration.load()
-    installation_id = installation.value["installation_id"]
-    observer = module_at("managed_update_vm", source / "scripts/smoke/managed-update-vm.py")
-    host_observer = observer.Host(installation_id)
-    observer.helper_provenance(host_observer, publication, host_observer.observe(), None, None)
-    before = containers()
-    source_binding = image_binding(update_artifacts, source_reader, source_chain, SOURCE, store, before)
-    origin_probe(updater, update_apply, before["web"]["Id"], SOURCE)
+    source_setup_run("overlay_web", OVERLAY + ["up", "-d", "--no-deps", "web"], timeout=120)
+    source_setup_run("overlay_wait", OVERLAY + ["up", "-d", "--wait", "--wait-timeout", "120", "--no-recreate"], timeout=150)
+    installation = source_setup_step("load_configuration", updater.Configuration.load)
+    installation_id = source_setup_step("installation_id", lambda: installation.value["installation_id"])
+    observer = source_setup_step("load_observer", lambda: module_at(
+        "managed_update_vm", source / "scripts/smoke/managed-update-vm.py"))
+    host_observer = source_setup_step("create_observer", lambda: observer.Host(installation_id))
+    source_setup_step("helper_provenance", lambda: observer.helper_provenance(
+        host_observer, publication, host_observer.observe(), None, None))
+    before = source_setup_step("inspect_services", containers)
+    source_binding = source_setup_step("source_image_binding", lambda: image_binding(
+        update_artifacts, source_reader, source_chain, SOURCE, store, before))
+    source_setup_step("origin_probe", lambda: origin_probe(updater, update_apply, before["web"]["Id"], SOURCE))
     receipt_write(receipt, "source_verified", source_oci=source_binding, helper=HELPER,
                   lab_ca_sha256=ca,
                   host_and_php_source_tls=True, authenticated_source_wss=True)

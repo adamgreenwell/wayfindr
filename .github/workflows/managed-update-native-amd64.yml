@@ -2,6 +2,12 @@ name: Native AMD64 managed patch evidence
 
 on:
   workflow_dispatch:
+    inputs:
+      store:
+        description: Docker image store to observe
+        type: choice
+        options: [both, classic, containerd]
+        default: both
 
 permissions:
   contents: read
@@ -19,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        store: [classic, containerd]
+        store: ${{ fromJSON(inputs.store == 'classic' && '["classic"]' || inputs.store == 'containerd' && '["containerd"]' || '["classic","containerd"]') }}
 
     steps:
       - name: Refuse any other runner

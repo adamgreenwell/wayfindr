@@ -3,7 +3,9 @@
 
 import importlib.util
 from pathlib import Path
+import subprocess
 import unittest
+from unittest.mock import patch
 
 
 SOURCE = Path(__file__).resolve().parent / "smoke/managed-update-native-amd64.py"
@@ -47,6 +49,22 @@ class ContainerdRestartDetailTest(unittest.TestCase):
             with self.subTest(journal=journal):
                 self.assertEqual(driver.containerd_restart_detail(journal), expected)
                 self.assertNotIn("/private/path", driver.containerd_restart_detail(journal))
+
+
+class SourceSetupClassificationTest(unittest.TestCase):
+    def test_command_failure_retains_only_the_fixed_step(self):
+        secret = "sensitive command output"
+        error = subprocess.CalledProcessError(1, ["docker"], output=secret.encode(), stderr=secret.encode())
+        with patch.object(driver, "run", side_effect=error):
+            with self.assertRaises(driver.Blocked) as observed:
+                driver.source_setup_run("source_pull", ["docker", "pull"])
+        self.assertEqual(str(observed.exception), "source_setup_source_pull_failed")
+        self.assertNotIn(secret, str(observed.exception))
+
+    def test_existing_refusal_is_preserved(self):
+        with self.assertRaises(driver.Blocked) as observed:
+            driver.source_setup_step("origin_probe", lambda: driver.require(False, "application_origin_mismatch"))
+        self.assertEqual(str(observed.exception), "application_origin_mismatch")
 
 
 if __name__ == "__main__":
