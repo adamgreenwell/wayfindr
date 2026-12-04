@@ -32,7 +32,11 @@ passed the [second schema-2 case](evidence/managed-update/2026-12-04-m01-stable-
 A separate populated ARM64/containerd
 `v1.6.0` → `v1.7.0` minor update and independent source-archive restore
 passed the [first schema-2 case](evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json).
-The full matrix is **4/100**. Production qualification and
+Two populated ARM64/classic failure drills, one metadata refusal and one
+Docker pull failure, passed the
+[fifth and sixth schema-2 cases](evidence/managed-update/2026-12-04-m05-metadata-and-pull-failure-arm64-classic-schema2.json)
+with independent source-archive restore. The full matrix is **6/100**.
+Production qualification and
 [independent operator acceptance](https://github.com/adamgreenwell/wayfindr/issues/1116)
 are still open.
 
