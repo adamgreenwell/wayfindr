@@ -30,6 +30,21 @@ missed while skimming.
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-04
+
+**No operator action required.** There are no application migrations or
+configuration changes. Host helper 0.11.1 remains a separate administrator
+upgrade for installations using managed updates.
+
+### Fixed
+
+- **Host updater helper 0.11.1** keeps maintenance ownership and the original
+  services stopped when a long PostgreSQL writer outlasts the backup wait.
+  Explicit root recovery checks that the writer has settled before resuming
+  the source. The helper remains a separate administrator upgrade; pulling an
+  application image does not replace it. Managed updates remain unqualified
+  for production use.
+
 ## [1.7.1] - 2026-12-03
 
 **No operator action required.** There are no migrations and no configuration
