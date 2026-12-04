@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Check the public Docker repository key pin used by the AMD64 evidence VM."""
+"""Check fixed public diagnostics used by the AMD64 evidence VM."""
 
+import ast
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -65,6 +66,28 @@ class SourceSetupClassificationTest(unittest.TestCase):
         with self.assertRaises(driver.Blocked) as observed:
             driver.source_setup_step("origin_probe", lambda: driver.require(False, "application_origin_mismatch"))
         self.assertEqual(str(observed.exception), "application_origin_mismatch")
+
+    def test_enrollment_refusals_are_fully_allowlisted(self):
+        source = Path(__file__).resolve().parent / "self-host/enroll-updater.py"
+        tree = ast.parse(source.read_text())
+        messages = {node.exc.args[0].value for node in ast.walk(tree)
+                    if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call)
+                    and isinstance(node.exc.func, ast.Name) and node.exc.func.id == "EnrollmentError"
+                    and node.exc.args and isinstance(node.exc.args[0], ast.Constant)
+                    and isinstance(node.exc.args[0].value, str)}
+        self.assertEqual(set(driver.ENROLLMENT_REFUSALS), messages)
+
+    def test_enrollment_error_uses_only_a_fixed_code(self):
+        safe = "Enrollment refused: The installed controller must match the reviewed guarded install.sh; enrollment never silently replaces it.\n"
+        secret = "sensitive command output"
+        self.assertEqual(driver.enrollment_failure_code(safe.encode()), "controller_mismatch")
+        self.assertEqual(driver.enrollment_failure_code((safe + secret).encode()), "unknown")
+        with patch.object(driver, "run", side_effect=subprocess.CalledProcessError(
+                1, ["enroll"], output=secret.encode(), stderr=safe.encode())):
+            with self.assertRaises(driver.Blocked) as observed:
+                driver.enroll_source(Path("/tmp/source"))
+        self.assertEqual(str(observed.exception), "source_setup_enroll_updater_controller_mismatch_failed")
+        self.assertNotIn(secret, str(observed.exception))
 
 
 if __name__ == "__main__":
