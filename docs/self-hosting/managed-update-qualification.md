@@ -8,6 +8,28 @@ remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Two accepted cases do not complete the matrix.
 
+## December 4 native AMD64 normal-patch smoke — no additional matrix cases
+
+Two separate fresh GitHub-hosted Ubuntu 24.04 AMD64 guests completed the
+published `v1.7.0` → `v1.7.1` normal patch under Docker 29.1.3 classic and
+containerd stores. The [classic receipt](evidence/managed-update/2026-12-04-native-amd64-classic-patch-smoke.json)
+and [containerd receipt](evidence/managed-update/2026-12-04-native-amd64-containerd-patch-smoke.json)
+bind the public source/target commits and OCI identities to one Start,
+`succeeded / serving_verified`, five freshly created target app roles, two
+unchanged dependencies, protective archive custody, configured-origin TLS,
+private WSS and authenticated operator readback. Both downloaded receipts
+matched their run artifact SHA-256 sidecars; the evidence README records the
+run links and exact hashes.
+
+The smoke installed only a synthetic owner and migration baseline. It did not
+test populated local/S3 attachments, rotated keys or erasure replay; it did
+not export or restore the archive on an independent VM. Neither result is an
+accepted U8 schema-2 case. The matrix remains **2/100**, and the missing
+AMD64 populated-data and recovery cases remain open. The successful
+containerd run used unauthenticated public metadata; the read-only rate-limit
+fallback added by [PR #1242](https://github.com/adamgreenwell/wayfindr/pull/1242)
+was not exercised in that run.
+
 ## December 3 native M01 stable-patch observation — second of 100 cases
 
 A fresh Ubuntu 24.04 ARM64/containerd guest completed one ordinary published

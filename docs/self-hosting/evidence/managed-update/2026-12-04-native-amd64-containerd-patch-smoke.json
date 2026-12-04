@@ -1,0 +1,76 @@
+{
+  "apply": {
+    "archive_bytes": 24150,
+    "archive_sha256": "f97234750109e7325f9c2e3fcdce8362b62b70454cb58e15eaaa8181a774238f",
+    "checkpoint": "serving_verified",
+    "hold_released": true,
+    "migration_receipt_sha256": "dd9d7fd4973bca43f96b8725626b36417611ed1320d29bf959f65993516d5252",
+    "one_migration_intent": true,
+    "one_start_accepted": true,
+    "runtime_receipt_sha256": "ba5cffae993200cc857127c255fe3b86cdc2b9e0d7b46ade764a8fba632d8122",
+    "terminal": "succeeded"
+  },
+  "authenticated_source_wss": true,
+  "authenticated_target_wss": true,
+  "fresh_target_app_services": 5,
+  "helper": "0.11.0",
+  "host": {
+    "architecture": "amd64",
+    "compose": "5.8.1",
+    "docker": "29.1.3",
+    "os": "ubuntu-24.04",
+    "store": "containerd"
+  },
+  "host_and_php_source_tls": true,
+  "host_and_php_target_tls": true,
+  "lab_ca_sha256": "9a08a8939c7733b23709bf1bc83c64a246c1f040051b75c38c2bb774f4a4dfda",
+  "limits": [
+    "one_disposable_guest",
+    "synthetic_owner_only",
+    "no_failure_or_recovery_drill",
+    "no_browser_broadcast_authorization",
+    "no_archive_export_or_restore",
+    "no_matrix_qualification"
+  ],
+  "operation_id": "fd36ef1f-8950-41b0-a0a4-59231e292057",
+  "operator_status_reconnected": true,
+  "plan_id": "096b7d366d5cde0b2d0f1c4851e9e9b0affa55b198ba92765d152df43a386995",
+  "public_metadata_access": "unauthenticated",
+  "result": "passed",
+  "schema": 1,
+  "scope": "published_amd64_normal_patch",
+  "source": {
+    "commit": "4b9c621da22c8528173fb585d324ba4afd958f19",
+    "image_digest": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "tag": "v1.7.0",
+    "version": "1.7.0"
+  },
+  "source_oci": {
+    "config_digest": "sha256:4d5f2251fc39b699bef7e870aefeb4db7bee98d76e6693394d7df5a0a4606efb",
+    "index_digest": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "local_image_id": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "manifest_digest": "sha256:bfed95cf041f6f76299623bb3815bc1abbd145e6a80c9e11387527916a4095de"
+  },
+  "stage": "verified",
+  "start_request_id": "22a2e453-1831-4a43-a081-ee4c65342b2e",
+  "started_at": "2026-12-04T06:08:40.547773+00:00",
+  "store": "containerd",
+  "synthetic_owner_and_migration_counts": {
+    "migrations": 94,
+    "users": 1
+  },
+  "target": {
+    "commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+    "image_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "tag": "v1.7.1",
+    "version": "1.7.1"
+  },
+  "target_oci": {
+    "config_digest": "sha256:92acf6f4f4cc91c204c53d0f3a9201a8b7ee8d07af6578f0e0e1d68cabfd7590",
+    "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "local_image_id": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "manifest_digest": "sha256:601920d48a7eec7d16deca16ccaa8c994afcc686f6eef9c334801ba33e574213"
+  },
+  "terminal_phase": "succeeded",
+  "unchanged_dependency_services": 2
+}

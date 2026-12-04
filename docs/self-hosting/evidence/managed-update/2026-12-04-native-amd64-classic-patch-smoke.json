@@ -1,0 +1,75 @@
+{
+  "apply": {
+    "archive_bytes": 24237,
+    "archive_sha256": "a2eac018e4beccd7198a385abed0530225494c04c6fafc9099117ae048ef8fcf",
+    "checkpoint": "serving_verified",
+    "hold_released": true,
+    "migration_receipt_sha256": "8217f4b44f4209e8472e4012c1dac396fe4d41d80b1e30310791f30ea80a67ba",
+    "one_migration_intent": true,
+    "one_start_accepted": true,
+    "runtime_receipt_sha256": "192c05139847df3f4341bd37050131253a20d200d4d6f7cbafc130a075f4496f",
+    "terminal": "succeeded"
+  },
+  "authenticated_source_wss": true,
+  "authenticated_target_wss": true,
+  "fresh_target_app_services": 5,
+  "helper": "0.11.0",
+  "host": {
+    "architecture": "amd64",
+    "compose": "5.8.1",
+    "docker": "29.1.3",
+    "os": "ubuntu-24.04",
+    "store": "classic"
+  },
+  "host_and_php_source_tls": true,
+  "host_and_php_target_tls": true,
+  "lab_ca_sha256": "e82e148ab98da9e3eb79eb8d93160bb3fa9a52aa77a5ede7a2f7f92769ab41ef",
+  "limits": [
+    "one_disposable_guest",
+    "synthetic_owner_only",
+    "no_failure_or_recovery_drill",
+    "no_browser_broadcast_authorization",
+    "no_archive_export_or_restore",
+    "no_matrix_qualification"
+  ],
+  "operation_id": "cb26cbf3-08ed-4868-bb23-4a0c0b81994b",
+  "operator_status_reconnected": true,
+  "plan_id": "5da53326d74718a3cab3482c46152f9f09aaa09ca8eaca59118605be1f8fb655",
+  "result": "passed",
+  "schema": 1,
+  "scope": "published_amd64_normal_patch",
+  "source": {
+    "commit": "4b9c621da22c8528173fb585d324ba4afd958f19",
+    "image_digest": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "tag": "v1.7.0",
+    "version": "1.7.0"
+  },
+  "source_oci": {
+    "config_digest": "sha256:4d5f2251fc39b699bef7e870aefeb4db7bee98d76e6693394d7df5a0a4606efb",
+    "index_digest": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "local_image_id": "sha256:4d5f2251fc39b699bef7e870aefeb4db7bee98d76e6693394d7df5a0a4606efb",
+    "manifest_digest": "sha256:bfed95cf041f6f76299623bb3815bc1abbd145e6a80c9e11387527916a4095de"
+  },
+  "stage": "verified",
+  "start_request_id": "5b96419d-5585-4883-9ee6-3e243fd3d982",
+  "started_at": "2026-12-04T05:25:57.318027+00:00",
+  "store": "classic",
+  "synthetic_owner_and_migration_counts": {
+    "migrations": 94,
+    "users": 1
+  },
+  "target": {
+    "commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+    "image_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "tag": "v1.7.1",
+    "version": "1.7.1"
+  },
+  "target_oci": {
+    "config_digest": "sha256:92acf6f4f4cc91c204c53d0f3a9201a8b7ee8d07af6578f0e0e1d68cabfd7590",
+    "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "local_image_id": "sha256:92acf6f4f4cc91c204c53d0f3a9201a8b7ee8d07af6578f0e0e1d68cabfd7590",
+    "manifest_digest": "sha256:601920d48a7eec7d16deca16ccaa8c994afcc686f6eef9c334801ba33e574213"
+  },
+  "terminal_phase": "succeeded",
+  "unchanged_dependency_services": 2
+}
