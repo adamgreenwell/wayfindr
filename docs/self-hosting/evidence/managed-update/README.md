@@ -1,6 +1,40 @@
 # Managed-update qualification evidence
 
-## December 4, 2026: populated ARM64/classic patch source observation
+## December 4, 2026: populated ARM64/classic stable-patch case — third of 100
+
+A fresh Ubuntu 24.04 ARM64/classic overlay2 source VM completed one published
+`v1.7.0` → `v1.7.1` update with helper 0.11.0. One authenticated Start reached
+`succeeded / serving_verified`; the target OCI chain, five fresh app roles,
+retained protective archive, nine run-keyed fixture invariants and the
+visitor-to-agent support loop passed. After the archive, one synthetic visitor
+was erased and the latest ledger was retained. The
+[new source projection](2026-12-04-m01-stable-patch-arm64-classic-complete-source.json)
+has SHA-256 `5e89357acbc8a44b8c4eba2445d0232d65c1883d6b4c2855581c5f836e1ca5d1`.
+
+A distinct fresh, unenrolled VM received the restricted handoff and restored
+the exact source archive once without force. The restore replayed the erasure,
+read the surviving local and independent S3 attachments, retained both key
+states, and matched all nine invariants. The original synthetic operator login,
+visitor-to-agent support loop, all five source-version roles and configured
+HTTPS/private WSS passed. The original host root, Caddyfile and exact TLS leaf
+matched before update, after update, after erasure and after restore, including
+before and after serving. On a later boot the app, S3 fixture, HTTPS, exact leaf
+and nine checks passed again. The fixture S3 service initially lacked a boot
+enablement; it was enabled and the final clean reboot verified it started.
+
+The [schema-2 case report](2026-12-04-m01-stable-patch-arm64-classic-schema2.json)
+has SHA-256 `7aa33ead6f0fd4f27c54938336374b06a3bbbdf263fee1cdf46477c3599738d8`.
+Independent readback matched the operation, protective archive, public OCI
+identities, all four stages of nine HMACs, distinct VM identities and exact
+leaf through reboot. The local validator finds no `stable_patch` case issue.
+It exits `2` for the still missing matrix, scenario and separate updater-reboot
+gates. This accepts **3/100 native cases**; managed updates remain unqualified
+for production. The ordinary restore/reboot does not exercise the separate
+`vm_reboot` update scenario, browser-session broadcast authorization, failure
+recovery or offsite protective-archive custody. The private handoff and both
+disks remain preserved outside this repository.
+
+## December 4, 2026: earlier ARM64/classic patch source observation
 
 The [sanitized source receipt](2026-12-04-m01-stable-patch-arm64-classic-source.json)
 records the completed published `v1.7.0` → `v1.7.1` update on a fresh Ubuntu
@@ -12,12 +46,11 @@ with local and external attachment disks. The receipt was projected from the
 preserved guest's helper and runtime records after the operation. Its SHA-256
 is `5af128393b40a36423e25795471188b89aed449cd4179b0832b31c5c0e6828cf`.
 
-The source snapshots remain on the stopped source guest. The private archive
-is retained there and in a restricted local handoff file. This public
-projection does not contain the nine invariant HMACs or prove an independent
-restore. The fresh restore guest has not received the private handoff, so this
-is **not** an accepted schema-2 U8 case. The matrix remains **2/100**, and
-managed updates remain unqualified for production.
+That first source's independent restore passed the ordinary archive and data
+checks, but Caddy renewed its near-expiry TLS leaf on restore startup. The
+strict exact-source-leaf comparison failed, so that pair is **not** an accepted
+U8 case. Its source receipt does not contain the nine invariant HMACs; the
+separate fresh case above supplies the accepted evidence.
 
 ## December 4, 2026: published AMD64 normal-patch smoke on both stores
 
@@ -48,8 +81,8 @@ These are deliberately limited normal-patch smoke results. They have one
 synthetic owner and migrations, without a populated attachment/erasure/key
 fixture, archive export or independent restore, failure/reboot drill, or
 browser-session broadcast authorization. They do **not** satisfy a schema-2
-U8 matrix case. The two accepted ARM64/containerd cases below remain **2/100**;
-managed updates remain unqualified for production.
+U8 matrix case. The two accepted ARM64/containerd cases and the ARM64/classic
+case above make **3/100**. Managed updates remain unqualified for production.
 
 ## December 3, 2026: first populated ARM64/containerd stable-minor case
 
