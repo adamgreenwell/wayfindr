@@ -6,7 +6,39 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Eleven accepted cases do not complete the matrix.
+separately. Twelve accepted cases do not complete the matrix.
+
+## December 4 populated ARM64/classic long writer — twelfth of 100
+
+A fresh published `v1.7.1` source with helper 0.11.1 held a real external
+PostgreSQL writer through the managed drain. In the timeout branch, a
+185-second transaction stayed active beyond the protective-backup deadline.
+The helper retained maintenance with `writer_unverified`, made no archive or
+schema mutation, and required an explicit `recover-apply` after the writer
+settled. It then reached `failed_safe / previous_serving_verified` with the
+original five container IDs and nine fixture checks intact.
+
+A second 70-second writer settled within the deadline. The helper captured
+the protective archive after that writer committed, then completed migration,
+five pinned `v1.7.2` roles, signed HTTPS origin and private WSS at
+`succeeded / serving_verified`. The HTTP sample saw normal pre-drain responses
+and `502` once the app roles stopped; it did not capture a `503` maintenance
+response. No sampled login succeeded during drain. The source's nine run-keyed
+checks matched before and after, and a visitor-to-agent support smoke passed.
+
+The retained archive was transferred with private keys, the latest erasure
+ledger and original TLS/proxy material to a different fresh, unenrolled VM.
+An ordinary no-force `v1.7.1` restore replayed an erasure made after the
+archive. The surviving local and independent S3 binaries, decryption, all nine
+checks, exact TLS leaf, five source-image roles, login, support and private WSS
+passed. Data, S3, HTTPS and WSS also passed after a cold boot. That restore
+reboot does not count as the separate managed-update `vm_reboot` case.
+
+The [schema-2 long-jobs report](evidence/managed-update/2026-12-04-m08-long-jobs-arm64-classic-schema2.json)
+and [bounded run detail](evidence/managed-update/2026-12-04-m08-long-jobs-arm64-classic-detail.json)
+record this run. The local `long_jobs` validator has no issues, making
+**12/100** accepted cases. The full matrix and independent human acceptance
+remain open; managed updates remain **unqualified for production**.
 
 ## December 4 populated ARM64/classic browser network loss — eleventh of 100
 

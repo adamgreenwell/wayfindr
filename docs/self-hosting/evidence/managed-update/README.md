@@ -1,5 +1,35 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic long writer — twelfth of 100
+
+A real external PostgreSQL transaction remained active across drain on a fresh
+published `v1.7.1` source with helper 0.11.1. The timeout branch retained its
+hold, created no archive or schema mutation, and required explicit recovery
+after the writer settled. The previous source resumed with all five original
+container IDs and nine fixture checks intact. A second writer committed within
+the deadline; only then did backup complete and the published `v1.7.2` update
+reach `succeeded / serving_verified`. The target's five pinned roles, signed
+origin, private WSS, nine checks and support smoke passed. The HTTP sampler
+saw `502` during app drain rather than a `503`; no sampled login succeeded.
+
+The exact retained source archive, effective keys, latest erasure ledger and
+original TLS/proxy material went to a different fresh, unenrolled VM. Its
+ordinary no-force restore replayed a post-archive erasure, verified surviving
+local and independent S3 bytes, matched the nine run-keyed checks, and passed
+five source-image roles, login, support and private WSS. Data, S3, HTTPS and
+WSS remained healthy after a cold boot.
+
+The [sanitized schema-2 report](2026-12-04-m08-long-jobs-arm64-classic-schema2.json)
+and [bounded run detail](2026-12-04-m08-long-jobs-arm64-classic-detail.json)
+record the case. Their SHA-256 hashes are
+`586b13897dee0085b17537405bfa86a06eadfe253de70ad6e76c956c9604499c`
+and `4e31d48f8fd9daf954ec1bf40ebb891ed6a1b470f3d18c62ad967dbc24a61361`,
+respectively. The local `long_jobs` validator has no issues, making
+**12/100** accepted cases. The full matrix, the separate updater-reboot case,
+browser session broadcast authorization and independent human acceptance
+remain open. Managed updates remain unqualified for production. Private
+credentials, raw receipts and VM disks remain outside this repository.
+
 ## December 4, 2026: populated ARM64/classic browser network loss — eleventh of 100
 
 A separate fresh published `v1.7.0` source recorded a reviewed `v1.7.1`
