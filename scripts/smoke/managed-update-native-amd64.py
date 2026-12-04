@@ -16,6 +16,7 @@ import re
 import secrets
 import shutil
 import ssl
+import stat
 import subprocess
 import sys
 import time
@@ -315,6 +316,38 @@ def source_distribution(helper):
     return source
 
 
+def secure_runner_paths():
+    # The observed hosted runner leaves /opt and /usr/local/bin writable.
+    # Enrollment correctly rejects those ancestors, so tighten them only in
+    # this disposable root-owned guest before running the installer.
+    for path in (Path("/opt"), Path("/usr/local/bin")):
+        info = path.lstat()
+        require(info.st_uid == 0 and stat.S_ISDIR(info.st_mode), "runner_trusted_path_unverified")
+        path.chmod(stat.S_IMODE(info.st_mode) & ~0o022)
+        info = path.lstat()
+        require(info.st_uid == 0 and stat.S_ISDIR(info.st_mode) and not (info.st_mode & 0o022),
+                "runner_trusted_path_unverified")
+    INSTALLATION.mkdir(mode=0o700)
+    info = INSTALLATION.lstat()
+    require(info.st_uid == 0 and stat.S_ISDIR(info.st_mode), "runner_trusted_path_unverified")
+    INSTALLATION.chmod(0o700)
+    info = INSTALLATION.lstat()
+    require(info.st_uid == 0 and stat.S_ISDIR(info.st_mode) and not (info.st_mode & 0o022),
+            "runner_trusted_path_unverified")
+
+
+def secure_generated_env():
+    # The observed hosted runner generated .env as 0666 despite the published
+    # generator's umask. Its parent is private during generation; tighten the
+    # secret file before Docker reads it or enrollment inspects it.
+    info = ENV_FILE.lstat()
+    require(info.st_uid == 0 and stat.S_ISREG(info.st_mode), "source_env_untrusted")
+    ENV_FILE.chmod(0o600)
+    info = ENV_FILE.lstat()
+    require(info.st_uid == 0 and stat.S_ISREG(info.st_mode) and not (info.st_mode & 0o077),
+            "source_env_untrusted")
+
+
 def configure_docker(store):
     docker_setup_run("stop_services", ["systemctl", "stop", "docker.service", "docker.socket", "containerd.service"])
     engine_pin = f"5:{DOCKER_VERSION}-1~ubuntu.24.04~noble"
@@ -381,6 +414,7 @@ def prepare_installation(source):
     source_setup_run("installer", ["bash", str(source / "scripts/self-host/install.sh"), "--source-dir", str(source),
          "--ref", SOURCE["tag"], "--dir", str(INSTALLATION), "--app-url", ORIGIN,
          "--behind-proxy", "--no-start"], timeout=120)
+    secure_generated_env()
     lines = ENV_FILE.read_text().splitlines()
     require(sum(line.startswith("WAYFINDR_IMAGE=") for line in lines) == 1, "source_env_unverified")
     expect = {"APP_URL": ORIGIN, "SERVER_NAME": ":80", "TRUSTED_PROXIES": "*",
@@ -690,6 +724,7 @@ def exercise(store, receipt):
     host = configure_docker(store)
 
     receipt_write(receipt, "setting_up_source", host=host)
+    source_setup_step("secure_runner_paths", secure_runner_paths)
     source_setup_step("prepare_installation", lambda: prepare_installation(source))
     ca = source_setup_step("private_origin", install_private_origin)
     source_setup_step("start_source", start_source)
