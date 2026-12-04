@@ -160,7 +160,7 @@ class Engine:
     def backup_active(self, operation):
         return self.active
 
-    def database_quiescent(self):
+    def database_quiescent(self, operation, context):
         self.calls.append("database_quiescent")
         if self.fault == "writer_active":
             raise UP.Refusal("recovery_required")

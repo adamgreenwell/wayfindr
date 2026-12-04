@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import importlib.util
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -79,23 +80,19 @@ class DockerEngine:
             ids.add(raw)
         return ids
 
-    def database_quiescent(self):
-        """Refuse recovery while any client transaction may still write."""
-        pg = self.call(["ps", "-q", "--no-trunc", "--filter", "label=com.docker.compose.project=" + self.config.value["compose_project"],
-                        "--filter", "label=com.docker.compose.service=postgres",
-                        "--filter", "label=com.docker.compose.oneoff=False"], "recovery_required")
-        if not CONTAINER.fullmatch(pg):
-            raise self.api.Refusal("recovery_required")
-        record = self.inspect(pg)
-        state = record.get("state", {})
-        if (record.get("id") != pg or record.get("project") != self.config.value["compose_project"]
-                or record.get("service") != "postgres" or record.get("oneoff") != "False"
-                or state.get("Running") is not True
-                or state.get("Health", {}).get("Status") != "healthy"):
-            raise self.api.Refusal("recovery_required")
-        raw = self.call(["exec", pg, "sh", "-ceu", 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "$1"',
-                         "sh", DB_QUIESCENCE_SQL], "recovery_required")
-        if raw != "0":
+    def database_quiescent(self, operation, context):
+        """Probe the same bound application connection that the backup used."""
+        self.require_source(context["containers"], context["image"])
+        names = base64.b64encode(json.dumps(context["environment_binding"]["keys"]).encode()).decode()
+        php = r'$names=json_decode(base64_decode($argv[2],true),true,512,JSON_THROW_ON_ERROR);$e=[];foreach($names as $n){$v=getenv($n);if($v===false){exit(78);}$e[$n]=$v;}ksort($e);if(!hash_equals($argv[1],hash("sha256",json_encode($e,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)))){exit(78);}require "vendor/autoload.php";$a=require "bootstrap/app.php";$k=$a->make(Illuminate\Contracts\Console\Kernel::class);$k->bootstrap();' + APPLY_OPERATOR_SETTINGS + r'if(!hash_equals($argv[3],hash("sha256",serialize(' + CAPTURE_BINDING + r')))){exit(78);}if(Illuminate\Support\Facades\DB::connection()->getDriverName()!=="pgsql"){exit(78);}$row=Illuminate\Support\Facades\DB::selectOne("' + DB_QUIESCENCE_SQL + r'");$n=$row->writers??null;if(!is_int($n)&&!(is_string($n)&&ctype_digit($n))){exit(78);}echo (int)$n,"\n";'
+        try:
+            code, raw = self.api.capture(self.pinned_compose(operation, context["image"]) +
+                    ["run", "--rm", "--no-deps", "--pull=never", "--entrypoint", "php",
+                     "--name", "wayfindr-updater-db-probe-" + operation, "-T", "web", "-r", php,
+                     context["environment_binding"]["sha256"], names, context["capture_binding_sha256"]], timeout=30)
+        except Exception:
+            raise self.api.Refusal("recovery_required") from None
+        if code != 0 or raw != b"0\n":
             raise self.api.Refusal("recovery_required")
 
     def writers(self, allowed):
@@ -149,6 +146,8 @@ class DockerEngine:
         for container in ids.values():
             self.commands_settled(container)
         if self.oneoff_active("wayfindr-updater-fence-" + operation):
+            raise self.api.Refusal("recovery_required")
+        if self.oneoff_active("wayfindr-updater-db-probe-" + operation):
             raise self.api.Refusal("recovery_required")
 
     def effective_keys(self, container):
@@ -249,7 +248,6 @@ class DockerEngine:
 
     def backup(self, operation, image, context):
         # --entrypoint bypasses the normal migration/worker bootstrap entirely.
-        import json
         self.require_source(context["containers"], image)
         names = base64.b64encode(json.dumps(context["environment_binding"]["keys"]).encode()).decode()
         # No credentials enter argv: only names and hashes. A stale .env or
@@ -534,7 +532,7 @@ class Protector:
         if self.engine.backup_active(operation):
             self.refusal("recovery_required")
         if context["stage"] == "backup_intent":
-            self.engine.database_quiescent()
+            self.engine.database_quiescent(operation, context)
         # Never race a pending daemon stop. A partially drained set stays held.
         running = [self.engine.inspect(container)["state"].get("Running") for container in context["containers"].values()]
         if context["stage"] in {"drain_intent", "backup_intent"} and any(running):
