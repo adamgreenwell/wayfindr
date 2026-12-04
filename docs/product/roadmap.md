@@ -16,12 +16,13 @@ root-only upgrade. An application image update preserves the installed helper.
 Two ordinary `v1.7.0` → `v1.7.1` patch updates passed on separate fresh
 ARM64 guests using Docker's classic and containerd image stores, with
 published images, trusted HTTPS origin and authenticated private realtime
-checks. These synthetic observations do not cover populated support data or
-a separate-VM protective-archive restore. A separate populated
+checks. A further populated ARM64/containerd patch update and independent
+source-archive restore passed the [second schema-2 case](../self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-containerd-schema2.json).
+A separate populated
 `v1.6.0` → `v1.7.0` ARM64/containerd minor update and independent
 source-archive restore passed the [first schema-2 case](../self-hosting/evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json).
 The [full acceptance matrix](../self-hosting/managed-update-qualification.md)
-is **1/100**, and managed updates remain **not qualified for production
+is **2/100**, and managed updates remain **not qualified for production
 use**. [U8/#1115](https://github.com/adamgreenwell/wayfindr/issues/1115),
 [U9/#1116](https://github.com/adamgreenwell/wayfindr/issues/1116) and
 [epic #1107](https://github.com/adamgreenwell/wayfindr/issues/1107)
