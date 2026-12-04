@@ -1,0 +1,58 @@
+{
+  "case": "browser_network_loss",
+  "client_disconnect": {
+    "connection_closed_before_read": true,
+    "host_acceptance_phase": "downloading",
+    "host_acceptance_revision": 7,
+    "http_response_read": false,
+    "request_bytes_written": true,
+    "same_saved_operation": true,
+    "same_start_request": true
+  },
+  "environment": "native Ubuntu 24.04 arm64 / Docker classic overlay2",
+  "host_journal": {
+    "backup_verified_events": 1,
+    "five_new_target_roles": true,
+    "migration_intent_events": 1,
+    "nine_run_keyed_invariants_verified": true,
+    "operator_started_events": 1,
+    "protective_archive_sha256": "02cac3f7feeef13de71fd9e2d633111c2c762f2439194fc557949813f4717491",
+    "support_loop_passed": true
+  },
+  "independent_restore": {
+    "erasure_replayed_before_maintenance_lift": true,
+    "exact_original_tls_leaf": true,
+    "external_s3_gateways_auto_started": true,
+    "five_source_image_roles": true,
+    "nine_source_matched_invariants": true,
+    "no_force": true,
+    "operator_login": true,
+    "private_wss": true,
+    "support_loop_after_cold_boot": true
+  },
+  "limitations": [
+    "one native architecture and image store",
+    "matrix incomplete",
+    "browser session broadcast authorization untested"
+  ],
+  "operation_id": "50d83eb2-f998-498c-a125-168987971de7",
+  "plan_id": "03dfc4dd7874ee0b46c4a6ec52f8b166849103fe0844aa2f9755161f25d6af7c",
+  "private_observer_receipt_sha256": "7fd7d55dbb29233ba65fa89fcb07228db577c0fe502df8ad952352cbe0c64ba1",
+  "read_only_reconnect": {
+    "console_http": 200,
+    "events_http": 200,
+    "events_seen": 4,
+    "history_http": 200,
+    "history_operations": 1,
+    "last_confirmed_revision": 23,
+    "mutation_replayed": false,
+    "same_operation": true,
+    "status_http": 200,
+    "terminal_checkpoint": "serving_verified",
+    "terminal_phase": "succeeded"
+  },
+  "schema": 1,
+  "source_release": "v1.7.0",
+  "start_request_id": "7591bc64-ef29-494b-ae42-96af5653f4c6",
+  "target_release": "v1.7.1"
+}
