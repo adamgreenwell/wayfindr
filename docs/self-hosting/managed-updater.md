@@ -21,6 +21,9 @@ Managed updates remain under disposable-VM qualification. Published
 [v1.7.0 → v1.7.1 observations](https://github.com/adamgreenwell/wayfindr/issues/1115)
 cover one ordinary patch update on each of two fresh ARM64 guests: Docker
 classic and containerd image stores. A further populated ARM64/classic
+`v1.6.0` → `v1.7.0` minor update and independent source-archive restore
+passed the [fourth schema-2 case](evidence/managed-update/2026-12-04-m01-stable-minor-arm64-classic-schema2.json).
+A populated ARM64/classic
 `v1.7.0` → `v1.7.1` patch update and independent source-archive restore
 passed the [third schema-2 case](evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json).
 A populated ARM64/containerd
@@ -29,7 +32,7 @@ passed the [second schema-2 case](evidence/managed-update/2026-12-04-m01-stable-
 A separate populated ARM64/containerd
 `v1.6.0` → `v1.7.0` minor update and independent source-archive restore
 passed the [first schema-2 case](evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json).
-The full matrix is **3/100**. Production qualification and
+The full matrix is **4/100**. Production qualification and
 [independent operator acceptance](https://github.com/adamgreenwell/wayfindr/issues/1116)
 are still open.
 
