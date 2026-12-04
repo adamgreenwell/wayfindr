@@ -55,6 +55,51 @@ jobs:
             RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_ARCHITECTURE="$RUNNER_ARCHITECTURE" \
             /usr/bin/timeout 39m /usr/bin/python3 scripts/smoke/managed-update-native-amd64.py "$WAYFINDR_IMAGE_STORE"
 
+      # Enrollment deliberately refuses an untrusted path without naming it.
+      # Report only fixed path modes and aggregate counts from this disposable VM.
+      - name: Classify trusted path modes after a failed patch
+        if: ${{ failure() }}
+        run: |
+          sudo /usr/bin/python3 - <<'PY'
+          from pathlib import Path
+          import stat
+
+          fixed = (
+              ('root', '/'), ('root_home', '/root'),
+              ('lab', '/root/wayfindr-native-amd64'),
+              ('distribution', '/root/wayfindr-native-amd64/published'),
+              ('opt', '/opt'), ('installation', '/opt/wayfindr'),
+              ('install_compose', '/opt/wayfindr/compose.yml'),
+              ('install_env', '/opt/wayfindr/.env'),
+              ('install_controller', '/opt/wayfindr/install.sh'),
+              ('usr', '/usr'), ('usr_bin', '/usr/bin'),
+              ('tmpfiles_binary', '/usr/bin/systemd-tmpfiles'),
+              ('usr_local', '/usr/local'), ('usr_local_lib', '/usr/local/lib'),
+              ('usr_local_bin', '/usr/local/bin'),
+              ('etc', '/etc'), ('etc_systemd', '/etc/systemd'),
+              ('etc_systemd_system', '/etc/systemd/system'),
+              ('etc_tmpfiles', '/etc/tmpfiles.d'),
+              ('var', '/var'), ('var_lib', '/var/lib'), ('run', '/run'),
+          )
+          for label, name in fixed:
+              try:
+                  info = Path(name).lstat()
+              except OSError:
+                  print(f'{label}: absent')
+                  continue
+              mode = stat.S_IMODE(info.st_mode)
+              print(f'{label}: uid={info.st_uid} mode={mode:04o} '
+                    f'unsafe={info.st_uid != 0 or bool(mode & 0o022) or stat.S_ISLNK(info.st_mode)}')
+
+          distribution = Path('/root/wayfindr-native-amd64/published')
+          if distribution.is_dir():
+              unsafe = 0
+              for path in distribution.rglob('*'):
+                  info = path.lstat()
+                  unsafe += info.st_uid != 0 or bool(info.st_mode & 0o022) or stat.S_ISLNK(info.st_mode)
+              print(f'distribution_descendants_unsafe={unsafe}')
+          PY
+
       - name: Collect the allowlisted receipt
         if: ${{ always() }}
         run: |
