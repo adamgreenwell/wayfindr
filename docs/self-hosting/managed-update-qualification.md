@@ -6,7 +6,35 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Nine accepted cases do not complete the matrix.
+separately. Ten accepted cases do not complete the matrix.
+
+## December 4 populated ARM64/classic duplicate requests — tenth of 100
+
+A separate fresh `v1.7.0` ARM64/classic source replayed an authenticated Plan
+identity, then started and cancelled that operation. Replaying the Cancel
+identity returned the same operation; the cancellation ended before mutation
+at `cancelled / previous_serving_verified`. All five original container IDs,
+nine fixture checks, original TLS and the support loop survived. A second
+reviewed Plan was replayed on the same source, followed by one successful
+`v1.7.1` Start. Replaying that Start identity after target serving returned
+the same operation and Plan. Its journal shows one accepted Start, one verified
+backup and one migration intent. Five new target roles, the nine checks and
+the support loop passed.
+
+After a synthetic erasure, a distinct empty VM validated the exact source
+archive, performed one no-force restore and replayed the latest erasure before
+maintenance lifted. Nine source-matched invariants, original TLS, source
+roles, normal operator login, private WSS and support passed before and after
+a full cold boot with automatic S3 gateway startup. The cancelled operation
+provides idempotency context and is not a second matrix case.
+
+The [schema-2 duplicate report](evidence/managed-update/2026-12-04-m07-duplicate-requests-arm64-classic-schema2.json)
+and [sanitized request replay detail](evidence/managed-update/2026-12-04-m07-duplicate-requests-arm64-classic-replay.json)
+record the distinct run. The local `duplicate_requests` validator has no
+issues, making **10/100** accepted cases. The full validator remains incomplete
+for the other scenarios, native store combinations, separate updater-reboot
+gate and explicit qualification limit. Managed updates remain **unqualified
+for production**.
 
 ## December 4 populated ARM64/classic conflicting operations — ninth of 100
 
@@ -671,7 +699,7 @@ The scenario identifiers below are the evidence contract identifiers. A grouped
 row requires separate observations for each identifier; one successful operation
 does not pass every scenario in the row. The four ARM64 M01 cases, two
 ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases and the
-ARM64/classic M07 conflict case above are the only accepted cases so far.
+two ARM64/classic M07 cases above are the only accepted cases so far.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

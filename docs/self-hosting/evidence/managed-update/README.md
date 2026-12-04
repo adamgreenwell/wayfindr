@@ -1,5 +1,36 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic duplicate requests — tenth of 100
+
+A separate fresh published `v1.7.0` source replayed the same authenticated
+Plan identity through the operator console. It returned the same operation;
+one Start was then followed by a Cancel and a replay of that same Cancel
+identity. Both Cancel responses returned `202`, and the operation ended
+`cancelled / previous_serving_verified` before mutation. The original five
+container IDs, nine run-keyed fixture checks, TLS and the support loop held.
+
+A new reviewed Plan on that source was also replayed with its original
+identity. One `v1.7.1` Start completed, then the same Start identity was
+replayed through a fresh authenticated session after target serving. Both
+responses named the same operation and Plan. The helper journal contains one
+cancelled and one successful operation, with one verified backup and one
+migration intent for the success. Five new pinned target roles, the nine
+fixture checks and support loop passed. After an erasure, a distinct fresh VM
+restored the exact protective archive without force, replayed the erasure,
+and passed source-matched data, original TLS, source-image roles, login,
+private WSS and support after a full cold boot. Its private S3 gateways
+started automatically on that boot.
+
+The [sanitized schema-2 duplicate report](2026-12-04-m07-duplicate-requests-arm64-classic-schema2.json)
+has SHA-256 `a11c52087b9d317a096d2db5a08afb68561c2dfe6a45ba01c27ee54f53cb02f5`.
+The [bounded replay detail](2026-12-04-m07-duplicate-requests-arm64-classic-replay.json)
+has SHA-256 `a985df001a3874d02aa75004d68cdacf124802f76af3a6ab53f452feeaa83c65`.
+The local `duplicate_requests` validator has no issues, making **10/100**
+accepted cases. The full validator exits `2` for missing matrix coverage, the
+separate updater-reboot case and explicit qualification limit. Managed updates
+remain unqualified for production; private raw receipts, keys and VM disks
+remain outside this repository.
+
 ## December 4, 2026: populated ARM64/classic conflicting operations — ninth of 100
 
 A fresh published `v1.7.0` source on Ubuntu 24.04 ARM64/classic overlay2
