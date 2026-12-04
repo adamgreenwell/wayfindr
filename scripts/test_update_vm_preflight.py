@@ -621,6 +621,36 @@ class PublicTransportTest(unittest.TestCase):
             self.assertNotIn("Authorization", request.headers)
             self.assertEqual(builder.return_value.open.call_args.kwargs["timeout"], preflight.FETCH_TIMEOUT)
 
+    def test_scoped_token_is_sent_only_to_the_fixed_github_api(self):
+        class Response:
+            status = 200
+            headers = {"Content-Length": "2"}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                pass
+
+            def read1(self, maximum):
+                raw, self.raw = self.raw[:maximum], self.raw[maximum:]
+                return raw
+
+            raw = b"{}"
+
+        cases = ((preflight.API + "/releases/tags/v1.2.0", True),
+                 (preflight.RELEASES + "/download/v1.2.0/release-manifest.json", False))
+        for url, authenticated in cases:
+            with self.subTest(url=url), patch.object(urllib.request, "build_opener") as builder:
+                builder.return_value.open.return_value = Response()
+                self.assertEqual(preflight.public_fetch(url, api_token="ghs_test_token"), b"{}")
+                request = builder.return_value.open.call_args.args[0]
+                self.assertEqual(request.get_header("Authorization"),
+                                 "Bearer ghs_test_token" if authenticated else None)
+        with self.assertRaises(preflight.Refusal) as error:
+            preflight.public_fetch(preflight.API + "/releases/tags/v1.2.0", api_token="bad\r\ntoken")
+        self.assertEqual(error.exception.code, "public_metadata_unavailable")
+
 
 if __name__ == "__main__":
     unittest.main()

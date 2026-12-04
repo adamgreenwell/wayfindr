@@ -90,5 +90,51 @@ class SourceSetupClassificationTest(unittest.TestCase):
         self.assertNotIn(secret, str(observed.exception))
 
 
+class PublicationFallbackTest(unittest.TestCase):
+    def test_shared_anonymous_limit_uses_scoped_token_without_recording_it(self):
+        class FakePreflight:
+            def __init__(self):
+                self.fetches = []
+
+            def public_fetch(self, url, *, api_token=None):
+                self.fetches.append((url, api_token))
+                return b"{}"
+
+            def assess(self, source, target, fetch=None, *, helper_tag=None):
+                if fetch is None:
+                    return {"status": "blocked", "reasons": [{"role": "source", "code": "public_rate_limited"}]}
+                fetch("https://api.github.com/repos/adamgreenwell/wayfindr/releases/tags/v1.7.0")
+                return {"status": "ready", "source": driver.SOURCE, "target": driver.TARGET,
+                        "helpers": {"source": {"commit": driver.SOURCE["commit"],
+                                               "helper_version": driver.HELPER, "protocol": 1}}}
+
+        preflight = FakePreflight()
+        receipt = {}
+        with patch.object(driver, "module_at", return_value=preflight), patch.dict(
+                driver.os.environ, {"GITHUB_TOKEN": "ghs_private_test_token"}):
+            self.assertEqual(driver.verify_publications(receipt)["status"], "ready")
+        self.assertEqual(receipt["public_metadata_access"], "github_actions_read_only_fallback")
+        self.assertEqual(len(preflight.fetches), 1)
+        self.assertEqual(preflight.fetches[0][1], "ghs_private_test_token")
+        self.assertNotIn("ghs_private_test_token", str(receipt))
+
+    def test_other_publication_refusals_do_not_use_the_token(self):
+        class FakePreflight:
+            REASONS = {"public_artifact_not_found"}
+
+            def assess(self, source, target, fetch=None, *, helper_tag=None):
+                if fetch is not None:
+                    raise AssertionError("unexpected authenticated retry")
+                return {"status": "blocked", "reasons": [{"role": "source", "code": "public_artifact_not_found"}]}
+
+        receipt = {}
+        with patch.object(driver, "module_at", return_value=FakePreflight()), patch.dict(
+                driver.os.environ, {"GITHUB_TOKEN": "ghs_private_test_token"}):
+            with self.assertRaises(driver.Blocked) as observed:
+                driver.verify_publications(receipt)
+        self.assertEqual(str(observed.exception), "public_release_gate_blocked_source_public_artifact_not_found")
+        self.assertEqual(receipt["public_metadata_access"], "unauthenticated")
+
+
 if __name__ == "__main__":
     unittest.main()

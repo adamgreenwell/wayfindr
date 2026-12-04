@@ -48,8 +48,9 @@ jobs:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
           RUNNER_ARCHITECTURE: ${{ runner.arch }}
           WAYFINDR_IMAGE_STORE: ${{ matrix.store }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          sudo /usr/bin/env \
+          sudo --preserve-env=GITHUB_TOKEN /usr/bin/env \
             GITHUB_ACTIONS="$GITHUB_ACTIONS" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
             GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_REF="$GITHUB_REF" \
             RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" RUNNER_ARCHITECTURE="$RUNNER_ARCHITECTURE" \

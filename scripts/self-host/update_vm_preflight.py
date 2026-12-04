@@ -152,18 +152,24 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, response, code, message, headers, url)
 
 
-def public_fetch(url):
-    """Fetch one bounded unauthenticated public object; no ambient proxy/auth."""
+def public_fetch(url, *, api_token=None):
+    """Fetch one bounded public object; optional API-only token, no ambient auth."""
     if not _valid_url(url):
         raise Refusal("public_url_refused")
+    if api_token is not None and (not isinstance(api_token, str) or not 0 < len(api_token) <= 1024
+                                  or any(ord(char) < 33 or ord(char) > 126 for char in api_token)):
+        raise Refusal("public_metadata_unavailable")
     deadline = time.monotonic() + FETCH_TIMEOUT
     asset = url.startswith(RELEASES + "/download/")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Redirects(asset, deadline))
-    request = urllib.request.Request(url, headers={
+    headers = {
         "User-Agent": "Wayfindr-disposable-vm-preflight/1",
         "Accept": "application/octet-stream" if asset else "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-    })
+    }
+    if api_token is not None and url.startswith(API + "/"):
+        headers["Authorization"] = "Bearer " + api_token
+    request = urllib.request.Request(url, headers=headers)
     try:
         with opener.open(request, timeout=FETCH_TIMEOUT) as response:
             if response.status != 200:
@@ -489,9 +495,9 @@ def assess(source_tag, target_tag, fetch=None, *, helper_tag=None):
     """Return a schema-1 classified publication gate without any host writes.
 
     ``fetch`` is an optional callable ``fetch(official_url) -> bytes`` for
-    deterministic fixtures. The reader applies its URL/body/request-count
-    bounds even to an injected fetch; production additionally bounds network
-    timeout/redirects and never uses credentials, tokens or ambient proxies.
+    deterministic fixtures or a scoped CI fetch. The reader applies its
+    URL/body/request-count bounds even to an injected fetch. The default
+    network fetch bounds timeouts/redirects and uses no credentials or proxies.
     """
     report = {"schema": 1, "status": "blocked", "qualification": False,
               "scope": "published_artifact_declarations", "source": None, "target": None, "reasons": [],
