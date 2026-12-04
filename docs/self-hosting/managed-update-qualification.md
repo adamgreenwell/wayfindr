@@ -6,7 +6,40 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Seven accepted cases do not complete the matrix.
+separately. Eight accepted cases do not complete the matrix.
+
+## December 4 populated ARM64/classic backup failure — eighth of 100
+
+A fresh published `v1.7.0` source with helper 0.11.0 served two synthetic
+people, local and separate S3 attachments, current and previous application
+keys, and a signed HTTPS origin on Ubuntu 24.04 ARM64/classic overlay2. Both
+the attachment and offsite backup gateways passed write/read/delete checks;
+an ordinary offsite backup completed before the fault. After a reviewed
+`v1.7.1` Plan, only the backup gateway was stopped. One authenticated Start
+ended `failed_safe / previous_serving_verified` at `backup_failed`. No
+protective archive gained verified custody, migration began or target
+configuration committed. The same five source container IDs and image,
+original TLS, all nine run-keyed data checks, a visitor-to-agent support loop
+and private WSS passed during the failed-safe window. Once the gateway was
+restored, another ordinary offsite backup completed.
+
+A separate clean Plan and Start then completed the published patch and retained
+a newly verified source protective archive with an offsite copy. After a
+synthetic erasure, a different fresh, unenrolled VM validated the restricted
+four-stage handoff, restored the exact `v1.7.0` archive without force, replayed
+the erasure, read surviving local and S3 binaries, and matched all nine checks
+and original TLS. Operator login, support loop, five source-version roles and
+private WSS passed. A real guest reboot preserved the source roles, both S3
+gateways, original TLS and the nine checks. The clean patch supplies archive
+and restore context; it does not add another `stable_patch` case.
+
+The [sanitized schema-2 backup report](evidence/managed-update/2026-12-04-m06-backup-failure-arm64-classic-schema2.json)
+has no local `backup_failure` validator issues, making **8/100** accepted cases.
+Its full validator still exits `2` for the other scenarios, image-store matrix,
+separate updater-reboot gate and explicit qualification limit. Managed updates
+remain **unqualified for production**. The earlier backup attempt described
+below remains an unaccepted exploratory drill; its original evidence and CA
+correction were not relabeled as this fresh case.
 
 ## December 4 populated ARM64/classic disk failure — seventh of 100
 
@@ -51,9 +84,11 @@ failed; restoring the already staged CA setting inside the disposable web
 container let a second explicit `recover-apply` finish `failed_safe /
 previous_serving_verified`. Nine checks, original TLS, five source roles,
 private WSS, support loop and ordinary offsite backup passed again. This
-backup attempt is **not** counted as an accepted `backup_failure` case: no
-post-failure protective archive and distinct restore of that source state
-were completed. The setup/recovery limit remains in the private evidence.
+earlier exploratory backup attempt is **not** counted as an accepted
+`backup_failure` case: no post-failure protective archive and distinct restore
+of that source state were completed. The distinct fresh source and restore
+above supply the counted case. The setup/recovery limit remains in the private
+evidence.
 Both guest disks and the restricted handoff remain preserved. Managed updates
 remain **unqualified for production**.
 
@@ -611,8 +646,8 @@ image-binding matrix. Synthetic fixtures exercise report consistency only.
 The scenario identifiers below are the evidence contract identifiers. A grouped
 row requires separate observations for each identifier; one successful operation
 does not pass every scenario in the row. The four ARM64 M01 cases, two
-ARM64/classic M05 cases and one ARM64/classic M06 disk case above are the only
-accepted cases so far.
+ARM64/classic M05 cases and two distinct ARM64/classic M06 failure cases above
+are the only accepted cases so far.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

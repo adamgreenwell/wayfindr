@@ -1,5 +1,33 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic backup failure — eighth of 100
+
+A fresh published `v1.7.0` source and helper 0.11.0 used separate working S3
+gateways for attachments and offsite backups. After an ordinary offsite backup
+and a reviewed `v1.7.1` Plan, stopping only the backup gateway made one Start
+end `failed_safe / previous_serving_verified` at `backup_failed`, before
+migration or verified protective custody. During that failed-safe window the
+same five source container IDs and image, nine run-keyed fixture checks,
+original TLS, a visitor-to-agent support loop and private WSS passed. The
+gateway was restarted and another ordinary offsite backup succeeded.
+
+A separate clean update retained a verified source archive and offsite copy.
+After an erasure, a different fresh VM validated the four-stage private
+handoff, restored the exact source archive without force and replayed the
+erasure. Surviving local/S3 binaries, nine checks, original TLS, source roles,
+operator login, support loop and private WSS passed. A real guest reboot kept
+the original TLS, roles, both S3 gateways and nine checks. The clean update is
+archive/restore context and is not another `stable_patch` case.
+
+The [sanitized schema-2 backup report](2026-12-04-m06-backup-failure-arm64-classic-schema2.json)
+has SHA-256 `f9305bd8dc1a52d54134305b707dd60c17f7847e3768c5728ccb7c3a0f7814f4`.
+The local `backup_failure` case has no validator issues, bringing the accepted
+matrix count to **8/100**. The full validator exits `2` for missing scenarios,
+image-store coverage, the separate updater-reboot case and the explicit
+qualification limit. Managed updates remain unqualified for production. The
+earlier exploratory backup attempt described below remains unaccepted and its
+private raw observations were not relabeled.
+
 ## December 4, 2026: populated ARM64/classic disk failure — seventh of 100
 
 One reviewed published `v1.7.0` → `v1.7.1` Start used a dedicated 16 MiB
@@ -31,9 +59,10 @@ disposable container trust setting, a second explicit recovery reached
 `failed_safe / previous_serving_verified`; nine checks, original TLS, five
 source roles, private WSS, support loop and ordinary offsite backup passed.
 There is no post-failure protective archive and distinct restore for this
-second source state, so `backup_failure` remains **unaccepted**. Both VM disks
-and the restricted handoff remain private and preserved. Managed updates
-remain unqualified for production.
+earlier exploratory source state, so that attempt remains **unaccepted**. The
+distinct fresh source and restore above supply the counted `backup_failure`
+case. Both exploratory VM disks and the restricted handoff remain private and
+preserved. Managed updates remain unqualified for production.
 
 ## December 4, 2026: populated ARM64/classic metadata and pull failures — fifth and sixth of 100
 
