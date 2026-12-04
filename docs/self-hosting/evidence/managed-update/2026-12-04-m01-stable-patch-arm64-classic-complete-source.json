@@ -1,0 +1,103 @@
+{
+  "active_operation": null,
+  "generation": "b973f824-9514-4533-b299-f0de200946e4",
+  "helper_version": "0.11.0",
+  "operation": {
+    "apply": {
+      "config_digest": "sha256:0ff201f5575a8811b3a9fd14a1a87b790ebd61fc9956cbc11310818cb6cb2e03",
+      "configuration_committed": true,
+      "error": null,
+      "history_sha256": "7ec256d109cd0df8c06eaa5568eac3f1287b5f47b81180f8aad90128eabdab46",
+      "hold_owned": false,
+      "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+      "manifest_sha256": "d4445ee94e15f3088783d3d15d894ca251e8b237412a11925f0cfd8a40398014",
+      "migration_receipt_sha256": "03f23c0034bfc922d298fd1ef8246b9119fe91680e730dea08090b0a259879c7",
+      "migration_started": true,
+      "migration_verified": true,
+      "origin_verified": true,
+      "phase": "verified",
+      "platform_manifest_digest": "sha256:401dfa67afa16d26dc17c4605f8a1fd968efbd7550b49d31be7d445b859dc5cc",
+      "runtime_receipt_sha256": "a8a1337f07f8e1def90c8b6f81042bbe1e7a069b464e6f7749329880a55afcee",
+      "services_verified": true
+    },
+    "checkpoint": "serving_verified",
+    "created_at": 1796391918,
+    "error": null,
+    "executor_generation": "b973f824-9514-4533-b299-f0de200946e4",
+    "mutation_started": true,
+    "operation_id": "936dfcbe-2b73-4abd-9eef-db7cfa7f2b05",
+    "phase": "succeeded",
+    "plan_id": "d05db4291d9d6df54a85c69c6a3ea7b3bab88f2c866fc343928880c1bc7a77b7",
+    "protection": {
+      "archive_bytes": 26837,
+      "archive_sha256": "fc00bd4b8ce809312007f53d37d5a0b8ef6d0877654f35785d4260e97ab800d0",
+      "custody_verified": true,
+      "external_attachment_disks": 1,
+      "hold_owned": false,
+      "local_attachment_disks": 1,
+      "manifest_sha256": "5ee658ee00ea68a264b18ae1a055f6368592726221cc4fb4c222348965e21770",
+      "offsite_uploaded": false,
+      "phase": "retained"
+    },
+    "release_tag": "v1.7.1",
+    "request_id": "9b050393-3b4f-4eb6-ae37-dfd7de2098ea",
+    "revision": 23,
+    "source": {
+      "commit": "4b9c621da22c8528173fb585d324ba4afd958f19",
+      "version": "1.7.0"
+    },
+    "target": {
+      "commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+      "image_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+      "tag": "v1.7.1",
+      "version": "1.7.1"
+    },
+    "updated_at": 1796391985
+  },
+  "runtime": {
+    "architecture": "aarch64",
+    "docker_engine": "29.1.3",
+    "no_host_mounts": true,
+    "store": "classic overlay2"
+  },
+  "schema": 1,
+  "source_role_ids": {
+    "backup-queue": "7ecf9584cc5c03084ab6c90c17982cc7e1009a57ef540da23534f47c00d5dcec",
+    "queue": "8f117d8f8656f721c077ab150e8bde8edd774dd62e3027d416866cc4692b9c25",
+    "reverb": "653ee78aa18be03c3658969d834f3d817d5e716d179c5b4b42455419cc47f3fb",
+    "scheduler": "6ec8bc790aafd508ff146869cc74eca2d7ba241188d219163de47230aa7c2e69",
+    "web": "842675071b1efd4aeb0a1c2baa2462d5d41b6556785123bb925809021b857852"
+  },
+  "support_loop": {
+    "authenticated_agent_dashboard_and_conversation": true,
+    "default_guest_ca_trust": true,
+    "expected_version": "v1.7.1",
+    "passed": true,
+    "stage": "updated_source",
+    "ticket_created_and_read": true,
+    "visitor_bootstrap_conversation_message": true
+  },
+  "support_loop_completed_at": "2026-12-04T13:48:02Z",
+  "target_artifact": {
+    "actions_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "history_sha256": "7ec256d109cd0df8c06eaa5568eac3f1287b5f47b81180f8aad90128eabdab46",
+    "manifest_sha256": "d4445ee94e15f3088783d3d15d894ca251e8b237412a11925f0cfd8a40398014",
+    "resolved_at": 1796391985
+  },
+  "target_image": {
+    "config_digest": "sha256:0ff201f5575a8811b3a9fd14a1a87b790ebd61fc9956cbc11310818cb6cb2e03",
+    "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "local_image_id": "sha256:0ff201f5575a8811b3a9fd14a1a87b790ebd61fc9956cbc11310818cb6cb2e03",
+    "platform": "linux/arm64",
+    "platform_manifest_digest": "sha256:401dfa67afa16d26dc17c4605f8a1fd968efbd7550b49d31be7d445b859dc5cc",
+    "revision": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+    "store": "classic overlay2"
+  },
+  "target_role_ids": {
+    "backup-queue": "325e787cca7017d717d6058fd81263fea97d37e2766a7e01ec7595bfda3e583e",
+    "queue": "6509842d977c292bb423306b6b041b555894740545e1c2a1461eb5e8665beb41",
+    "reverb": "0b08b8a4df6249157a24d797b97438e24162e235b6c09c581edc9b7b011dcf8b",
+    "scheduler": "ed09317b3228864f57a37db3850718d910e47f6e49ae61d4c993ad2a555a1843",
+    "web": "06750a6901c10b7a249681dd74f73560f2cb641260d16ba1f58c7759ba13aade"
+  }
+}

@@ -6,9 +6,37 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Two accepted cases do not complete the matrix.
+separately. Three accepted cases do not complete the matrix.
 
-## December 4 populated ARM64/classic patch source — restore pending
+## December 4 populated ARM64/classic stable-patch case — third of 100
+
+A fresh Ubuntu 24.04 ARM64/classic overlay2 source VM completed one published
+`v1.7.0` → `v1.7.1` Start on a populated synthetic installation. The helper
+reached `succeeded / serving_verified`, with the exact target OCI chain, five
+new app roles, retained protective archive, nine invariant checks and the
+visitor-to-agent support loop. One later synthetic erasure was retained.
+
+A different fresh, unenrolled VM received the bounded private handoff and
+restored the exact `v1.7.0` source archive without force. It replayed the
+erasure, verified both key states and surviving local/S3 attachments, matched
+all nine fixture HMACs and the exact host TLS leaf/root/proxy at four stages,
+and passed the original operator login, support loop, five source app roles
+and configured HTTPS/private WSS. A subsequent clean boot verified the roles,
+synthetic S3 fixture, nine checks and exact original TLS leaf. The fixture S3
+unit needed boot enablement; the final reboot tested that configuration.
+
+The [sanitized schema-2 report](evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json)
+was checked against source, handoff and restore receipts. Its `stable_patch`
+case has no local validator issues. This adds the third accepted case, making
+**3/100**. The full report still exits `2` with
+`image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified` and `scenario_missing`. The reboot of an ordinary restore
+does not satisfy the separate `vm_reboot` update scenario. Browser-session
+broadcast authorization, offsite custody and failure recovery remain open.
+The private handoff and fresh guest disks remain preserved; managed updates
+remain **unqualified for production**.
+
+## December 4 earlier populated ARM64/classic patch source — incomplete case
 
 A fresh Ubuntu 24.04 ARM64 guest with Docker 29.1.3/classic overlay2 and
 published helper 0.11.0 completed one published `v1.7.0` → `v1.7.1` Start.
@@ -18,10 +46,10 @@ all five application roles, the observed target image, a passed support loop,
 and retained protective archive custody. Private source snapshots and the
 archive are preserved separately.
 
-The independent restore guest remains stopped and has received no private
-archive, keys, TLS material or S3 fixture. The source receipt alone does not
-verify the nine invariant stages or independent restore and does not qualify
-`stable_patch` under Docker classic. The matrix remains **2/100**.
+That first source's ordinary archive restore and data checks passed on a
+separate guest. Caddy renewed the near-expiry leaf on restore startup, so the
+strict exact-source-leaf check failed. This first pair does not qualify a
+second `stable_patch` case. The fresh complete case above is the accepted one.
 
 ## December 4 native AMD64 normal-patch smoke — no additional matrix cases
 
@@ -39,7 +67,7 @@ run links and exact hashes.
 The smoke installed only a synthetic owner and migration baseline. It did not
 test populated local/S3 attachments, rotated keys or erasure replay; it did
 not export or restore the archive on an independent VM. Neither result is an
-accepted U8 schema-2 case. The matrix remains **2/100**, and the missing
+accepted U8 schema-2 case. The matrix is now **3/100**, and the missing
 AMD64 populated-data and recovery cases remain open. The successful
 containerd run used unauthenticated public metadata; the read-only rate-limit
 fallback added by [PR #1242](https://github.com/adamgreenwell/wayfindr/pull/1242)
