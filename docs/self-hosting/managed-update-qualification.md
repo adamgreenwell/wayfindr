@@ -561,8 +561,8 @@ image-binding matrix. Synthetic fixtures exercise report consistency only.
 
 The scenario identifiers below are the evidence contract identifiers. A grouped
 row requires separate observations for each identifier; one successful operation
-does not pass every scenario in the row. The four ARM64/containerd and
-ARM64/classic M01 cases above are the only accepted cases so far.
+does not pass every scenario in the row. The four ARM64 M01 cases and two
+ARM64/classic M05 cases above are the only accepted cases so far.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
