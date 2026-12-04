@@ -1,5 +1,35 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic conflicting operations — ninth of 100
+
+A fresh published `v1.7.0` source on Ubuntu 24.04 ARM64/classic overlay2
+captured all five source container IDs before an authenticated `v1.7.1`
+update. One Start returned `202`. While it owned the operation, a distinct
+authenticated Plan request returned `409 / helper_refused:operation_busy`;
+the original operation and Plan binding remained intact. Helper history
+contained one operation and the custody directory one protective archive.
+The update finished `succeeded / serving_verified` on five new pinned target
+roles, with verified migration, signed origin, nine run-keyed fixture checks
+and the visitor-to-agent support loop.
+
+After a synthetic erasure, a different fresh VM validated the exact protective
+handoff and restored the `v1.7.0` archive once without force. The erasure
+replay and seven restore checks passed before maintenance was lifted. Nine
+source-matched invariants, the original TLS leaf, five source-image roles,
+ordinary operator login, private WSS and the support loop passed. The lab's
+external S3 gateways were enabled for boot persistence; a subsequent full VM
+stop/start brought both gateways and all checks back automatically. The
+first source/restore exploration lacked pre-update container IDs, so only the
+separate fresh run described here is counted.
+
+The [sanitized schema-2 conflict report](2026-12-04-m07-conflicting-operations-arm64-classic-schema2.json)
+has SHA-256 `4bdd557831d6e6ec55a35c190ef5e0f5296162c905d217ebe45e2b27182a8760`.
+Its local `conflicting_operations` validator has no issues, making **9/100**
+accepted cases. The full validator exits `2` for the remaining matrix,
+separate updater-reboot case and explicit qualification limit. Managed updates
+remain unqualified for production. The private handoff and guest disks are
+preserved outside the repository.
+
 ## December 4, 2026: populated ARM64/classic backup failure — eighth of 100
 
 A fresh published `v1.7.0` source and helper 0.11.0 used separate working S3
