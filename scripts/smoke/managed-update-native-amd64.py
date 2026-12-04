@@ -102,6 +102,84 @@ def source_setup_run(step, command, *, timeout=45):
     return source_setup_step(step, lambda: run(command, timeout=timeout))
 
 
+# The published enrollment CLI emits fixed, operator-safe refusals. Only these
+# exact lines may affect a public diagnostic receipt; subprocess output remains
+# private to this process and all unrecognized text collapses to "unknown".
+ENROLLMENT_REFUSALS = {
+    "Managed paths must be absolute and canonical.": "trusted_path_invalid",
+    "A required trusted managed path is absent.": "trusted_path_absent",
+    "Managed paths and their ancestors cannot be symlinks.": "trusted_path_symlink",
+    "Managed paths and every ancestor must be root-owned and not group/other writable.": "trusted_path_ownership",
+    "A managed path ancestor is not a directory.": "trusted_path_ancestor",
+    "A managed input must be a regular file.": "trusted_path_type",
+    "Enrollment requires root on a supported Linux systemd host.": "host_unsupported",
+    "Python 3.11 or newer is required.": "python_unsupported",
+    "A running systemd host is required.": "systemd_unavailable",
+    "The helper requires /usr/bin/python3.": "python_missing",
+    "Managed helpers support Linux amd64 and arm64 only.": "architecture_unsupported",
+    "Host validation failed; inspect Docker or systemd directly for details.": "host_validation",
+    "A required host validation command failed or timed out.": "host_command",
+    "Host validation returned malformed metadata.": "host_metadata",
+    "Enrollment accepts the reviewed official Compose file byte-for-byte; custom Compose remains externally managed.": "compose_mismatch",
+    "Docker security configuration cannot be verified.": "docker_security",
+    "Rootless Docker and user namespace remapping are not qualified for managed enrollment.": "docker_rootless",
+    "The official Compose project could not be verified.": "compose_project",
+    "The official web service could not be verified.": "compose_web",
+    "An exact stable official release image is required; floating or custom images remain externally managed.": "image_reference",
+    "The installed image identity cannot be verified.": "image_identity",
+    "The official non-root application image user cannot be verified.": "image_user",
+    "The installed image platform is unsupported.": "image_platform",
+    "The installed image platform differs from the host.": "image_architecture",
+    "All application services must use the same official non-root image.": "service_image",
+    "All official application services must already be running.": "service_not_running",
+    "Running application service metadata cannot be verified.": "service_metadata",
+    "Running application service metadata is malformed.": "service_metadata_malformed",
+    "Running containers differ from the reviewed official installation.": "service_identity",
+    "Running application user mapping cannot be verified.": "service_user",
+    "Running application process identity cannot be verified.": "process_identity",
+    "The application must map directly to host UID:GID 1000:1000.": "process_user",
+    "The running application does not support the reviewed operator update protocol.": "protocol",
+    "The helper socket peer is not trusted root.": "helper_peer",
+    "The helper startup response is invalid.": "helper_response",
+    "The helper startup capability report is invalid.": "helper_capability",
+    "The helper startup generation has not been recorded.": "helper_generation",
+    "The installed controller must match the reviewed guarded install.sh; enrollment never silently replaces it.": "controller_mismatch",
+    "The helper did not complete authenticated startup within five seconds. Host artifacts were preserved for inspection.": "helper_startup",
+    "Existing enrollment metadata is invalid; no files were changed.": "existing_metadata",
+    "Existing enrollment credentials are invalid; no files were changed.": "existing_credentials",
+    "--install-dir must be an absolute canonical directory using ASCII letters, numbers, slashes, dots, underscores or hyphens; whitespace and systemd expansion syntax are unsupported.": "install_directory",
+    "The reviewed systemd template has no unique installation path marker.": "systemd_template",
+    "The updater runtime directory must remain the same root:1000 directory with mode 0750.": "runtime_directory",
+    "This host is already enrolled. Existing identity, credentials, code and service were preserved; use status to inspect it.": "already_enrolled",
+    "The installation must be outside protected home and helper directories; use a reviewed root-owned directory such as /opt/wayfindr.": "install_location",
+    "The reviewed tmpfiles rule must create only the fixed updater runtime directory.": "tmpfiles_rule",
+    "Existing helper artifacts require a separate recovery or replacement workflow; no artifacts were overwritten.": "existing_artifacts",
+    "Existing helper configuration requires explicit recovery; no artifacts were overwritten.": "existing_configuration",
+}
+
+
+def enrollment_failure_code(stderr):
+    try:
+        line = stderr.decode("utf-8").strip()
+    except UnicodeError:
+        return "unknown"
+    prefix = "Enrollment refused: "
+    if "\n" in line or not line.startswith(prefix):
+        return "unknown"
+    return ENROLLMENT_REFUSALS.get(line[len(prefix):], "unknown")
+
+
+def enroll_source(source):
+    command = ["/usr/bin/python3", str(source / "scripts/self-host/enroll-updater.py"),
+               "enroll", "--install-dir", str(INSTALLATION)]
+    try:
+        run(command, timeout=120)
+    except subprocess.CalledProcessError as error:
+        raise Blocked(f"source_setup_enroll_updater_{enrollment_failure_code(error.stderr or b'')}_failed") from None
+    except (subprocess.TimeoutExpired, OSError):
+        raise Blocked("source_setup_enroll_updater_unknown_failed") from None
+
+
 def digest(path):
     with path.open("rb") as stream:
         return file_digest(stream, "sha256").hexdigest()
@@ -612,8 +690,7 @@ def exercise(store, receipt):
     source_setup_step("prepare_installation", lambda: prepare_installation(source))
     ca = source_setup_step("private_origin", install_private_origin)
     source_setup_step("start_source", start_source)
-    source_setup_run("enroll_updater", ["/usr/bin/python3", str(source / "scripts/self-host/enroll-updater.py"),
-         "enroll", "--install-dir", str(INSTALLATION)], timeout=120)
+    enroll_source(source)
     source_setup_run("overlay_web", OVERLAY + ["up", "-d", "--no-deps", "web"], timeout=120)
     source_setup_run("overlay_wait", OVERLAY + ["up", "-d", "--wait", "--wait-timeout", "120", "--no-recreate"], timeout=150)
     installation = source_setup_step("load_configuration", updater.Configuration.load)
