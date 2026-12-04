@@ -6,7 +6,31 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Eight accepted cases do not complete the matrix.
+separately. Nine accepted cases do not complete the matrix.
+
+## December 4 populated ARM64/classic conflicting operations — ninth of 100
+
+A new published `v1.7.0` source with helper 0.11.0 captured its five role IDs
+before a reviewed `v1.7.1` update. One authenticated Start was accepted; a
+different authenticated Plan request during the active operation received
+`409 / helper_refused:operation_busy` without replacing its operation or Plan
+binding. The helper retained one protective archive and recorded one operation.
+The original update completed `succeeded / serving_verified` with five fresh
+target roles, verified migration and signed origin. All nine run-keyed fixture
+checks and the live visitor-to-agent support loop passed.
+
+After a synthetic erasure, a distinct clean VM validated the exact handoff
+and performed one ordinary, no-force source restore. Erasure replay and the
+seven restore checks passed before maintenance ended. The nine invariants,
+original TLS, operator login, five source roles, private WSS and support loop
+passed; a full cold boot with persistent external S3 gateways preserved them.
+The first exploratory run lacked pre-update role IDs and is not counted.
+
+The [sanitized schema-2 conflict report](evidence/managed-update/2026-12-04-m07-conflicting-operations-arm64-classic-schema2.json)
+has no local `conflicting_operations` validator issues, making **9/100**
+accepted cases. The full validator exits `2` for missing scenarios and native
+store combinations, the separate updater-reboot case and explicit qualification
+limit. Managed updates remain **unqualified for production**.
 
 ## December 4 populated ARM64/classic backup failure — eighth of 100
 
@@ -646,8 +670,8 @@ image-binding matrix. Synthetic fixtures exercise report consistency only.
 The scenario identifiers below are the evidence contract identifiers. A grouped
 row requires separate observations for each identifier; one successful operation
 does not pass every scenario in the row. The four ARM64 M01 cases, two
-ARM64/classic M05 cases and two distinct ARM64/classic M06 failure cases above
-are the only accepted cases so far.
+ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases and the
+ARM64/classic M07 conflict case above are the only accepted cases so far.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
