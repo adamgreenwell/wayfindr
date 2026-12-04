@@ -8,6 +8,21 @@ remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Two accepted cases do not complete the matrix.
 
+## December 4 populated ARM64/classic patch source — restore pending
+
+A fresh Ubuntu 24.04 ARM64 guest with Docker 29.1.3/classic overlay2 and
+published helper 0.11.0 completed one published `v1.7.0` → `v1.7.1` Start.
+The [sanitized source receipt](evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-source.json)
+records `succeeded / serving_verified`, distinct source and target IDs for
+all five application roles, the observed target image, a passed support loop,
+and retained protective archive custody. Private source snapshots and the
+archive are preserved separately.
+
+The independent restore guest remains stopped and has received no private
+archive, keys, TLS material or S3 fixture. The source receipt alone does not
+verify the nine invariant stages or independent restore and does not qualify
+`stable_patch` under Docker classic. The matrix remains **2/100**.
+
 ## December 4 native AMD64 normal-patch smoke — no additional matrix cases
 
 Two separate fresh GitHub-hosted Ubuntu 24.04 AMD64 guests completed the
