@@ -926,6 +926,34 @@ class ApplyTests(unittest.TestCase):
                 self.assertNotIn("migrate", self.engine.calls)
                 self.assertNotIn("release", self.engine.calls)
 
+    def test_long_database_writer_requires_explicit_recovery_after_settlement(self):
+        self.engine.fault = "writer_timeout"
+        self.apply()
+        self.assertEqual("recovery_required", self.status()["operation"]["phase"])
+        self.assertEqual("writer_unverified", self.status()["operation"]["error"])
+        self.assertEqual(self.operation, self.status()["active_operation"])
+        self.assertTrue(self.engine.held)
+        self.assertFalse(self.engine.running)
+        self.assertEqual(1, self.engine.calls.count("backup"))
+        self.assertNotIn("start", self.engine.calls)
+        self.assertNotIn("migrate", self.engine.calls)
+
+        self.engine.fault = "writer_active"
+        self.recover()
+        self.assertEqual("recovery_required", self.status()["operation"]["phase"])
+        self.assertTrue(self.engine.held)
+        self.assertFalse(self.engine.running)
+        self.assertNotIn("start", self.engine.calls)
+        self.assertNotIn("release", self.engine.calls)
+
+        self.engine.fault = None
+        self.recover()
+        self.assertEqual("failed_safe", self.status()["operation"]["phase"])
+        self.assertTrue(self.engine.running)
+        self.assertFalse(self.engine.held)
+        self.assertEqual(1, self.engine.calls.count("backup"))
+        self.assertNotIn("migrate", self.engine.calls)
+
     def test_schema_intent_failures_never_restore_source_or_release(self):
         for fault in ("migration", "runtime", "stale_receipt", "layout_queue", "origin_held"):
             with self.subTest(fault=fault):

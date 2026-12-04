@@ -879,7 +879,12 @@ class Applier:
             reason = failure.reason if isinstance(failure, self.api.Refusal) else "apply_failed"
             public = self.journal.status(operation)["operation"]
             private_intent = state is not None and state["stage"] in {"migration_intent", "migrated", "restart_intent", "runtime_verified", *PROMOTION_STAGES}
-            if state is not None and not public["mutation_started"] and not private_intent and not fallback_attempted and not pre_protection_preflight_pending:
+            # A timed-out database writer can commit after the application
+            # containers drain. Keep the owned fence until a root recovery
+            # confirms that writer has settled; ordinary fallback is too early.
+            if (state is not None and not public["mutation_started"] and not private_intent
+                    and not fallback_attempted and not pre_protection_preflight_pending
+                    and reason != "writer_unverified"):
                 try:
                     self.fallback(directory, operation, state, reason)
                     return

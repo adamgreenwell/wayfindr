@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import importlib.util
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -25,7 +26,7 @@ STAGES = {"fence_intent", "drain_intent", "backup_intent", "resume_intent", "rel
 APPLY_OPERATOR_SETTINGS = r'$a->make(App\Support\Settings\OperatorSettings::class)->applyOverrides();'
 CAPTURE_BINDING = r'[$a["config"]->get("database"),$a["config"]->get("filesystems"),$a["config"]->get("wayfindr.attachments"),$a["config"]->get("wayfindr.backup"),$a["config"]->get("wayfindr.erasure"),App\Support\Backup\BackupService::appKeyFingerprints()]'
 DB_QUIESCENCE_SQL = "SELECT COUNT(*) AS writers FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND backend_type = 'client backend' AND state IS DISTINCT FROM 'idle'"
-DB_QUIESCENCE = r'''if(Illuminate\Support\Facades\DB::connection()->getDriverName()!=="pgsql"){exit(78);}$end=microtime(true)+120;do{$row=Illuminate\Support\Facades\DB::selectOne("''' + DB_QUIESCENCE_SQL + r'''");$n=$row->writers??null;if(!is_int($n)&&!(is_string($n)&&ctype_digit($n))){exit(78);}if((int)$n===0){break;}if(microtime(true)>=$end){exit(78);}usleep(250000);}while(true);'''
+DB_QUIESCENCE = r'''if(Illuminate\Support\Facades\DB::connection()->getDriverName()!=="pgsql"){exit(78);}$end=microtime(true)+120;do{$row=Illuminate\Support\Facades\DB::selectOne("''' + DB_QUIESCENCE_SQL + r'''");$n=$row->writers??null;if(!is_int($n)&&!(is_string($n)&&ctype_digit($n))){exit(78);}if((int)$n===0){break;}if(microtime(true)>=$end){exit(79);}usleep(250000);}while(true);'''
 ENVIRONMENT = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8", "HOME": "/nonexistent",
                "DOCKER_CONFIG": "/etc/wayfindr-updater/docker"}
 
@@ -79,6 +80,21 @@ class DockerEngine:
             ids.add(raw)
         return ids
 
+    def database_quiescent(self, operation, context):
+        """Probe the same bound application connection that the backup used."""
+        self.require_source(context["containers"], context["image"])
+        names = base64.b64encode(json.dumps(context["environment_binding"]["keys"]).encode()).decode()
+        php = r'$names=json_decode(base64_decode($argv[2],true),true,512,JSON_THROW_ON_ERROR);$e=[];foreach($names as $n){$v=getenv($n);if($v===false){exit(78);}$e[$n]=$v;}ksort($e);if(!hash_equals($argv[1],hash("sha256",json_encode($e,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)))){exit(78);}require "vendor/autoload.php";$a=require "bootstrap/app.php";$k=$a->make(Illuminate\Contracts\Console\Kernel::class);$k->bootstrap();' + APPLY_OPERATOR_SETTINGS + r'if(!hash_equals($argv[3],hash("sha256",serialize(' + CAPTURE_BINDING + r')))){exit(78);}if(Illuminate\Support\Facades\DB::connection()->getDriverName()!=="pgsql"){exit(78);}$row=Illuminate\Support\Facades\DB::selectOne("' + DB_QUIESCENCE_SQL + r'");$n=$row->writers??null;if(!is_int($n)&&!(is_string($n)&&ctype_digit($n))){exit(78);}echo (int)$n,"\n";'
+        try:
+            code, raw = self.api.capture(self.pinned_compose(operation, context["image"]) +
+                    ["run", "--rm", "--no-deps", "--pull=never", "--entrypoint", "php",
+                     "--name", "wayfindr-updater-db-probe-" + operation, "-T", "web", "-r", php,
+                     context["environment_binding"]["sha256"], names, context["capture_binding_sha256"]], timeout=30)
+        except Exception:
+            raise self.api.Refusal("recovery_required") from None
+        if code != 0 or raw != b"0\n":
+            raise self.api.Refusal("recovery_required")
+
     def writers(self, allowed):
         raw = self.call(["ps", "-q", "--no-trunc", "--filter", "label=com.docker.compose.project=" + self.config.value["compose_project"]])
         running = set(raw.splitlines()) if raw else set()
@@ -130,6 +146,8 @@ class DockerEngine:
         for container in ids.values():
             self.commands_settled(container)
         if self.oneoff_active("wayfindr-updater-fence-" + operation):
+            raise self.api.Refusal("recovery_required")
+        if self.oneoff_active("wayfindr-updater-db-probe-" + operation):
             raise self.api.Refusal("recovery_required")
 
     def effective_keys(self, container):
@@ -230,7 +248,6 @@ class DockerEngine:
 
     def backup(self, operation, image, context):
         # --entrypoint bypasses the normal migration/worker bootstrap entirely.
-        import json
         self.require_source(context["containers"], image)
         names = base64.b64encode(json.dumps(context["environment_binding"]["keys"]).encode()).decode()
         # No credentials enter argv: only names and hashes. A stale .env or
@@ -242,6 +259,10 @@ class DockerEngine:
                                     context["environment_binding"]["sha256"], names, context["capture_binding_sha256"], operation], timeout=3600)
         except Exception:
             raise self.api.Refusal("backup_failed") from None
+        if code == 79:
+            # The database is still busy. A stopped application does not prove
+            # that an external transaction has settled or that recovery is safe.
+            raise self.api.Refusal("writer_unverified")
         if code != 0:
             raise self.api.Refusal("backup_failed")
         record = self.inspect(self.backup_name(operation))
@@ -510,6 +531,8 @@ class Protector:
         self.engine.settled(context["containers"], operation)
         if self.engine.backup_active(operation):
             self.refusal("recovery_required")
+        if context["stage"] == "backup_intent":
+            self.engine.database_quiescent(operation, context)
         # Never race a pending daemon stop. A partially drained set stays held.
         running = [self.engine.inspect(container)["state"].get("Running") for container in context["containers"].values()]
         if context["stage"] in {"drain_intent", "backup_intent"} and any(running):
@@ -628,6 +651,9 @@ class Protector:
                     self.journal.protection_finish(operation, reason, False)
                 else:
                     self.journal.protection_finish(operation, reason, True)
+                return
+            if reason == "writer_unverified" and context["stage"] == "backup_intent":
+                self.journal.protection_finish(operation, reason, False, hold_owned=True)
                 return
             try:
                 self.recover(directory, operation, context)

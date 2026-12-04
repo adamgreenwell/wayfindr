@@ -73,6 +73,7 @@ class Capture:
         self.rendered_raw = None
         self.running = False
         self.run_code = 78
+        self.run_raw = b'{"schema":1}'
 
     def capture(self, command, *, timeout=90):
         self.calls.append(list(command))
@@ -81,7 +82,7 @@ class Capture:
             if args[-3:] == ["config", "--format", "json"]:
                 return self.config_code, self.rendered_raw or json.dumps(self.rendered).encode()
             if "run" in args:
-                return self.run_code, b'{"schema":1}'
+                return self.run_code, self.run_raw
             raise AssertionError("Unexpected Compose command in source fixture")
         if args[:2] == ["image", "inspect"]:
             return 0, json.dumps({"env": [key + "=" + value for key, value in self.baked.items()]}).encode()
@@ -272,6 +273,44 @@ class SourceBindingTests(unittest.TestCase):
         self.fixture.overrides["DB_DATABASE"] = "wrong-database"
         self.refusal(lambda: self.engine.backup(OPERATION, IMAGE, context))
 
+    def test_database_wait_timeout_is_distinct_from_failed_backup(self):
+        context = self.context()
+        self.fixture.run_code = 79
+        with self.assertRaises(UP.Refusal) as failure:
+            self.engine.backup(OPERATION, IMAGE, context)
+        self.assertEqual("writer_unverified", failure.exception.reason)
+
+    def test_recovery_probe_uses_bound_app_database_and_refuses_active_writers(self):
+        self.fixture.overrides["DB_URL"] = "postgresql://fixture:secret@postgres/app_override"
+        self.fixture.environments[self.fixture.ids["web"]].append("DB_URL=" + self.fixture.overrides["DB_URL"])
+        context = self.context()
+        context["image"] = IMAGE
+        self.fixture.run_code = 0
+        self.fixture.run_raw = b"0\n"
+        self.fixture.calls.clear()
+        self.engine.database_quiescent(OPERATION, context)
+        command = self.fixture.calls[-1]
+        self.assertIn("run", command)
+        self.assertIn("wayfindr-updater-db-probe-" + OPERATION, command)
+        php = command[command.index("-r") + 1]
+        self.assertIn("Illuminate\\Support\\Facades\\DB::connection()", php)
+        self.assertIn(PROTECT.DB_QUIESCENCE_SQL, php)
+        self.assertNotIn("psql", php)
+        self.assertNotIn(self.fixture.overrides["DB_URL"], command)
+        self.assertEqual(context["environment_binding"]["sha256"], command[-3])
+        self.assertEqual(context["capture_binding_sha256"], command[-1])
+        for code, raw in ((0, b"1\n"), (0, b"invalid\n"), (78, b"")):
+            with self.subTest(code=code, raw=raw), self.assertRaises(UP.Refusal):
+                self.fixture.run_code, self.fixture.run_raw = code, raw
+                self.engine.database_quiescent(OPERATION, context)
+
+    def test_active_recovery_probe_blocks_another_recovery_attempt(self):
+        with patch.object(self.engine, "commands_settled"), \
+                patch.object(self.engine, "oneoff_active", side_effect=lambda name: name == "wayfindr-updater-db-probe-" + OPERATION):
+            with self.assertRaises(UP.Refusal) as failure:
+                self.engine.settled(self.fixture.ids, OPERATION)
+        self.assertEqual("recovery_required", failure.exception.reason)
+
     def test_initial_baseline_source_drift_refuses_before_the_first_hold(self):
         self.config.installation_id = OPERATION
         self.config.value["overlay_sha256"] = "c" * 64
@@ -413,7 +452,7 @@ namespace {
 ''')
         (self.root / "bootstrap/app.php").write_text("<?php return new FixtureApplication;\n")
         configuration = {
-            "database": {"connections": {"pgsql": {"database": "fixture_database_baseline", "password": "fixture-db-secret"}}},
+            "database": {"connections": {"pgsql": {"database": "app_override" if "DB_URL" in self.fixture.overrides else "fixture_database_baseline", "password": "fixture-db-secret"}}},
             "filesystems": {"disks": {"s3": {"key": "fixture-s3-key", "secret": "fixture-s3-secret"}}},
             "wayfindr.attachments": {"disk": "attachments"},
             "wayfindr.backup": {"offsite_disk": "s3"},
@@ -484,12 +523,39 @@ namespace {
                 else:
                     self.assertNotEqual(0, result.returncode)
                     if case != "query_error":
-                        self.assertEqual(78, result.returncode, result.stderr)
+                        self.assertEqual(79 if case == "busy" else 78, result.returncode, result.stderr)
                     self.assertFalse((self.root / "backup-ran").exists())
                     self.assertFalse((self.root / "terminate-ran").exists())
                     if case != "query_error":
                         self.assertEqual("", result.stdout)
                     self.assertEqual(case != "wrong_driver", (self.root / "query-ran").exists())
+
+    @unittest.skipUnless(PHP, "PHP CLI is required to execute the private wrapper fixture")
+    def test_recovery_probe_executes_against_effective_app_database(self):
+        self.fixture.overrides["DB_URL"] = "postgresql://fixture:secret@postgres/app_override"
+        self.fixture.environments[self.fixture.ids["web"]].append("DB_URL=" + self.fixture.overrides["DB_URL"])
+        _, arguments, configuration, data_path, environment = self.php_application_fixture()
+        self.assertEqual("fixture_database_baseline", environment["DB_DATABASE"])
+        self.assertEqual("app_override", configuration["database"]["connections"]["pgsql"]["database"])
+        context = self.context()
+        context["image"] = IMAGE
+        context["capture_binding_sha256"] = arguments[2]
+        self.fixture.run_code, self.fixture.run_raw = 0, b"0\n"
+        self.engine.database_quiescent(OPERATION, context)
+        command = self.fixture.calls[-1]
+        index = command.index("-r")
+        php, args = command[index + 1], command[index + 2:]
+        for writers, expected in ((0, "0\n"), (1, "1\n")):
+            with self.subTest(writers=writers):
+                configuration["postgres_writers"] = writers
+                data_path.write_text(json.dumps(configuration))
+                (self.root / "query-ran").unlink(missing_ok=True)
+                result = subprocess.run([PHP, "-r", php, *args], cwd=self.root, env=environment,
+                                        text=True, capture_output=True, timeout=15)
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual(expected, result.stdout)
+                self.assertEqual(PROTECT.DB_QUIESCENCE_SQL, (self.root / "query-ran").read_text().strip())
+                self.assertFalse((self.root / "backup-ran").exists())
 
     def test_postgres_quiescence_query_excludes_self_idle_other_database_and_background_backends(self):
         # SQLite evaluates this standard SQL predicate against an in-memory

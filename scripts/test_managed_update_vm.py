@@ -840,15 +840,21 @@ class HelperProvenanceTests(unittest.TestCase):
                     self.prove()
                 self.rpc.assert_not_called()
 
-    def reviewed_011_cli_sources(self):
+    def reviewed_cli_sources(self):
         # Read the reviewed local declaration without importing a second CLI or
         # replacing any current/retained code hash validator.
         raw = (ROOT / 'scripts/self-host/upgrade-updater.py').read_bytes()
         tree = ast.parse(raw)
-        return next(ast.literal_eval(item.value) for item in tree.body
+        published = next(ast.literal_eval(item.value) for item in tree.body
                     if isinstance(item, ast.Assign)
                     and any(isinstance(target, ast.Name) and target.id == 'PUBLISHED'
                             for target in item.targets))
+        return published
+
+    def reviewed_011_cli_sources(self):
+        # The public 0.11.0 declaration remains a historical exact-byte test.
+        # The successor CLI adds 0.11.0 as a source without altering older maps.
+        return {version: files for version, files in self.reviewed_cli_sources().items() if version != '0.11.0'}
 
     def prepare_011_provenance(self, source='0.10.0'):
         self.upgrade.VERSION = '0.11.0'
@@ -872,9 +878,37 @@ class HelperProvenanceTests(unittest.TestCase):
             'update_artifacts.py': '8c58600bd97b13221c808d32c86e46280a3aefe409309c8b5c6d6f077b518812',
             'protection_archive.py': '50a7f3a68845a63d5716d5338e1a104f065171f034e71b3e7d1d3af1deb92944',
         }, VM.approved_helper_source(self.upgrade, '0.10.0', '0.11.0'))
-        actual = self.distribution('v1.4.5', '0.11.0', self.upgrade.code_hashes(self.upgrade.CODE))
+        actual = self.distribution('v1.7.1', '0.11.0', {
+            'updater.py': 'a29ced7b3fcc11fc952498f5524a40d7810638b79304c5c9d55ad4b258a884a7',
+            'update_protection.py': 'bd5f1404f0bc4e0abff90c86e32d5d212bb3c2b47c0e60b45857f242049b9d2f',
+            'update_apply.py': 'fde82095b14c4d3244b410f6e901b8fe7c7492057e899f7abbac1316512b6400',
+            'update_artifacts.py': '8c58600bd97b13221c808d32c86e46280a3aefe409309c8b5c6d6f077b518812',
+            'protection_archive.py': '50a7f3a68845a63d5716d5338e1a104f065171f034e71b3e7d1d3af1deb92944'})
         self.assertEqual('d7aca2f4cf4b3aa0068fe6ffcf86e05ec3c22b292a5f0b0878ee4ce780324f9f', actual['bundle_sha256'])
-        self.assertEqual('761d3daf7cbc9220ef0cb924cf99f7f86508e8630781bf47a0320445da7058bb', actual['upgrade_cli_sha256'])
+        self.assertEqual('761d3daf7cbc9220ef0cb924cf99f7f86508e8630781bf47a0320445da7058bb',
+                         self.upgrade.PUBLIC_011_RECOVERY_CLI_SHA256)
+        self.rpc.assert_not_called()
+
+    def test_0111_cli_accepts_only_exact_published_sources(self):
+        published = self.reviewed_cli_sources()
+        self.upgrade.PUBLISHED = published
+        self.assertEqual({'0.4.0', '0.5.0', '0.6.0', '0.7.0', '0.8.0',
+                          '0.9.0', '0.10.0', '0.11.0'}, set(published))
+        self.assertEqual('d7aca2f4cf4b3aa0068fe6ffcf86e05ec3c22b292a5f0b0878ee4ce780324f9f',
+                         self.distribution('v1.7.1', '0.11.0', published['0.11.0'])['bundle_sha256'])
+        self.assertEqual('761d3daf7cbc9220ef0cb924cf99f7f86508e8630781bf47a0320445da7058bb',
+                         self.upgrade.PUBLIC_011_RECOVERY_CLI_SHA256)
+        self.upgrade.VERSION = '0.11.1'
+        for source in published:
+            with self.subTest(source=source):
+                self.upgrade.PUBLISHED = {**published, source: self.old}
+                self.source['tag'], self.selected['tag'] = 'v1.7.1', 'v1.7.2'
+                self.transition(source, '0.11.1')
+                self.assertEqual(self.binding, self.prove())
+        self.rpc.reset_mock()
+        self.transition('0.11.1', '0.11.1')
+        with self.assertRaisesRegex(VM.Refusal, 'helper_provenance_unverified'):
+            self.prove()
         self.rpc.assert_not_called()
 
     def test_011_each_direct_source_requires_exact_original_receipt(self):

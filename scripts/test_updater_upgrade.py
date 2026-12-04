@@ -307,7 +307,7 @@ class UpgradeTests(unittest.TestCase):
             before = UPGRADE.snapshot(config)
             old_journal = UPGRADE.read_json(host.state / "journal.json")
             result = host.upgrade()
-            self.assertEqual("0.11.0", result["helper_version"])
+            self.assertEqual("0.11.1", result["helper_version"])
             self.assertEqual(self.source_version, result["from_helper_version"])
             self.assertEqual(host.installation_id, result["installation_id"])
             self.assertFalse(result["application_changed"])
@@ -892,6 +892,10 @@ class UpgradeTests(unittest.TestCase):
         for mode in (0o711, 0o744, 0o701, 0o1777, 0o2755):
             with self.subTest(mode=mode), self.host() as host:
                 os.chmod(host.code, mode)
+                if stat.S_IMODE(host.code.stat().st_mode) != mode:
+                    # Some filesystems clear setgid on directories owned by
+                    # another group; the unsupported bit never reached disk.
+                    continue
                 with self.assertRaises(UPGRADE.UpgradeError):
                     host.upgrade()
                 self.assertEqual([], host.commands)
@@ -1450,7 +1454,7 @@ class Applier:
                 with self.assertRaisesRegex(UPGRADE.UpgradeError, "recovery_required|helper_not_running"):
                     host.upgrade()
                 result = host.recover()
-                self.assertEqual("0.11.0", result["helper_version"])
+                self.assertEqual("0.11.1", result["helper_version"])
                 self.assertEqual(host.installation_id, result["installation_id"])
                 self.assertEqual(1, host.exchange_count)
                 self.assertFalse(UPGRADE.TRANSACTION.exists())
@@ -1525,7 +1529,7 @@ class Applier:
                 with patch.object(UPGRADE, "create", crash), self.assertRaises(Crash):
                     host.upgrade()
                 result = host.recover()
-                self.assertEqual("0.11.0", result["helper_version"])
+                self.assertEqual("0.11.1", result["helper_version"])
                 self.assertEqual(1, host.exchange_count)
                 self.assertTrue(list(UPGRADE.RECEIPTS.glob("*.incomplete-*")), "Interrupted bytes must be retained for inspection.")
 
@@ -1640,7 +1644,7 @@ class LegacyRecoveryTests(unittest.TestCase):
         return legacy
 
     def test_public_source_allowlists_and_legacy_target_are_exact(self):
-        self.assertEqual({"0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0"}, set(UPGRADE.PUBLISHED))
+        self.assertEqual({"0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0", "0.11.0"}, set(UPGRADE.PUBLISHED))
         legacy = self.legacy_cli()
         self.assertEqual("0.5.0", legacy.VERSION)
         self.assertEqual(legacy.PUBLISHED, UPGRADE.PUBLISHED["0.4.0"])
@@ -1704,7 +1708,7 @@ class LegacyRecoveryTests(unittest.TestCase):
                     host.write(host.distribution / "scripts/self-host" / name, (ROOT / "scripts/self-host" / name).read_bytes(), 0o644)
                 with host.activated(), patch.object(successor, "PUBLISHED", approved):
                     result = host.upgrade()
-                    self.assertEqual(("0.5.0", "0.11.0"), (result["from_helper_version"], result["helper_version"]))
+                    self.assertEqual(("0.5.0", "0.11.1"), (result["from_helper_version"], result["helper_version"]))
                     self.assertNotEqual(transaction, result["transaction_id"])
                     self.assertEqual(old_receipt_bytes, old_path.read_bytes())
                     self.assertEqual(declaration["files"], successor.code_hashes(Path(result["retained_old_code"])))
@@ -1746,7 +1750,7 @@ class Published06RecoveryTests(unittest.TestCase):
         return result
 
     def test_public_06_source_map_bundle_and_recovery_delivery_are_exact(self):
-        self.assertEqual("0.11.0", UPGRADE.VERSION)
+        self.assertEqual("0.11.1", UPGRADE.VERSION)
         self.assertEqual({
             "updater.py": "62015b6355f7078702e56b879798fad2c2a144607a28df0ee1286c54f632bc14",
             "update_protection.py": "5650a8591897ab9ed3f08b0d0d86315c0e7267bfa8cea96ca17d00ea33a813b9",
@@ -1851,7 +1855,7 @@ class Published07RecoveryTests(unittest.TestCase):
                 "code_directory_mode": 0o755}
 
     def test_public_07_source_map_bundle_and_recovery_delivery_are_exact(self):
-        self.assertEqual("0.11.0", UPGRADE.VERSION)
+        self.assertEqual("0.11.1", UPGRADE.VERSION)
         self.assertEqual({
             "updater.py": "0d1be7850fb3979d62219d0fa6909ebf2b923ea8fb4d89173e02cf6679b0cb14",
             "update_protection.py": "5650a8591897ab9ed3f08b0d0d86315c0e7267bfa8cea96ca17d00ea33a813b9",
@@ -1958,7 +1962,7 @@ class Published08RecoveryTests(unittest.TestCase):
                 "code_directory_mode": 0o755}
 
     def test_public_08_source_map_bundle_and_recovery_delivery_are_exact(self):
-        self.assertEqual("0.11.0", UPGRADE.VERSION)
+        self.assertEqual("0.11.1", UPGRADE.VERSION)
         self.assertEqual({
             "updater.py": "03441ccb0aa614ad22f160502872230c9f19ab9f7d2a519b8abea6fa9c5ccce5",
             "update_protection.py": "5650a8591897ab9ed3f08b0d0d86315c0e7267bfa8cea96ca17d00ea33a813b9",
@@ -2065,7 +2069,7 @@ class Published09RecoveryTests(unittest.TestCase):
                 "code_directory_mode": 0o755}
 
     def test_public_09_source_map_bundle_and_recovery_delivery_are_exact(self):
-        self.assertEqual("0.11.0", UPGRADE.VERSION)
+        self.assertEqual("0.11.1", UPGRADE.VERSION)
         self.assertEqual({
             "updater.py": "4c743ff24ed93909024cb18d261c010de5e7ef249c2e1e6560ae4bc46c72d346",
             "update_protection.py": "5650a8591897ab9ed3f08b0d0d86315c0e7267bfa8cea96ca17d00ea33a813b9",
@@ -2172,7 +2176,7 @@ class Published010RecoveryTests(unittest.TestCase):
                 "code_directory_mode": 0o755}
 
     def test_public_010_source_map_bundle_and_recovery_delivery_are_exact(self):
-        self.assertEqual("0.11.0", UPGRADE.VERSION)
+        self.assertEqual("0.11.1", UPGRADE.VERSION)
         self.assertEqual({
             "updater.py": "9d3161e6fbee5d2c174db49f82a543b6d8ce11014e9010a016e5598cf56215b8",
             "update_protection.py": "5650a8591897ab9ed3f08b0d0d86315c0e7267bfa8cea96ca17d00ea33a813b9",
@@ -2266,6 +2270,65 @@ class Published010UpgradeTests(UpgradeTests):
     # Run every lifecycle, race, retained-custody and active-hold refusal
     # against an idle original 0.10 generation, including its journal history.
     source_version = "0.10.0"
+
+
+class Published011RecoveryTests(unittest.TestCase):
+    tree = staticmethod(Published06RecoveryTests.tree)
+
+    def record(self, host, source, stage):
+        return {"schema": 1, "transaction_id": str(uuid.uuid4()), "installation_id": host.installation_id,
+                "bundle_sha256": UPGRADE.PUBLIC_011_BUNDLE_SHA256, "old": UPGRADE.PUBLISHED[source],
+                "new": UPGRADE.PUBLISHED["0.11.0"], "preserved": {}, "stage": stage,
+                "history": None, "retained": {}, "previous_generation": str(uuid.uuid4()),
+                "verified_generation": str(uuid.uuid4()) if stage == "verified" else None,
+                "code_directory_mode": 0o755}
+
+    def test_published_011_bytes_and_recovery_pointer_are_exact(self):
+        expected = {
+            "updater.py": "a29ced7b3fcc11fc952498f5524a40d7810638b79304c5c9d55ad4b258a884a7",
+            "update_protection.py": "bd5f1404f0bc4e0abff90c86e32d5d212bb3c2b47c0e60b45857f242049b9d2f",
+            "update_apply.py": "fde82095b14c4d3244b410f6e901b8fe7c7492057e899f7abbac1316512b6400",
+            "update_artifacts.py": "8c58600bd97b13221c808d32c86e46280a3aefe409309c8b5c6d6f077b518812",
+            "protection_archive.py": "50a7f3a68845a63d5716d5338e1a104f065171f034e71b3e7d1d3af1deb92944",
+        }
+        self.assertEqual(expected, UPGRADE.PUBLISHED["0.11.0"])
+        declaration = {"schema": 1, "helper_version": "0.11.0", "protocol": 1, "files": expected}
+        self.assertEqual(UPGRADE.PUBLIC_011_BUNDLE_SHA256, UPGRADE.digest(UPGRADE.encoded(declaration)))
+        self.assertEqual("761d3daf7cbc9220ef0cb924cf99f7f86508e8630781bf47a0320445da7058bb",
+                         UPGRADE.PUBLIC_011_RECOVERY_CLI_SHA256)
+        self.assertEqual("c47a3d6f342d4ba98c11b1e7353942320b45f0ec", UPGRADE.PUBLIC_011_COMMIT)
+
+    def test_pending_published_011_transaction_never_changes_destination(self):
+        published = UPGRADE.PUBLISHED
+        for source in ("0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0"):
+            for stage in ("prepared", "frozen_idle", "staging", "switched", "starting", "verified"):
+                with self.subTest(source=source, stage=stage), tempfile.TemporaryDirectory() as directory:
+                    host = Host(Path(directory).resolve(), source)
+                    with host.activated(), patch.object(UPGRADE, "PUBLISHED", published):
+                        record = self.record(host, source, stage)
+                        host.write(UPGRADE.TRANSACTION, UPGRADE.encoded(record), 0o600)
+                        before = self.tree(host.root)
+                        with patch.object(UPGRADE, "supported") as supported:
+                            with self.assertRaisesRegex(UPGRADE.UpgradeError, "public_011_helper_recovery_required"):
+                                host.upgrade()
+                            supported.assert_not_called()
+                        self.assertEqual(before, self.tree(host.root))
+                        self.assertEqual([], host.commands)
+
+    def test_published_011_refusal_reports_frozen_recovery_delivery(self):
+        with patch.object(UPGRADE.sys, "argv", ["upgrade-updater.py", "recover", "--transaction", str(uuid.uuid4()), "--expected-bundle-sha256", "a" * 64]), \
+                patch.object(UPGRADE, "finish", side_effect=UPGRADE.UpgradeError("public_011_helper_recovery_required")), \
+                patch.object(UPGRADE, "exists", return_value=False), contextlib.redirect_stderr(io.StringIO()) as output:
+            self.assertEqual(1, UPGRADE.main())
+        result = json.loads(output.getvalue())
+        self.assertEqual({"helper_version": "0.11.0", "bundle_sha256": UPGRADE.PUBLIC_011_BUNDLE_SHA256,
+                          "cli_sha256": UPGRADE.PUBLIC_011_RECOVERY_CLI_SHA256, "release_tag": "v1.7.1",
+                          "commit": UPGRADE.PUBLIC_011_COMMIT,
+                          "relative_cli_path": "scripts/self-host/upgrade-updater.py"}, result["legacy_recovery"])
+
+
+class Published011UpgradeTests(UpgradeTests):
+    source_version = "0.11.0"
 
 
 if __name__ == "__main__":

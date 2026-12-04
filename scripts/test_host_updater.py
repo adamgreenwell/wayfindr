@@ -178,7 +178,7 @@ class HelperTests(unittest.TestCase):
         old_operation = copy.deepcopy(reloaded.value["operations"][operation_id])
         reloaded.begin_generation(str(uuid.uuid4()))
         new_id = reloaded.accept(str(uuid.uuid4()), "v1.2.5", reloaded.value["generation"])[0]
-        self.assertEqual("0.11.0", reloaded.value["operations"][new_id]["executor_version"])
+        self.assertEqual("0.11.1", reloaded.value["operations"][new_id]["executor_version"])
         self.assertEqual(old_operation, reloaded.value["operations"][operation_id])
 
     def test_published_06_recovery_required_journal_stays_owned_after_restart(self):
@@ -224,7 +224,7 @@ class HelperTests(unittest.TestCase):
         old_operation = copy.deepcopy(reloaded.value["operations"][operation_id])
         reloaded.begin_generation(str(uuid.uuid4()))
         new_id = reloaded.accept(str(uuid.uuid4()), "v1.2.5", reloaded.value["generation"])[0]
-        self.assertEqual("0.11.0", reloaded.value["operations"][new_id]["executor_version"])
+        self.assertEqual("0.11.1", reloaded.value["operations"][new_id]["executor_version"])
         self.assertEqual(old_operation, reloaded.value["operations"][operation_id])
 
     def test_published_07_recovery_required_journal_stays_owned_after_restart(self):
@@ -270,7 +270,7 @@ class HelperTests(unittest.TestCase):
         old_operation = copy.deepcopy(reloaded.value["operations"][operation_id])
         reloaded.begin_generation(str(uuid.uuid4()))
         new_id = reloaded.accept(str(uuid.uuid4()), "v1.2.5", reloaded.value["generation"])[0]
-        self.assertEqual("0.11.0", reloaded.value["operations"][new_id]["executor_version"])
+        self.assertEqual("0.11.1", reloaded.value["operations"][new_id]["executor_version"])
         self.assertEqual(old_operation, reloaded.value["operations"][operation_id])
 
     def test_published_08_recovery_required_journal_stays_owned_after_restart(self):
@@ -316,7 +316,7 @@ class HelperTests(unittest.TestCase):
         old_operation = copy.deepcopy(reloaded.value["operations"][operation_id])
         reloaded.begin_generation(str(uuid.uuid4()))
         new_id = reloaded.accept(str(uuid.uuid4()), "v1.2.5", reloaded.value["generation"])[0]
-        self.assertEqual("0.11.0", reloaded.value["operations"][new_id]["executor_version"])
+        self.assertEqual("0.11.1", reloaded.value["operations"][new_id]["executor_version"])
         self.assertEqual(old_operation, reloaded.value["operations"][operation_id])
 
     def test_published_09_recovery_required_journal_stays_owned_after_restart(self):
@@ -362,7 +362,7 @@ class HelperTests(unittest.TestCase):
         old_operation = copy.deepcopy(reloaded.value["operations"][operation_id])
         reloaded.begin_generation(str(uuid.uuid4()))
         new_id = reloaded.accept(str(uuid.uuid4()), "v1.2.5", reloaded.value["generation"])[0]
-        self.assertEqual("0.11.0", reloaded.value["operations"][new_id]["executor_version"])
+        self.assertEqual("0.11.1", reloaded.value["operations"][new_id]["executor_version"])
         self.assertEqual(old_operation, reloaded.value["operations"][operation_id])
 
     def test_published_010_recovery_required_journal_stays_owned_after_restart(self):
