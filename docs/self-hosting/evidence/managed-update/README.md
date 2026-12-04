@@ -1,5 +1,40 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic metadata and pull failures — fifth and sixth of 100
+
+On a fresh Ubuntu 24.04 ARM64/classic overlay2 source VM, the published
+`v1.7.0` image and helper 0.11.0 served a populated synthetic installation.
+An `api.github.com` outage made one authenticated Plan end `blocked /
+prepare_failed` before mutation. After removing that fault, a Docker-daemon-only
+refusing proxy made one separately reviewed `v1.7.1` Start end `failed_safe /
+previous_serving_verified` at artifact verification. The source image, five
+role IDs, signed HTTPS origin, original TLS/proxy state and nine fixture HMACs
+survived both failures. A direct Docker pull confirmed the proxy refusal; the
+target remained uncached. The source support loop passed in the failed-safe
+state. Both faults were removed before a new normal Plan and Start succeeded.
+
+The successful operation retained an exact source archive. A restricted
+private handoff added both application key states, original Caddy material,
+synthetic S3 binaries and the latest erasure ledger. A different fresh,
+unenrolled VM validated it and restored the `v1.7.0` archive without force.
+The restore replayed one erasure, preserved the nine run-keyed HMACs across
+four stages, read surviving local/S3 bytes, and kept the exact source TLS
+leaf/root/proxy. The original operator login, support loop, five source image
+roles and authenticated private WSS passed. A clean reboot kept the roles,
+S3 service, HTTPS, nine checks and exact leaf healthy.
+
+The [sanitized schema-2 report](2026-12-04-m05-metadata-and-pull-failure-arm64-classic-schema2.json)
+has SHA-256 `447860682c4a65ad8216e42712cbb662877cf224f23dc13ecd55d53eeb9b8d34`.
+The validator finds no local issue for either `metadata_failure` or
+`pull_failure`; they bring the accepted matrix to **6/100**. Its full exit is
+`2` because other scenarios, native image-store combinations and the separate
+updater-reboot case remain open. The later clean patch and ordinary restore
+provide recovery context, not a duplicate stable-patch case. The report's null
+pre-capture protection for the pull failure denotes that no archive was
+captured; the private journal records the intermediate `resuming` state.
+Browser-session authorization and offsite custody remain open. The sealed
+handoff and both guest disks remain private and preserved.
+
 ## December 4, 2026: populated ARM64/classic stable-minor case — fourth of 100
 
 A fresh Ubuntu 24.04 ARM64 guest with Docker 29.1.3/classic overlay2 and
@@ -116,8 +151,8 @@ synthetic owner and migrations, without a populated attachment/erasure/key
 fixture, archive export or independent restore, failure/reboot drill, or
 browser-session broadcast authorization. They do **not** satisfy a schema-2
 U8 matrix case. The two accepted ARM64/containerd cases and the two
-ARM64/classic cases above make **4/100**. Managed updates remain unqualified
-for production.
+ARM64/classic cases documented at that checkpoint made **4/100**. Managed
+updates remain unqualified for production.
 
 ## December 3, 2026: first populated ARM64/containerd stable-minor case
 

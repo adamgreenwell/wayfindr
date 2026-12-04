@@ -6,7 +6,47 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Four accepted cases do not complete the matrix.
+separately. Six accepted cases do not complete the matrix.
+
+## December 4 populated ARM64/classic metadata and pull failures — fifth and sixth of 100
+
+A fresh Ubuntu 24.04 ARM64/classic overlay2 source VM ran published `v1.7.0`
+with helper 0.11.0 and a populated synthetic installation. With only
+`api.github.com` unavailable, one authenticated Plan operation ended
+`blocked / prepare_failed` before mutation. The source image, five serving
+roles, signed HTTPS origin, exact TLS/proxy state and nine data HMACs remained
+intact. The metadata fault was removed and public metadata access recovered.
+
+A separate reviewed Plan targeted published `v1.7.1`. With a Docker-daemon-only
+refusing proxy, one authenticated Start ended `failed_safe /
+previous_serving_verified` at `artifact_verification_failed`, before migration,
+role replacement or archive capture. A direct Docker pull showed the refused
+proxy connection while the helper could still reach public metadata. The five
+source role IDs, nine HMACs, signed origin and source support loop passed; the
+target image remained uncached. The proxy fault was removed.
+
+A new normal Plan and Start then completed `succeeded / serving_verified` on
+the same source. Its exact source protective archive was sealed with effective
+keys, original host TLS state and the latest synthetic erasure ledger. A
+different fresh, unenrolled VM validated that restricted handoff, restored the
+`v1.7.0` archive without force, replayed the erasure, checked surviving local
+and independent S3 bytes, and matched all nine HMACs and exact TLS leaf/root/
+proxy across four stages. The original operator login, support loop, five
+source-version roles and private WSS passed. A clean reboot preserved the
+roles, S3 fixture, HTTPS, nine checks and exact leaf. The schema-2 report's
+null pre-capture protection field for the pull failure represents no captured
+archive; the private helper journal records its intermediate `resuming` state.
+
+The [sanitized schema-2 report](evidence/managed-update/2026-12-04-m05-metadata-and-pull-failure-arm64-classic-schema2.json)
+has no local validator issues for either `metadata_failure` or `pull_failure`.
+These add two distinct cases, making **6/100**; the clean patch is recovery
+context and does not duplicate the existing `stable_patch` case. The full
+validator exits `2` with `image_store_matrix_unverified`,
+`qualification_limited`, `reboot_unverified` and `scenario_missing`. The
+restore reboot does not exercise the separate `vm_reboot` update case.
+Browser-session authorization, offsite archive custody and the other fault
+cases remain open. The private handoff and both VM disks remain preserved;
+managed updates remain **unqualified for production**.
 
 ## December 4 populated ARM64/classic stable-minor case — fourth of 100
 
@@ -96,8 +136,8 @@ run links and exact hashes.
 The smoke installed only a synthetic owner and migration baseline. It did not
 test populated local/S3 attachments, rotated keys or erasure replay; it did
 not export or restore the archive on an independent VM. Neither result is an
-accepted U8 schema-2 case. The matrix is now **4/100**, and the missing
-AMD64 populated-data and recovery cases remain open. The successful
+accepted U8 schema-2 case. At that checkpoint the matrix was **4/100**, and
+the missing AMD64 populated-data and recovery cases remain open. The successful
 containerd run used unauthenticated public metadata; the read-only rate-limit
 fallback added by [PR #1242](https://github.com/adamgreenwell/wayfindr/pull/1242)
 was not exercised in that run.
