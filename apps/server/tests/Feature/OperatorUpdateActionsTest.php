@@ -195,7 +195,7 @@ test('malformed future or boundary-expired reauthentication proof cannot authori
     operatorUpdateReauthenticate();
     $proof = session(OperatorUpdateAuthorization::SESSION_KEY);
     match ($case) {
-        'future' => $proof['at'] = now()->timestamp + 1,
+        'future' => $proof['at'] = now()->timestamp + OperatorUpdateAuthorization::LIFETIME_SECONDS,
         'boundary' => $proof['at'] = now()->timestamp - 300,
         'string-time' => $proof['at'] = (string) $proof['at'],
         'extra' => $proof['force'] = true,
