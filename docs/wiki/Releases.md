@@ -26,11 +26,14 @@ upgrade; application images preserve it. Two ordinary `v1.7.0` →
 classic and containerd image stores, with published images, trusted HTTPS
 origin and authenticated private realtime checks. Those synthetic runs do
 not cover populated support data or a separate-VM protective-archive
-restore. A separate `v1.6.0` → `v1.7.0` ARM64/containerd minor update on a
+restore. A further populated ARM64/containerd patch update and independent
+source-archive restore passed the
+[second schema-2 case](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-containerd-schema2.json).
+A separate `v1.6.0` → `v1.7.0` ARM64/containerd minor update on a
 populated synthetic install and independent source-archive restore passed the
 [first schema-2 case](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json).
 The [full acceptance matrix](https://github.com/adamgreenwell/wayfindr/issues/1115)
-is **1/100**, and managed updates are **not qualified for production use**.
+is **2/100**, and managed updates are **not qualified for production use**.
 The [operator runbook](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/managed-updater.md)
 covers enrollment and same-operation recovery.
 

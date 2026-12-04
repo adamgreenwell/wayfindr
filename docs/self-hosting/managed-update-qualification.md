@@ -6,7 +6,36 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. One accepted case does not complete the matrix.
+separately. Two accepted cases do not complete the matrix.
+
+## December 3 native M01 stable-patch observation — second of 100 cases
+
+A fresh Ubuntu 24.04 ARM64/containerd guest completed one ordinary published
+`v1.7.0` → `v1.7.1` Start on a populated synthetic installation. Helper
+`0.11.0` reached `succeeded / serving_verified` with five distinct target
+service IDs and a retained protective archive. The exact published OCI index,
+ARM64 manifest and config identities, signed HTTPS origin, private WSS probe
+and authenticated support loop were observed. All nine run-keyed fixture
+invariants survived the update.
+
+A different fresh guest restored the exact `v1.7.0` source archive with the
+source TLS custody and independent S3 service. The restore replayed the
+post-archive synthetic erasure; all nine invariants matched the source
+post-erasure snapshot. The original operator credential worked, all five
+source-version app roles ran, and a private WSS nonce passed over the restored
+origin. The [sanitized schema-2 case report](evidence/managed-update/2026-12-04-m01-stable-patch-arm64-containerd-schema2.json)
+was checked against the private source, handoff and restore receipts. Its
+`stable_patch` case has no local validator issues.
+
+This adds one case, making **2/100 native cases**. The full report still exits
+`2` with `image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified` and `scenario_missing`. The restore guest was restarted
+after its initial snapshot to retrieve the original synthetic operator
+credential; that restart does not exercise the separate `vm_reboot` update
+scenario. The protective archive remained local and excluded host Caddy
+private state; the integrity-checked separate handoff carried that state.
+Offsite custody, browser-session authorization and failure recovery remain
+open. Managed updates remain **unqualified for production**.
 
 ## December 3 native M01 stable-minor observation — one of 100 cases
 
@@ -23,7 +52,7 @@ matched to the [sanitized receipt](evidence/managed-update/2026-12-03-m01-stable
 and [schema-2 case report](evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json).
 
 The corrected schema-2 validator reports no local `stable_minor` case issues.
-This accounts for **1/100 native cases**. The full report still exits `2`:
+At that checkpoint this accounted for **1/100 native cases**. The full report still exits `2`:
 other scenarios, the reboot gate and the remaining native combinations are
 unverified. Managed updates remain **unqualified for production**. The
 protective archive was local and excluded host Caddy private state; the
@@ -399,7 +428,7 @@ image-binding matrix. Synthetic fixtures exercise report consistency only.
 The scenario identifiers below are the evidence contract identifiers. A grouped
 row requires separate observations for each identifier; one successful operation
 does not pass every scenario in the row. The December 3 ARM64/containerd
-`stable_minor` case above is the only accepted case so far.
+`stable_minor` and `stable_patch` cases above are the only accepted cases so far.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
