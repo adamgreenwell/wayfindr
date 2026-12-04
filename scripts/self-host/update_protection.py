@@ -82,13 +82,15 @@ class DockerEngine:
     def database_quiescent(self):
         """Refuse recovery while any client transaction may still write."""
         pg = self.call(["ps", "-q", "--no-trunc", "--filter", "label=com.docker.compose.project=" + self.config.value["compose_project"],
-                        "--filter", "label=com.docker.compose.service=postgres"], "recovery_required")
+                        "--filter", "label=com.docker.compose.service=postgres",
+                        "--filter", "label=com.docker.compose.oneoff=False"], "recovery_required")
         if not CONTAINER.fullmatch(pg):
             raise self.api.Refusal("recovery_required")
         record = self.inspect(pg)
         state = record.get("state", {})
         if (record.get("id") != pg or record.get("project") != self.config.value["compose_project"]
-                or record.get("service") != "postgres" or state.get("Running") is not True
+                or record.get("service") != "postgres" or record.get("oneoff") != "False"
+                or state.get("Running") is not True
                 or state.get("Health", {}).get("Status") != "healthy"):
             raise self.api.Refusal("recovery_required")
         raw = self.call(["exec", pg, "sh", "-ceu", 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "$1"',

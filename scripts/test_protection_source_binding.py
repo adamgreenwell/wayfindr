@@ -282,7 +282,8 @@ class SourceBindingTests(unittest.TestCase):
     def test_recovery_database_probe_requires_healthy_postgres_and_zero_writers(self):
         postgres = "6" * 64
         record = {"id": postgres, "project": self.config.value["compose_project"],
-                  "service": "postgres", "state": {"Running": True, "Health": {"Status": "healthy"}}}
+                  "service": "postgres", "oneoff": "False",
+                  "state": {"Running": True, "Health": {"Status": "healthy"}}}
         calls = []
         count = "0"
         def query(args, reason="recovery_required", **_kwargs):
@@ -290,6 +291,7 @@ class SourceBindingTests(unittest.TestCase):
             return postgres if args[0] == "ps" else count
         with patch.object(self.engine, "call", side_effect=query), patch.object(self.engine, "inspect", return_value=record):
             self.engine.database_quiescent()
+            self.assertIn("label=com.docker.compose.oneoff=False", calls[0])
             self.assertEqual("exec", calls[-1][0])
             self.assertEqual(postgres, calls[-1][1])
             self.assertEqual(PROTECT.DB_QUIESCENCE_SQL, calls[-1][-1])
@@ -297,6 +299,10 @@ class SourceBindingTests(unittest.TestCase):
                 with self.subTest(count=count), self.assertRaises(UP.Refusal):
                     self.engine.database_quiescent()
             record["state"]["Health"]["Status"] = "unhealthy"
+            with self.assertRaises(UP.Refusal):
+                self.engine.database_quiescent()
+            record["state"]["Health"]["Status"] = "healthy"
+            record["oneoff"] = "True"
             with self.assertRaises(UP.Refusal):
                 self.engine.database_quiescent()
 
