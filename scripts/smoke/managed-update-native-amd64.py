@@ -306,7 +306,10 @@ def source_distribution(helper):
     require(run(git + ["rev-parse", "FETCH_HEAD"]) == SOURCE["commit"], "source_tree_mismatch")
     run(git + ["archive", "--format=tar", "-o", str(archive), SOURCE["commit"], "docker/self-hosting",
                "scripts/self-host", "scripts/smoke/managed-update-vm.py"])
-    run(["tar", "-xf", str(archive), "-C", str(source)])
+    # Git archives carry group-writable modes. Enrollment requires every
+    # staged source path to be root-owned and not group/other writable.
+    run(["tar", "--no-same-owner", "--no-same-permissions",
+         "-xf", str(archive), "-C", str(source)])
     for path, expected in helper["provenance_files"].items():
         require(digest(source / path) == expected, "source_distribution_mismatch")
     return source
