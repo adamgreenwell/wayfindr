@@ -1,5 +1,24 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic patch source observation
+
+The [sanitized source receipt](2026-12-04-m01-stable-patch-arm64-classic-source.json)
+records the completed published `v1.7.0` → `v1.7.1` update on a fresh Ubuntu
+24.04 ARM64 guest with Docker 29.1.3/classic overlay2 and helper 0.11.0. One
+Start reached `succeeded / serving_verified`; the five target application
+role IDs differ from the source IDs, the target image identity was observed,
+the configured support loop passed, and the protective archive is retained
+with local and external attachment disks. The receipt was projected from the
+preserved guest's helper and runtime records after the operation. Its SHA-256
+is `5af128393b40a36423e25795471188b89aed449cd4179b0832b31c5c0e6828cf`.
+
+The source snapshots remain on the stopped source guest. The private archive
+is retained there and in a restricted local handoff file. This public
+projection does not contain the nine invariant HMACs or prove an independent
+restore. The fresh restore guest has not received the private handoff, so this
+is **not** an accepted schema-2 U8 case. The matrix remains **2/100**, and
+managed updates remain unqualified for production.
+
 ## December 4, 2026: published AMD64 normal-patch smoke on both stores
 
 The [classic receipt](2026-12-04-native-amd64-classic-patch-smoke.json)
