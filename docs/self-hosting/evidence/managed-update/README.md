@@ -1,5 +1,37 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: published AMD64 normal-patch smoke on both stores
+
+The [classic receipt](2026-12-04-native-amd64-classic-patch-smoke.json)
+and [containerd receipt](2026-12-04-native-amd64-containerd-patch-smoke.json)
+record separate fresh GitHub-hosted Ubuntu 24.04 AMD64 VMs with Docker 29.1.3,
+Compose 5.8.1 and the published helper 0.11.0. Each performed one normal
+`v1.7.0` → `v1.7.1` Start. The exact source and target release/OCI identities,
+five fresh target app roles, two unchanged healthy dependency roles, migration
+and runtime receipts, retained protective archive hash/size, released hold,
+host/PHP configured-origin TLS, authenticated private WSS and reconnected
+operator status passed. The terminal operation was `succeeded /
+serving_verified` in both image stores.
+
+The receipts were copied byte-for-byte from the [classic run's artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47273794065)
+and [containerd run's artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47279003801)
+after checking each `receipt.sha256` sidecar. Their SHA-256 values are
+`094474abafdfbf337ee6f7b9ef6e37c51f3da2b4745d8a0c6b7636acbf664875`
+and `1efc8dd004cc572b607e800f7ba36c97b837fdb90ddf0aa80f7d62cd53537892`,
+respectively. The first containerd attempt and a retry stopped before Docker
+setup at the shared unauthenticated GitHub API rate limit. The bounded
+read-only token fallback in [PR #1242](https://github.com/adamgreenwell/wayfindr/pull/1242)
+was merged and tested, but the passing containerd run records
+`public_metadata_access: unauthenticated`, so that hosted run did not exercise
+the fallback.
+
+These are deliberately limited normal-patch smoke results. They have one
+synthetic owner and migrations, without a populated attachment/erasure/key
+fixture, archive export or independent restore, failure/reboot drill, or
+browser-session broadcast authorization. They do **not** satisfy a schema-2
+U8 matrix case. The two accepted ARM64/containerd cases below remain **2/100**;
+managed updates remain unqualified for production.
+
 ## December 3, 2026: first populated ARM64/containerd stable-minor case
 
 The [sanitized native receipt](2026-12-03-m01-stable-minor-arm64-containerd.json)
