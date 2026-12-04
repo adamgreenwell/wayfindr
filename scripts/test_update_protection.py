@@ -160,11 +160,18 @@ class Engine:
     def backup_active(self, operation):
         return self.active
 
+    def database_quiescent(self):
+        self.calls.append("database_quiescent")
+        if self.fault == "writer_active":
+            raise UP.Refusal("recovery_required")
+
     def backup(self, operation, image, context):
         self.calls.append("backup")
         assert self.held and not self.running and image == IMAGE
         if self.fault == "backup":
             raise UP.Refusal("backup_failed")
+        if self.fault == "writer_timeout":
+            raise UP.Refusal("writer_unverified")
         if self.fault == "backup_active":
             self.active = True
             raise UP.Refusal("backup_failed")
@@ -300,6 +307,28 @@ class ProtectionTests(unittest.TestCase):
         self.assertFalse(self.engine.running)
         self.assertEqual(self.operation, self.status()["active_operation"])
         self.assertNotIn("start", self.engine.calls)
+
+    def test_database_writer_timeout_keeps_hold_until_explicit_settled_recovery(self):
+        self.engine.fault = "writer_timeout"
+        self.protect()
+        self.assertEqual("recovery_required", self.status()["operation"]["phase"])
+        self.assertEqual("writer_unverified", self.status()["operation"]["protection"]["error"])
+        self.assertTrue(self.engine.held)
+        self.assertFalse(self.engine.running)
+        self.assertNotIn("start", self.engine.calls)
+        self.engine.fault = "writer_active"
+        self.assertTrue(self.journal.claim_protection(self.operation, self.generation, recover=True))
+        self.protector(self.operation, recovery=True)
+        self.assertEqual("recovery_required", self.status()["operation"]["phase"])
+        self.assertTrue(self.engine.held)
+        self.assertFalse(self.engine.running)
+        self.engine.fault = None
+        self.assertTrue(self.journal.claim_protection(self.operation, self.generation, recover=True))
+        self.protector(self.operation, recovery=True)
+        self.assertEqual("blocked", self.status()["operation"]["phase"])
+        self.assertTrue(self.engine.running)
+        self.assertFalse(self.engine.held)
+        self.assertEqual(1, self.engine.calls.count("backup"))
 
     def test_baseline_refusal_preserves_ordinary_maintenance_and_no_side_effects(self):
         for fault in ("ordinary", "paused", "extra"):

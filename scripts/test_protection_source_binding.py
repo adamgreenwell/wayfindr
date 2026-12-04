@@ -272,6 +272,34 @@ class SourceBindingTests(unittest.TestCase):
         self.fixture.overrides["DB_DATABASE"] = "wrong-database"
         self.refusal(lambda: self.engine.backup(OPERATION, IMAGE, context))
 
+    def test_database_wait_timeout_is_distinct_from_failed_backup(self):
+        context = self.context()
+        self.fixture.run_code = 79
+        with self.assertRaises(UP.Refusal) as failure:
+            self.engine.backup(OPERATION, IMAGE, context)
+        self.assertEqual("writer_unverified", failure.exception.reason)
+
+    def test_recovery_database_probe_requires_healthy_postgres_and_zero_writers(self):
+        postgres = "6" * 64
+        record = {"id": postgres, "project": self.config.value["compose_project"],
+                  "service": "postgres", "state": {"Running": True, "Health": {"Status": "healthy"}}}
+        calls = []
+        count = "0"
+        def query(args, reason="recovery_required", **_kwargs):
+            calls.append(args)
+            return postgres if args[0] == "ps" else count
+        with patch.object(self.engine, "call", side_effect=query), patch.object(self.engine, "inspect", return_value=record):
+            self.engine.database_quiescent()
+            self.assertEqual("exec", calls[-1][0])
+            self.assertEqual(postgres, calls[-1][1])
+            self.assertEqual(PROTECT.DB_QUIESCENCE_SQL, calls[-1][-1])
+            for count in ("1", "invalid"):
+                with self.subTest(count=count), self.assertRaises(UP.Refusal):
+                    self.engine.database_quiescent()
+            record["state"]["Health"]["Status"] = "unhealthy"
+            with self.assertRaises(UP.Refusal):
+                self.engine.database_quiescent()
+
     def test_initial_baseline_source_drift_refuses_before_the_first_hold(self):
         self.config.installation_id = OPERATION
         self.config.value["overlay_sha256"] = "c" * 64
@@ -484,7 +512,7 @@ namespace {
                 else:
                     self.assertNotEqual(0, result.returncode)
                     if case != "query_error":
-                        self.assertEqual(78, result.returncode, result.stderr)
+                        self.assertEqual(79 if case == "busy" else 78, result.returncode, result.stderr)
                     self.assertFalse((self.root / "backup-ran").exists())
                     self.assertFalse((self.root / "terminate-ran").exists())
                     if case != "query_error":

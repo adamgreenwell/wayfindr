@@ -32,7 +32,7 @@ import uuid
 
 
 sys.dont_write_bytecode = True
-VERSION = "0.11.0"
+VERSION = "0.11.1"
 CODE = Path("/usr/local/lib/wayfindr-updater")
 STATE = Path("/var/lib/wayfindr-updater")
 CONFIG = Path("/etc/wayfindr-updater/installation.json")
@@ -106,6 +106,13 @@ PUBLISHED = {"0.4.0": {
     "update_apply.py": "fde82095b14c4d3244b410f6e901b8fe7c7492057e899f7abbac1316512b6400",
     "update_artifacts.py": "8c58600bd97b13221c808d32c86e46280a3aefe409309c8b5c6d6f077b518812",
     "protection_archive.py": "50a7f3a68845a63d5716d5338e1a104f065171f034e71b3e7d1d3af1deb92944",
+}, "0.11.0": {
+    # Exact v1.7.1 bytes, commit c47a3d6f342d4ba98c11b1e7353942320b45f0ec.
+    "updater.py": "a29ced7b3fcc11fc952498f5524a40d7810638b79304c5c9d55ad4b258a884a7",
+    "update_protection.py": "bd5f1404f0bc4e0abff90c86e32d5d212bb3c2b47c0e60b45857f242049b9d2f",
+    "update_apply.py": "fde82095b14c4d3244b410f6e901b8fe7c7492057e899f7abbac1316512b6400",
+    "update_artifacts.py": "8c58600bd97b13221c808d32c86e46280a3aefe409309c8b5c6d6f077b518812",
+    "protection_archive.py": "50a7f3a68845a63d5716d5338e1a104f065171f034e71b3e7d1d3af1deb92944",
 }}
 LEGACY_BUNDLE_SHA256 = "e8523f24327188c36e6a352cd4366977afdb96b02f56d17760d7bd8063cada29"
 LEGACY_RECOVERY_CLI_SHA256 = "fe494f93552246677ee8a97c55a819ab748de4910bf300123dbb6afe408d4616"
@@ -124,6 +131,9 @@ PUBLIC_09_COMMIT = "4376acbd271e88c329e612efecfba753531bb4a9"
 PUBLIC_010_BUNDLE_SHA256 = "e20466d01154eade69846fa68928f9596fd0e0fd4fe8c5aa0ba67a11ab013132"
 PUBLIC_010_RECOVERY_CLI_SHA256 = "4ded4afcf37304d5e5fc54ecea4ae1977c09485824a4107845d7f94daea0c677"
 PUBLIC_010_COMMIT = "8ce37cb41cc2b0a94d3ca038ee0b29164ea539b4"
+PUBLIC_011_BUNDLE_SHA256 = "d7aca2f4cf4b3aa0068fe6ffcf86e05ec3c22b292a5f0b0878ee4ce780324f9f"
+PUBLIC_011_RECOVERY_CLI_SHA256 = "761d3daf7cbc9220ef0cb924cf99f7f86508e8630781bf47a0320445da7058bb"
+PUBLIC_011_COMMIT = "c47a3d6f342d4ba98c11b1e7353942320b45f0ec"
 UNIT_SHA = "f478f16ab8d42796f10b94abd5531d9dae63b01e9e8a26fa59345c426ca96f25"
 TMPFILES_SHA = "47aab750e3e8b3c22223877b10c50f7ba340f9acafcc0a1f54f0812843cc9dc5"
 WRAPPER = b'#!/bin/sh\nexec /usr/bin/python3 /usr/local/lib/wayfindr-updater/updater.py "$@"\n'
@@ -948,6 +958,12 @@ def refuse_legacy_transaction():
                 and record.get("bundle_sha256") == PUBLIC_010_BUNDLE_SHA256):
             validate_record(record, PUBLIC_010_BUNDLE_SHA256, PUBLISHED["0.10.0"])
             refuse("public_010_helper_recovery_required")
+        if (type(record.get("schema")) is int and record["schema"] == 1
+                and record.get("old") in tuple(PUBLISHED.get(version) for version in ("0.4.0", "0.5.0", "0.6.0", "0.7.0", "0.8.0", "0.9.0", "0.10.0"))
+                and record.get("new") == PUBLISHED.get("0.11.0")
+                and record.get("bundle_sha256") == PUBLIC_011_BUNDLE_SHA256):
+            validate_record(record, PUBLIC_011_BUNDLE_SHA256, PUBLISHED["0.11.0"])
+            refuse("public_011_helper_recovery_required")
 
 
 def validate_generation(record, current, staged):
@@ -1197,6 +1213,11 @@ def main():
             result["legacy_recovery"] = {"helper_version": "0.10.0", "bundle_sha256": PUBLIC_010_BUNDLE_SHA256,
                                          "cli_sha256": PUBLIC_010_RECOVERY_CLI_SHA256,
                                          "release_tag": "v1.4.4", "commit": PUBLIC_010_COMMIT,
+                                         "relative_cli_path": "scripts/self-host/upgrade-updater.py"}
+        if reason == "public_011_helper_recovery_required":
+            result["legacy_recovery"] = {"helper_version": "0.11.0", "bundle_sha256": PUBLIC_011_BUNDLE_SHA256,
+                                         "cli_sha256": PUBLIC_011_RECOVERY_CLI_SHA256,
+                                         "release_tag": "v1.7.1", "commit": PUBLIC_011_COMMIT,
                                          "relative_cli_path": "scripts/self-host/upgrade-updater.py"}
         if isinstance(failure, StartupError):
             result["startup_stage"] = failure.stage
