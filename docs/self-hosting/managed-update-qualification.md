@@ -6,7 +6,36 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Three accepted cases do not complete the matrix.
+separately. Four accepted cases do not complete the matrix.
+
+## December 4 populated ARM64/classic stable-minor case — fourth of 100
+
+A fresh Ubuntu 24.04 ARM64/classic overlay2 source VM completed one published
+`v1.6.0` → `v1.7.0` Start on a populated synthetic installation. Helper 0.11.0
+reached `succeeded / serving_verified`, with the exact published OCI chain,
+verified migrations, five fresh target app roles, retained protective archive,
+signed HTTPS origin, nine fixture HMACs and the updated support loop. One later
+synthetic erasure was retained.
+
+A different fresh, unenrolled VM validated the restricted handoff and restored
+the exact `v1.6.0` source archive once without force. It replayed the erasure,
+verified surviving local/S3 attachments and both application key states,
+matched all nine HMACs at four stages, and retained the exact original host TLS
+leaf, root and Caddyfile before and after restored serving. The original
+operator login, visitor-to-agent support loop, five source-version app roles
+and private WSS passed. A clean reboot verified the roles, S3 fixture, HTTPS,
+nine checks and the same original TLS leaf.
+
+The [sanitized schema-2 report](evidence/managed-update/2026-12-04-m01-stable-minor-arm64-classic-schema2.json)
+was checked against the preserved source, handoff and restore receipts. Its
+`stable_minor` case has no local validator issues. This adds the fourth
+accepted case, making **4/100**. The full report exits `2` with
+`image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified` and `scenario_missing`. The ordinary restore reboot does
+not satisfy the separate `vm_reboot` update scenario. Browser-session
+broadcast authorization, offsite custody and failure recovery remain open.
+The private handoff and both guest disks remain preserved; managed updates
+remain **unqualified for production**.
 
 ## December 4 populated ARM64/classic stable-patch case — third of 100
 
@@ -67,7 +96,7 @@ run links and exact hashes.
 The smoke installed only a synthetic owner and migration baseline. It did not
 test populated local/S3 attachments, rotated keys or erasure replay; it did
 not export or restore the archive on an independent VM. Neither result is an
-accepted U8 schema-2 case. The matrix is now **3/100**, and the missing
+accepted U8 schema-2 case. The matrix is now **4/100**, and the missing
 AMD64 populated-data and recovery cases remain open. The successful
 containerd run used unauthenticated public metadata; the read-only rate-limit
 fallback added by [PR #1242](https://github.com/adamgreenwell/wayfindr/pull/1242)

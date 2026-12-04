@@ -1,5 +1,39 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic stable-minor case — fourth of 100
+
+A fresh Ubuntu 24.04 ARM64 guest with Docker 29.1.3/classic overlay2 and
+published helper 0.11.0 completed one authenticated `v1.6.0` → `v1.7.0`
+Start. The exact published OCI chain, verified migrations, five fresh target
+roles, signed HTTPS origin, retained protective archive, nine run-keyed data
+checks and updated visitor-to-agent support loop passed. One synthetic visitor
+was erased after the archive; its latest ledger was retained. The
+[sanitized source projection](2026-12-04-m01-stable-minor-arm64-classic-source.json)
+has SHA-256 `b83d1379f3dab71bc84dfa31bbbc0e1aed580bcd9e6b36f203e1b9175778094c`.
+
+A different fresh, unenrolled ARM64/classic VM validated the restricted
+handoff and restored the exact `v1.6.0` source archive once without force. It
+replayed the erasure, read the surviving local and independent S3 attachments,
+verified both application key states, and matched all nine fixture HMACs. The
+original synthetic operator login, restored visitor-to-agent support loop,
+five source-version roles and private WSS passed. The original host Caddyfile,
+root and exact TLS leaf matched at all four stages, both before and after
+restored serving. A clean reboot then verified the app roles, S3 fixture,
+HTTPS, nine checks and the same leaf.
+
+The [schema-2 case report](2026-12-04-m01-stable-minor-arm64-classic-schema2.json)
+has SHA-256 `2ca800d297cba8709c094d9e08ac909dadcbe2911413ffaca83f38691faa3fca`.
+Independent readback matched its operation, archive, three OCI identities,
+four stages of nine HMACs, distinct VM identities, source TLS leaf through
+reboot, service roles and both support loops. The local validator finds no
+`stable_minor` case issue. It exits `2` for the remaining matrix, scenarios
+and separate updater-reboot gate. This accepts **4/100 native cases**;
+managed updates remain unqualified for production. The ordinary restore
+reboot does not exercise the `vm_reboot` update scenario. Browser-session
+broadcast authorization, failure recovery and offsite archive custody remain
+open. The private handoff and both VM disks remain preserved outside this
+repository.
+
 ## December 4, 2026: populated ARM64/classic stable-patch case — third of 100
 
 A fresh Ubuntu 24.04 ARM64/classic overlay2 source VM completed one published
@@ -81,8 +115,9 @@ These are deliberately limited normal-patch smoke results. They have one
 synthetic owner and migrations, without a populated attachment/erasure/key
 fixture, archive export or independent restore, failure/reboot drill, or
 browser-session broadcast authorization. They do **not** satisfy a schema-2
-U8 matrix case. The two accepted ARM64/containerd cases and the ARM64/classic
-case above make **3/100**. Managed updates remain unqualified for production.
+U8 matrix case. The two accepted ARM64/containerd cases and the two
+ARM64/classic cases above make **4/100**. Managed updates remain unqualified
+for production.
 
 ## December 3, 2026: first populated ARM64/containerd stable-minor case
 
