@@ -6,7 +6,35 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Ten accepted cases do not complete the matrix.
+separately. Eleven accepted cases do not complete the matrix.
+
+## December 4 populated ARM64/classic browser network loss — eleventh of 100
+
+On a separate fresh `v1.7.0` ARM64/classic source, an authenticated operator
+reviewed a `v1.7.1` Plan. The client saved one Start intent, sent the request,
+then deliberately closed its connection before reading the response. It did
+not replay Start. The helper independently showed the same operation, Plan
+and Start identity while downloading, then completed the update at
+`succeeded / serving_verified`. A new operator session used only console,
+status, events and history reads to reopen the saved operation. Its journal
+contains one accepted Start, one verified backup and one migration intent.
+Five fresh target roles, nine fixture checks, signed origin and support passed.
+
+After a synthetic erasure, a separate empty VM validated the exact source
+archive, restored it without force and replayed erasure before maintenance
+lifted. Nine source-matched invariants, original TLS, five source roles,
+normal login, private WSS and support passed before and after a full cold
+boot with automatic external S3 gateway startup. The reconnection probe did
+not test browser session broadcast authorization or independent U9 human
+acceptance.
+
+The [schema-2 network-loss report](evidence/managed-update/2026-12-04-m09-browser-network-loss-arm64-classic-schema2.json)
+and [sanitized reconnection detail](evidence/managed-update/2026-12-04-m09-browser-network-loss-arm64-classic-reconnect.json)
+record this distinct run. The local `browser_network_loss` validator has no
+issues, making **11/100** accepted cases. The full validator remains incomplete
+for the other scenarios, native store combinations, separate updater-reboot
+gate and explicit qualification limit. Managed updates remain **unqualified
+for production**.
 
 ## December 4 populated ARM64/classic duplicate requests — tenth of 100
 

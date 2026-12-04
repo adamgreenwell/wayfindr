@@ -1,5 +1,35 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic browser network loss — eleventh of 100
+
+A separate fresh published `v1.7.0` source recorded a reviewed `v1.7.1`
+Plan and one durable Start intent. The authenticated client wrote that Start
+request, closed its connection before reading any HTTP response, and sent no
+second Start. The host helper's first independent status read found that
+same operation, Plan and Start request in `downloading`; its journal later
+reached `succeeded / serving_verified` with one Start, one verified backup and
+one migration intent. After serving returned, a newly logged-in operator
+reopened the saved operation through console, status, events and history
+GET requests. Those reads showed the same terminal operation and progress.
+
+Five new pinned target roles, nine run-keyed fixture checks, signed origin
+and the support loop passed. After an erasure, a distinct empty VM restored
+the exact `v1.7.0` protective archive once without force and replayed the
+erasure before maintenance lifted. Nine source-matched invariants, original
+TLS, five source-image roles, login, private WSS and support passed before
+and after a full cold boot with automatic S3 gateway startup.
+
+The [sanitized schema-2 network-loss report](2026-12-04-m09-browser-network-loss-arm64-classic-schema2.json)
+has SHA-256 `466c9d569277d1710e77e70834108257616c5c1db96af72e06b4e27a63b3b111`.
+The [bounded reconnection detail](2026-12-04-m09-browser-network-loss-arm64-classic-reconnect.json)
+has SHA-256 `01f2a4b7a947215ee1f356e640b7a2bd86d6da18092989db9409cf6d385c9470`.
+The local `browser_network_loss` validator has no issues, making **11/100**
+accepted cases. The full validator exits `2` for missing matrix coverage, the
+separate updater-reboot case and explicit qualification limit. Browser
+session broadcast authorization and independent U9 human acceptance remain
+open. Managed updates remain unqualified for production; private raw
+receipts, credentials and VM disks remain outside this repository.
+
 ## December 4, 2026: populated ARM64/classic duplicate requests — tenth of 100
 
 A separate fresh published `v1.7.0` source replayed the same authenticated
