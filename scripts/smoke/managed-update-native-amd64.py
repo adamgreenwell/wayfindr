@@ -271,9 +271,20 @@ def hosted_vm():
     require(run(DOCKER + ["ps", "-aq"]) == "", "guest_has_containers")
 
 
-def verify_publications():
+def verify_publications(receipt):
     preflight = module_at("update_vm_preflight", ROOT / "scripts/self-host/update_vm_preflight.py")
+    receipt["public_metadata_access"] = "unauthenticated"
     gate = preflight.assess(SOURCE["tag"], TARGET["tag"], helper_tag=SOURCE["tag"])
+    token = os.environ.get("GITHUB_TOKEN")
+    if (gate["status"] != "ready" and token and gate.get("reasons")
+            and all(item.get("code") == "public_rate_limited" for item in gate["reasons"])):
+        # The hosted runner's shared anonymous API allowance can be empty.
+        # Authenticate only GitHub API metadata; release assets and Git/OCI
+        # downloads remain public, and the receipt records the fallback.
+        receipt["public_metadata_access"] = "github_actions_read_only_fallback"
+        gate = preflight.assess(SOURCE["tag"], TARGET["tag"],
+                                fetch=lambda url: preflight.public_fetch(url, api_token=token),
+                                helper_tag=SOURCE["tag"])
     if gate["status"] != "ready":
         # The gate emits fixed public codes; include one in the sanitized
         # receipt so a transient metadata refusal is distinguishable from an
@@ -710,7 +721,7 @@ def validate_success(operation, request_id, target_binding):
 
 def exercise(store, receipt):
     receipt_write(receipt, "publication_preflight")
-    publication = verify_publications()
+    publication = verify_publications(receipt)
     source = source_distribution(publication["helpers"]["source"])
     sys.path.insert(0, str(source / "scripts/self-host"))
     import update_apply
