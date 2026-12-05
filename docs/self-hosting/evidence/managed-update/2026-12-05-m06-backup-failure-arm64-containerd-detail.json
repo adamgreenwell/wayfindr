@@ -1,0 +1,71 @@
+{
+  "architecture": "arm64",
+  "clean_recovery": {
+    "archive_bytes": 28054,
+    "archive_retained": true,
+    "archive_sha256": "d5ec4ef74de5381e3cd73dda66e773847743cc17a72ca19887d203c6d77acf83",
+    "checkpoint": "serving_verified",
+    "migrations_verified": true,
+    "offsite_uploaded": true,
+    "operation_id": "7326bc5e-8309-403b-8d28-6f15a9607f4e",
+    "phase": "succeeded",
+    "post_archive_erasure_committed": true,
+    "signed_origin": true,
+    "support_flow": true
+  },
+  "fault": {
+    "attachment_gateway": "active",
+    "backup_gateway": "inactive",
+    "checkpoint": "previous_serving_verified",
+    "error": "backup_failed",
+    "migration_started": false,
+    "mutation_started": false,
+    "operation_id": "5250d1c0-ec17-462c-9991-adc87225bd32",
+    "ordinary_offsite_backup_before_and_after_fault": true,
+    "phase": "failed_safe",
+    "private_wss": true,
+    "source_serving_verified": true,
+    "support_flow": true
+  },
+  "image_store": "containerd",
+  "independent_restore": {
+    "all_nine_invariants": true,
+    "cold_boot": true,
+    "distinct_machine": true,
+    "five_exact_source_roles": true,
+    "handoff_sha256": "9e27d250892d4146df474c18a7ec3fd7db7ac2df5f506284273d163243d7e3a8",
+    "machine_id": "fd2f1b5d232548e69ca1a835a515df8d",
+    "original_tls_leaf": true,
+    "private_wss": true,
+    "restore_receipts_sha256": "6eb8bb381edd86a1aea0569809f1e4dd45d57b52ddfd8e753f425154a527ee19",
+    "seven_checks": true,
+    "source_receipts_sha256": "ea541cfd3871536125fe0cc9ef68ccd64b075ad39e37e3ea3eeb223635d55224",
+    "support_flow": true,
+    "unforced_archive_restore": true
+  },
+  "limits": [
+    "The 100-case published-artifact matrix remains incomplete.",
+    "Independent non-author human acceptance remains outstanding.",
+    "Managed updates remain unqualified for production."
+  ],
+  "local_validator_case_issues": [],
+  "run_id": "d652dcd8-a6b6-5477-a593-0492c8549a2f",
+  "scenario_ids": [
+    "backup_failure"
+  ],
+  "schema": 1,
+  "schema2_report_sha256": "829582b526d9664398d4fd9243d52b9cee6a9fb73732f81a220da8b9a362e498",
+  "source": {
+    "five_role_ids_unchanged_after_fault": true,
+    "index_digest": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "local_image_id": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "machine_id": "f050351f762941f0af42a3928fa547b3",
+    "nine_invariants_verified_after_fault": true,
+    "tag": "v1.7.0"
+  },
+  "target": {
+    "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "local_image_id": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "tag": "v1.7.1"
+  }
+}
