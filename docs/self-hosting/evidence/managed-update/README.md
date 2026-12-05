@@ -1,6 +1,6 @@
 # Managed-update qualification evidence
 
-## December 5, 2026: ARM64/classic unsupported ownership — proposed forty-first of 100
+## December 5, 2026: ARM64/classic unsupported ownership — forty-first of 100
 
 Fresh, mount-free Ubuntu ARM64 guests ran Docker 29.1.3 with the classic
 `overlay2` image store. Manual Compose, a clean public source build, and
@@ -24,9 +24,10 @@ configuration before the stack could finish reconciling. Portainer then
 reported the active restored stack; the published archive restore and all
 subsequent checks succeeded. The [schema-2 M04 report](2026-12-05-m04-ownership-arm64-classic-schema2.json)
 has zero local M04 issues. The full validator still exits `2` for missing
-matrix coverage. The accepted count stays at **40/100** until this report is
-merged with green main CI; then it becomes **41/100**. Managed updates remain
-unqualified for production.
+matrix coverage. [PR #1288](https://github.com/adamgreenwell/wayfindr/pull/1288)
+and its [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47561681033)
+bring the accepted count to **41/100**. Managed updates remain unqualified
+for production.
 
 ## December 5, 2026: ARM64 unsupported ownership — fortieth of 100
 
