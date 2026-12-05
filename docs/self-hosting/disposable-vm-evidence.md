@@ -76,7 +76,10 @@ source guest through the runner to the restore guest. This only tests whether
 that runner can support an independent guest handoff. It does not install
 Wayfindr, restore a Wayfindr archive, or qualify any managed-update matrix case.
 Nested virtualization on GitHub-hosted runners is experimental and can fail as
-the runner fleet changes; keep the result tied to the exact workflow run.
+the runner fleet changes; keep the result tied to the exact workflow run. The
+workflow can check the GitHub-hosted Ubuntu 22.04, 24.04, or 26.04 AMD64 runner
+label while the disposable guest OS remains Ubuntu 24.04. A missing or
+inaccessible `/dev/kvm` is a capability failure, not a Wayfindr restore result.
 
 The repository includes a manual workflow,
 [`Disposable VM evidence`](https://github.com/adamgreenwell/wayfindr/actions/workflows/disposable-vm-evidence.yml),

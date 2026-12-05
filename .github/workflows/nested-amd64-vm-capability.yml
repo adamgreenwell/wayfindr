@@ -2,6 +2,12 @@ name: Nested AMD64 VM capability
 
 on:
   workflow_dispatch:
+    inputs:
+      runner_label:
+        description: GitHub-hosted AMD64 runner to check
+        type: choice
+        options: [ubuntu-24.04, ubuntu-22.04, ubuntu-26.04]
+        default: ubuntu-24.04
 
 permissions:
   contents: read
@@ -13,7 +19,7 @@ concurrency:
 jobs:
   source-restore-guests:
     if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner_label }}
     timeout-minutes: 45
     steps:
       - name: Check out the probe
@@ -24,8 +30,16 @@ jobs:
         run: |
           test "${{ runner.environment }}" = github-hosted
           test "${{ runner.arch }}" = X64
-          test -r /dev/kvm
-          test -w /dev/kvm
+          if test ! -e /dev/kvm; then
+            echo 'Nested KVM unavailable: /dev/kvm is missing on this runner.' >&2
+            exit 1
+          fi
+          if test ! -r /dev/kvm || test ! -w /dev/kvm; then
+            echo 'Nested KVM unavailable: this runner user cannot access /dev/kvm.' >&2
+            stat -c 'device owner=%U group=%G mode=%a' /dev/kvm >&2
+            exit 1
+          fi
+          echo 'Nested KVM device is accessible.'
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils openssh-client
       - name: Boot separate source and restore guests
