@@ -61,9 +61,40 @@ The source handoff with keys, archive, and S3 data remains private. The restored
 lab needed a writable erasure-ledger directory and application CA trust for
 the private WebSocket probe before final verification.
 
+The source-build owner used the same synthetic fixture and again refused both
+managed Plan surfaces without changing its nine invariants. Its 25,222-byte
+ordinary archive matched local and remote SHA-256
+`0361dbdbf72bf32ced397fbf267697204e7ba3bafb5cf596d15c1b198b364575`.
+After erasure, a distinct fresh VM checked 20 handoff files, rebuilt the exact
+public source commit, and completed the ordinary restore. All nine
+post-erasure invariants and the original TLS leaf and proxy matched. Seven app
+services, both S3 services, signed HTTPS, and authenticated private WebSocket
+delivery survived a cold boot. The restore command warned that `1.7.1-dev`
+on both sides cannot establish a release identity; the checkout and baked
+commit were checked separately. The lab checkout initially had private-umask
+read permissions that blocked the non-root entrypoint; normal public-code
+read permissions were restored before the successful rebuild. Its private
+handoff remains sealed; the allowlisted receipt archive has SHA-256
+`9babd03903b796be9d3552d2b6452f0de3bb69aef271096107a07631d1107596`.
+
+The host-PHP owner also passed the populated fixture, refusal snapshots, and
+nine invariants. Its 25,214-byte ordinary backup matched local and remote
+SHA-256 `a6108a7ec8e63106486981667712b396d77086b142432c660a78aeeab154cd56`.
+A distinct fresh VM with Docker absent validated 19 handoff files, installed
+the public source on PHP 8.4, restored the archive, and replayed erasure. All
+nine source-matched invariants, including host Caddy and TLS, passed. Caddy,
+PHP-FPM, PostgreSQL, Redis, both S3 services, and signed HTTPS survived a
+cold boot; the restored host still refused managed execution. The host-PHP
+proxy invariant checks its actual Caddyfile, PHP-FPM socket, public root, and
+configured origin. The allowlisted receipt archive has SHA-256
+`34edb07560f465b41b782a2c3d717316b2028d2dba02e6430814b04aa6483221`.
+
 The [bounded observation](evidence/managed-update/2026-12-05-m04-ownership-arm64-observation.json)
-retains those hashes. Populated-data and independent-restore checks remain
-open for the source-build and host-PHP owner types. This **does not add a matrix cell**.
+retains those hashes. The current schema-2 validator requires a helper and
+managed operation for every case, and requires Docker on every VM. It cannot
+truthfully represent these helper-free refusals or the host-PHP owner. This
+schema-1 observation **does not add a matrix cell**; contract work and the
+remaining platform/store coverage are open.
 
 ## December 5 ARM64/containerd M02 skipped patch — thirty-ninth of 100
 

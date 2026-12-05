@@ -91,6 +91,32 @@
     "authenticated_plan_host_snapshot_equal": true,
     "private_operator_archive_sha256": "ecd062167ded558641cea9ed0c57f5c4dd8b97401d0b3d4b4e55ed148353bc4b"
   },
+  "source_build_data_restore": {
+    "source_fixture": "two people, two conversations, two tickets, four local and remote attachments",
+    "source_current_and_previous_key_decryption_verified": true,
+    "source_before_after_nine_invariants_equal": true,
+    "source_post_erasure_nine_invariants_verified": true,
+    "backup_command_exited": 0,
+    "backup_archive_version": "1.7.1-dev",
+    "backup_archive_bytes": 25222,
+    "backup_archive_sha256": "0361dbdbf72bf32ced397fbf267697204e7ba3bafb5cf596d15c1b198b364575",
+    "local_and_remote_archive_bytes_match": true,
+    "independent_handoff_sha256": "8b3a29400f85b6114dda86173832c5cefb12f39d6f133a1397776076da6e4972",
+    "handoff_files_verified": 20,
+    "source_vm_machine_id": "da83212f2b6d4fa99f4dd471b6756a44",
+    "restore_vm_machine_id": "c34a13a1272743778b15d5e336cbb727",
+    "fresh_public_checkout_rebuilt_with_baked_commit": true,
+    "ordinary_restore_completed": true,
+    "ordinary_restore_release_identity_verified": false,
+    "erasure_reapplied": true,
+    "restored_nine_invariants_match_post_erasure_source": true,
+    "restored_original_tls_leaf_and_proxy_match_source": true,
+    "restore_cold_boot_changed_boot_id": true,
+    "restore_cold_boot_runtime_services_running": 7,
+    "restore_cold_boot_signed_https_health": 200,
+    "restore_cold_boot_private_wss_authenticated_delivery": true,
+    "private_receipt_archive_sha256": "9babd03903b796be9d3552d2b6452f0de3bb69aef271096107a07631d1107596"
+  },
   "host_php": {
     "deployment": "public source on host PHP-FPM with PostgreSQL, Redis, and Caddy",
     "php_version": "8.4.28",
@@ -114,6 +140,33 @@
     "authenticated_plan_reason": "installation_ineligible",
     "authenticated_plan_host_snapshot_equal": true,
     "private_operator_archive_sha256": "2627bf0d2a37df63484d45b777695b5e3a28d41f273cd67dae56228ca5f360f5"
+  },
+  "host_php_data_restore": {
+    "source_fixture": "two people, two conversations, two tickets, four local and remote attachments",
+    "source_current_and_previous_key_decryption_verified": true,
+    "source_before_after_nine_invariants_equal": true,
+    "source_post_erasure_nine_invariants_verified": true,
+    "backup_command_exited": 0,
+    "backup_archive_version": "1.7.1",
+    "backup_archive_bytes": 25214,
+    "backup_archive_sha256": "a6108a7ec8e63106486981667712b396d77086b142432c660a78aeeab154cd56",
+    "local_and_remote_archive_bytes_match": true,
+    "independent_handoff_sha256": "19fb83b3ee94ed5b6450824bdff25ffe511783539d26610a6412e109b741e8c1",
+    "handoff_files_verified": 19,
+    "source_vm_machine_id": "393244cb26a040bf820155439746a080",
+    "restore_vm_machine_id": "a38479e5b0ff400f83cfce890ff8340e",
+    "fresh_public_checkout_deployed_without_docker": true,
+    "ordinary_restore_completed": true,
+    "erasure_reapplied": true,
+    "restored_nine_invariants_match_post_erasure_source": true,
+    "restored_original_tls_leaf_and_proxy_match_source": true,
+    "restore_cold_boot_changed_boot_id": true,
+    "restore_cold_boot_signed_https_health": 200,
+    "restore_cold_boot_php_postgres_redis_caddy_and_both_s3_active": true,
+    "restore_cold_boot_docker_absent": true,
+    "restored_plan_status": "blocked",
+    "restored_managed_execution_available": false,
+    "private_receipt_archive_sha256": "34edb07560f465b41b782a2c3d717316b2028d2dba02e6430814b04aa6483221"
   },
   "deployment_platform": {
     "deployment": "Portainer CE 2.39.0 Docker Standalone stack through authenticated Portainer API",
@@ -164,7 +217,9 @@
     "private_receipt_archive_sha256": "7d271cb3c95e6caae12017e72c708f457e6362f1cfe9d58f611ce1f3a9559361"
   },
   "limits": [
-    "Populated data, backup, erasure, and independent restore were completed for the deployment-platform and external-Docker owners; the source-build and host-PHP owners retain refusal-only observations.",
+    "Populated data, backup, erasure, and independent restore were completed for all four owner types on ARM64; this bounded schema-1 observation does not satisfy the full schema-2 matrix contract.",
+    "The source-build archive and restored app both report 1.7.1-dev, which the ordinary restore tool explicitly says cannot establish a release identity; the public checkout and baked commit were separately verified.",
+    "The current schema-2 validator assumes a helper operation and Docker engine for every scenario, so it cannot truthfully count these helper-free refusals or the host-PHP owner without a contract change.",
     "The independent restore required lab setup corrections for the fresh database role password, ledger-directory ownership, and private WebSocket CA trust before the ordinary restore and final checks passed.",
     "The full M04 case is not accepted into the 100-cell matrix."
   ]
