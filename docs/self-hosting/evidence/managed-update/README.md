@@ -1,5 +1,32 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd operator network loss — thirtieth of 100
+
+On a separate fresh published `v1.7.0` source with Docker's containerd image
+store and helper 0.11.0, a populated installation passed its nine baseline
+checks, private WSS, and visitor-to-agent support. The authenticated client
+submitted one reviewed `v1.7.1` Start, wrote the request bytes, and closed the
+connection without reading the response. The first independent helper status
+read found that same operation and Plan in `downloading`. It later reached
+`succeeded / serving_verified` with one start, backup, and migration intent.
+
+After target serving, a fresh operator login reopened the saved operation
+through console, status, events, and history reads only. Those reads showed
+the same terminal operation and progress; helper history still held one
+operation. The exact target image, five fresh roles, retained offsite archive,
+signed origin, private WSS, nine fixture checks, and support passed. After a
+synthetic visitor erasure, a distinct fresh VM validated the 15-file handoff
+and ordinarily restored the source archive without force. Remote bytes,
+erasure replay, nine source-matched checks, original TLS, five source roles,
+private WSS, and support survived a cold boot. The
+[schema-2 report](2026-12-05-m09-browser-network-loss-arm64-containerd-schema2.json)
+and [bounded reconnect detail](2026-12-05-m09-browser-network-loss-arm64-containerd-reconnect.json)
+have zero local `browser_network_loss` validator issues, raising the accepted
+total to **30/100**. Browser session broadcast authorization and independent
+human acceptance remain open. The full matrix remains incomplete and managed
+updates remain unqualified for production. Private receipts, credentials,
+handoff, and VM disks stay outside this repository.
+
 ## December 5, 2026: ARM64/containerd duplicate requests — twenty-ninth of 100
 
 A separate fresh published `v1.7.0` source used Docker's containerd image

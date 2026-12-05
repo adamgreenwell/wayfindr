@@ -6,7 +6,33 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Twenty-nine accepted cases do not complete the matrix.
+separately. Thirty accepted cases do not complete the matrix.
+
+## December 5 ARM64/containerd M09 network loss — thirtieth of 100
+
+On a separate fresh Ubuntu 24.04 ARM64 VM using Docker's containerd image
+store, a published `v1.7.0` source with helper 0.11.0 served a populated
+synthetic installation. The authenticated operator client wrote one reviewed
+`v1.7.1` Start request, then closed its connection before reading a response.
+The first independent helper status read found that same operation, Plan, and
+Start request in `downloading`. It reached `succeeded / serving_verified` with
+one start, backup, and migration intent. A fresh operator login then reopened
+the saved operation through console, status, events, and history GETs, without
+replaying a mutation. Those reads showed the same terminal operation and
+progress, while helper history contained only one operation. Five new pinned
+target roles, signed origin, nine fixture checks, private WSS, support, and a
+retained offsite source archive passed.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the 15-file
+private handoff and ordinarily restored the source archive without force.
+Remote attachment rehydration, erasure replay, nine source-matched invariants,
+original TLS, five source image roles, private WSS, and support survived a cold
+boot. The [schema-2 report](evidence/managed-update/2026-12-05-m09-browser-network-loss-arm64-containerd-schema2.json)
+and [bounded reconnect detail](evidence/managed-update/2026-12-05-m09-browser-network-loss-arm64-containerd-reconnect.json)
+have zero local `browser_network_loss` validator issues, raising the accepted
+total to **30/100**. Browser session broadcast authorization, other matrix
+cells, and independent human acceptance remain open. Managed updates remain
+**unqualified for production**.
 
 ## December 5 ARM64/containerd M07 duplicate requests — twenty-ninth of 100
 
@@ -1294,7 +1320,7 @@ the M02 skipped patch case, the ARM64/classic and ARM64/containerd M03
 unverified identity cases, and the ARM64/containerd M05 metadata and pull
 failures, the ARM64/containerd M06 disk and backup failures, and the
 ARM64/containerd M07 conflicting-operations and duplicate-requests cases,
-**29/100** in total.
+plus the ARM64/containerd M09 network-loss case, **30/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
