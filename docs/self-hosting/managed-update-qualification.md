@@ -8,6 +8,33 @@ remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Fifteen accepted cases do not complete the matrix.
 
+## December 4 ARM64/classic M14 repeat — bounded, not counted
+
+A fresh published `v1.7.1` source and 0.11.0 helper, upgraded to the
+published 0.11.1 bundle, repeated the M14 operator and native-socket probes.
+This time the probe retained the complete immutable `blocked / plan_reported`
+operation at revision 4 before Start. It also audited the public response
+bodies for secrets and stack traces, and captured the MFA redirect destination
+(`/dashboard/profile`). The native protocol refusals left that operation
+unchanged. One authorized Start of the same operation then reached
+`succeeded / serving_verified` on the published `v1.7.2` image.
+
+The updated source passed its five pinned role, signed-origin, private-WSS,
+support-flow, and nine synthetic checks. Erasure committed. A separate fresh
+VM verified the protective archive and independent handoff, performed an
+ordinary unforced source restore with the latest erasure ledger, and passed
+the original TLS, five source roles, private WSS, support flow, and nine
+run-keyed invariants. Those checks passed again after a cold boot with both
+S3 gateways started by systemd.
+
+The [bounded repeat observation](evidence/managed-update/2026-12-04-m14-authorization-protocol-arm64-classic-repeat-observation.json)
+does **not** add either M14 case. We omitted a complete support-flow probe on
+the source VM after refusals and before Start. The later updated-source and
+independent restored-source support flows cannot establish that exact
+refusal-time serving posture. A repeat must retain that probe before the
+authorized Start. The accepted total remains **15/100**; managed updates
+remain **unqualified for production**.
+
 ## December 4 ARM64/classic M14 authorization and protocol observation — not counted
 
 A fresh published `v1.7.1` source with the public 0.11.1 helper exercised

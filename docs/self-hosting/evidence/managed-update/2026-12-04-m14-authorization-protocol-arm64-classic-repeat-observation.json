@@ -1,0 +1,291 @@
+{
+  "claim": "bounded_native_repeat",
+  "helper": {
+    "enrolled_source_version": "0.11.0",
+    "upgraded_target_version": "0.11.1"
+  },
+  "helper_protocol": {
+    "expired_nonce": "request_expired",
+    "forbidden_command": "request_invalid",
+    "forbidden_image": "request_invalid",
+    "forbidden_path": "request_invalid",
+    "installation_identity": "installation_mismatch",
+    "invalid_mac": "authentication_failed",
+    "malformed_nonce": "request_invalid",
+    "operation_unchanged": true,
+    "protocol_version": "protocol_unsupported",
+    "replayed_nonce": "replay_detected",
+    "root_only_action_from_client_uid": "authentication_failed",
+    "wrong_credential": "authentication_failed",
+    "wrong_peer_uid": "authentication_failed"
+  },
+  "independent_restore": {
+    "five_source_roles_pinned": true,
+    "handoff_archive_sha256": "1625011dc5d4687a407b340a0649e85b38d6349cc0aeafd77fe253a96c4d474b",
+    "latest_erasure_ledger_replayed": true,
+    "ordinary_unforced_restore": true,
+    "original_tls_verified": true,
+    "post_cold_boot_app_verified": true,
+    "post_cold_boot_support_loop_verified": true,
+    "post_cold_boot_wss_verified": true,
+    "private_wss_verified": true,
+    "source_protection_archive_sha256": "226eab3b0fa734371c7c483663dad6faf6e16f5821edce6b9975fac883711b2f",
+    "support_loop_verified": true
+  },
+  "matrix_cases_added": 0,
+  "operator_authorization": {
+    "complete_pre_start_blocked_operation": {
+      "checkpoint": "plan_reported",
+      "error": "execution_not_available",
+      "mutation_started": false,
+      "operation_id": "613e14fe-9769-4c10-8992-8430e8136d42",
+      "phase": "blocked",
+      "plan_id": "bd86f0b10729ff9a0f07e7e9b15336ec9d0e40f794eba4bf3d8455ef2c6f0087",
+      "release_tag": "v1.7.2",
+      "request_id": "8e16287e-a2f6-4cf5-9f09-f1fd8af6370e",
+      "revision": 4,
+      "source": {
+        "commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+        "version": "1.7.1"
+      },
+      "target": {
+        "commit": "91d020ec85091bf3269a70feea65f0bd0b625897",
+        "image_digest": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700",
+        "tag": "v1.7.2",
+        "version": "1.7.2"
+      }
+    },
+    "http_observations": {
+      "cross_operation_request_id": {
+        "public_body_redacted": true,
+        "public_body_sha256": "6f26dfcc5f2b36685cc8333997f9ba0a4834add73e2706edc605ee599f70fed3",
+        "reason": "helper_refused:idempotency_conflict",
+        "status": 409
+      },
+      "forbidden_actor": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+        "reason": null,
+        "status": 422
+      },
+      "forbidden_command": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+        "reason": null,
+        "status": 422
+      },
+      "forbidden_force": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+        "reason": null,
+        "status": 422
+      },
+      "forbidden_image": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+        "reason": null,
+        "status": 422
+      },
+      "forbidden_path": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+        "reason": null,
+        "status": 422
+      },
+      "forbidden_start_command": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+        "reason": null,
+        "status": 422
+      },
+      "forbidden_start_force": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+        "reason": null,
+        "status": 422
+      },
+      "forbidden_start_image": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+        "reason": null,
+        "status": 422
+      },
+      "forbidden_start_path": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+        "reason": null,
+        "status": 422
+      },
+      "forbidden_start_release_tag": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+        "reason": null,
+        "status": 422
+      },
+      "guest_status": {
+        "public_body_redacted": true,
+        "public_body_sha256": "8031180d4d982a471ca97ef5a04e8d013d003c5c19e80d0a5f45401c4463ec27",
+        "reason": null,
+        "status": 401
+      },
+      "mfa_refused_plan": {
+        "public_body_redacted": true,
+        "public_body_sha256": "74306456b500d8d4c36ff9791638739f4829dd04ffe2a5044c841f0ed6b0dd9d",
+        "reason": null,
+        "redirect_path": "/dashboard/profile",
+        "status": 302
+      },
+      "mfa_refused_status_redirected": {
+        "public_body_redacted": true,
+        "public_body_sha256": "74306456b500d8d4c36ff9791638739f4829dd04ffe2a5044c841f0ed6b0dd9d",
+        "reason": null,
+        "redirect_path": "/dashboard/profile",
+        "status": 302
+      },
+      "missing_csrf": {
+        "public_body_redacted": true,
+        "public_body_sha256": "bb434aa96fb54f3c2b11879dcf335d2597954065ced876919f2c66dc7c2e36e8",
+        "reason": null,
+        "status": 419
+      },
+      "naturally_expired_reauthentication": {
+        "public_body_redacted": true,
+        "public_body_sha256": "751b3df83ddd731a13f4f5960ec5a9af2ed0d5647492a93543e1482b9343f961",
+        "reason": "reauthentication_required",
+        "status": 428
+      },
+      "no_reauthentication": {
+        "public_body_redacted": true,
+        "public_body_sha256": "751b3df83ddd731a13f4f5960ec5a9af2ed0d5647492a93543e1482b9343f961",
+        "reason": "reauthentication_required",
+        "status": 428
+      },
+      "operator_status": {
+        "public_body_redacted": true,
+        "public_body_sha256": "46d637139f49eccd08e5257b7ef69a1a8f96ace93491cb99908ca60b63c71632",
+        "reason": null,
+        "status": 200
+      },
+      "plan_accepted": {
+        "status": 202
+      },
+      "role_refused_plan": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c55f00e261c5b095715b8af0a7ff4c11055a4dbb0196a112167cbf3fec35f0cb",
+        "reason": null,
+        "status": 403
+      },
+      "role_refused_status": {
+        "public_body_redacted": true,
+        "public_body_sha256": "c55f00e261c5b095715b8af0a7ff4c11055a4dbb0196a112167cbf3fec35f0cb",
+        "reason": null,
+        "status": 403
+      },
+      "stale_plan": {
+        "public_body_redacted": true,
+        "public_body_sha256": "507afb387049212be8f4448a3b285d061fa905f94eaf71e9c6b668240e6e5918",
+        "reason": "stale_plan",
+        "status": 409
+      },
+      "valid_reauthentication": {
+        "public_body_redacted": true,
+        "public_body_sha256": "7cdc6fb6b2200ded83d1ba415df01b0f263ab782692429edd58235215dc13e32",
+        "reason": null,
+        "status": 200
+      },
+      "wrong_password": {
+        "public_body_redacted": true,
+        "public_body_sha256": "77583503d8aff6193dcb2811440f2de3a6f17714dbd98e9ea263aea1eb59d352",
+        "reason": null,
+        "status": 422
+      }
+    },
+    "public_bodies_audited": true
+  },
+  "post_refusal": {
+    "nine_invariants": {
+      "application_key": {
+        "post_erasure_changed": false,
+        "restored_matches_post_erasure": true,
+        "unchanged_through_update": true
+      },
+      "conversations": {
+        "post_erasure_changed": false,
+        "restored_matches_post_erasure": true,
+        "unchanged_through_update": true
+      },
+      "encrypted_settings": {
+        "post_erasure_changed": false,
+        "restored_matches_post_erasure": true,
+        "unchanged_through_update": true
+      },
+      "erasure_tombstones": {
+        "post_erasure_changed": true,
+        "restored_matches_post_erasure": true,
+        "unchanged_through_update": true
+      },
+      "installation_identity": {
+        "post_erasure_changed": false,
+        "restored_matches_post_erasure": true,
+        "unchanged_through_update": true
+      },
+      "local_attachments": {
+        "post_erasure_changed": false,
+        "restored_matches_post_erasure": true,
+        "unchanged_through_update": true
+      },
+      "proxy_configuration": {
+        "post_erasure_changed": false,
+        "restored_matches_post_erasure": true,
+        "unchanged_through_update": true
+      },
+      "remote_attachments": {
+        "post_erasure_changed": false,
+        "restored_matches_post_erasure": true,
+        "unchanged_through_update": true
+      },
+      "tls_certificates": {
+        "post_erasure_changed": false,
+        "restored_matches_post_erasure": true,
+        "unchanged_through_update": true
+      }
+    },
+    "post_update_erasure_committed": true,
+    "same_operation_authorized_start": true,
+    "target_five_roles_pinned": true,
+    "target_private_wss_verified": true,
+    "target_signed_origin_verified": true,
+    "target_support_loop_verified": true,
+    "terminal_checkpoint": "serving_verified",
+    "terminal_phase": "succeeded"
+  },
+  "published_artifacts": {
+    "source": {
+      "config_digest": "sha256:0ff201f5575a8811b3a9fd14a1a87b790ebd61fc9956cbc11310818cb6cb2e03",
+      "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+      "local_image_id": "sha256:0ff201f5575a8811b3a9fd14a1a87b790ebd61fc9956cbc11310818cb6cb2e03",
+      "platform_manifest_digest": "sha256:401dfa67afa16d26dc17c4605f8a1fd968efbd7550b49d31be7d445b859dc5cc",
+      "revision": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec"
+    },
+    "target": {
+      "config_digest": "sha256:5ab73e12daeab4e359e005d377b9c1ec3db4d43bf1febf900a1463cc44e46eb7",
+      "index_digest": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700",
+      "local_image_id": "sha256:5ab73e12daeab4e359e005d377b9c1ec3db4d43bf1febf900a1463cc44e46eb7",
+      "platform_manifest_digest": "sha256:eed46dd5c1d9d8a28f09de9040f6a7182f01146801dca14ae820393136a9f6f9",
+      "revision": "91d020ec85091bf3269a70feea65f0bd0b625897"
+    }
+  },
+  "run": {
+    "architecture": "arm64",
+    "fresh_source_and_restore": true,
+    "image_store": "classic",
+    "no_developer_mounts": true,
+    "restore_boot_id_after": "34380d2f-5364-4777-90bc-6add7ea5b4f9",
+    "restore_boot_id_before": "68c36edf-eedd-4b64-b8c2-c206caf5f161",
+    "restore_machine_id": "9c2ff067045246f4b5f7dae715bce013",
+    "source_boot_id": "5d2049f3-9ca2-4b35-a2e7-e2edbb73db1e",
+    "source_machine_id": "d442ad36817a479ba64b96cd27e5cb11"
+  },
+  "schema": 1,
+  "unaccepted_gap": "The source VM did not run the complete support-flow probe after refusals and before Start. The independent restored source and updated source passed the support flow, but neither is the source serving at the refusal checkpoint. The two M14 matrix cases remain uncounted."
+}
