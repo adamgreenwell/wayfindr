@@ -11,23 +11,43 @@ complete the matrix.
 
 ## December 5 ARM64 M04 unsupported ownership — partial, not counted
 
-Three separate fresh ARM64 guests exercised manual Docker Compose,
-source-build Compose, and host PHP-FPM from public `v1.7.1` sources. The two
-Docker guests used the containerd image store; the host-PHP guest used PHP
-8.4, PostgreSQL, Redis, and Caddy with Docker absent. All served signed HTTPS,
+Four separate fresh ARM64 guests exercised manual Docker Compose,
+source-build Compose, Portainer-managed Docker Standalone, and host PHP-FPM
+from public `v1.7.1` sources. The three Docker guests used the containerd
+image store; the host-PHP guest used PHP 8.4, PostgreSQL, Redis, and Caddy
+with Docker absent. All served signed HTTPS,
 reported their actual owner, refused managed eligibility and execution for a
 read-only `v1.7.2` plan, kept the helper unenrolled, and gave matching manual
-guidance. Authenticated synthetic operator Plans on all three refused with
-HTTP `503 installation_ineligible` before helper dispatch.
+guidance. Portainer CE 2.39.0 created the exact published-image stack, which
+was read back through its API. Authenticated synthetic operator Plans on all
+four refused with HTTP `503 installation_ineligible` before helper dispatch.
 Container/volume/configuration snapshots on the Docker guests and
 config-hash/service-PID/migration-count snapshots on host PHP matched before
-and after each planner and operator call. Updater paths remained absent. The source build's
-baked public commit was verified in the running image; it served `/up` after
-a cold restart.
+and after each planner and operator call. Updater paths remained absent. The
+source build's baked public commit was verified in the running image; it
+served `/up` after a cold restart.
+The Portainer owner was then populated with two people, two conversations,
+two tickets, local and remote attachments, and current and previous key
+material. All nine source invariants passed before and after both refusal
+surfaces. A normal `wayfindr:backup` produced a 25,210-byte archive; its
+local and remote bytes shared SHA-256
+`56ad172055e574a8699cd0284b58605863416b6792e38a5dddd11cfa3968cdbb`.
+After synthetic erasure, a distinct fresh VM validated all 19 private
+handoff files, ran the ordinary restore, reapplied the erasure, and matched
+all nine post-erasure source invariants, including the original TLS leaf and
+proxy configuration. A cold boot changed the restore VM boot ID. Portainer
+still reported the owned stack; seven application services, both S3 services,
+signed HTTPS `/up`, and authenticated private WebSocket delivery passed.
+The fresh lab required its empty database role password aligned with the
+source configuration, writable erasure-ledger directory, and application CA
+trust for the private WebSocket probe. These corrections preceded the final
+restore checks. The credential-bearing handoff stays private; the separate
+allowlisted receipt archive has SHA-256
+`7d271cb3c95e6caae12017e72c708f457e6362f1cfe9d58f611ce1f3a9559361`.
+
 The [bounded observation](evidence/managed-update/2026-12-05-m04-ownership-arm64-observation.json)
-retains private receipt-archive hashes. Deployment-managed ownership,
-populated-data checks, and independent
-restore remain open. This **does not add a matrix cell**.
+retains those hashes. Populated-data and independent-restore checks remain
+open for the other three owner types. This **does not add a matrix cell**.
 
 ## December 5 ARM64/containerd M02 skipped patch — thirty-ninth of 100
 

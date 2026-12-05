@@ -1,29 +1,31 @@
 # Managed-update qualification evidence
 
-## December 5, 2026: ARM64 unsupported ownership — three bounded observations, not counted
+## December 5, 2026: ARM64 unsupported ownership — four bounded observations, not counted
 
-Three separate fresh, mount-free Ubuntu ARM64 guests used public `v1.7.1`
-source. Two used Docker 29.1.3 with its containerd image store: one deployed
-the exact published image through manual Compose, and the other built a local
-image from the clean checkout using the documented source overlay. The third
-ran host PHP-FPM 8.4 with PostgreSQL, Redis, and Caddy, with Docker absent.
+Four separate fresh, mount-free Ubuntu ARM64 guests used public `v1.7.1`
+source. Three used Docker 29.1.3 with its containerd image store: one deployed
+the exact published image through manual Compose, a second built a local
+image from the clean checkout using the documented source overlay, and a third
+used Portainer CE 2.39.0 to create and own a Docker Standalone stack from the
+exact published image. Portainer's API read back that stack. The fourth ran
+host PHP-FPM 8.4 with PostgreSQL, Redis, and Caddy, with Docker absent.
 The Docker installations served signed HTTPS `/up` with seven runtime
 services running; the host-PHP site also served signed HTTPS after its
 migrations. The source build's baked commit was verified in the running web
 process and survived a cold restart.
 
 Read-only `v1.7.2` plans reported the respective external-Docker,
-source-build, and host-PHP owners. All three refused managed eligibility and
-execution, kept the helper unenrolled, and gave matching manual guidance.
+source-build, deployment-platform, and host-PHP owners. All four refused
+managed eligibility and execution, kept the helper unenrolled, and gave
+matching manual guidance.
 After normal synthetic operator setup and sign-in, each authenticated Plan
 also refused with HTTP `503 installation_ineligible` before helper dispatch.
 Each planner and operator before/after host snapshot matched, with updater
 paths absent.
 
 The [bounded observation](2026-12-05-m04-ownership-arm64-observation.json)
-records the public facts and private receipt-archive hashes. A
-deployment-managed installation, populated-data checks, and an independent
-restore remain unverified. This
+records the public facts and private receipt-archive hashes. Populated-data
+checks and an independent restore remain unverified. This
 adds **zero** M04 cells; the accepted matrix remains **39/100**. Managed
 updates remain unqualified for production.
 
