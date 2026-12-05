@@ -1,0 +1,264 @@
+#!/usr/bin/env bash
+# Run one published AMD64/classic M01 patch in separate source and restore VMs.
+set -euo pipefail
+
+if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -m)" != x86_64 ]]; then
+  echo 'This probe requires a GitHub-hosted AMD64 Linux runner.' >&2
+  exit 1
+fi
+if [[ ! -c /dev/kvm || ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+  echo 'Nested KVM is unavailable on this runner.' >&2
+  exit 1
+fi
+
+workdir="${WAYFINDR_M01_AMD64_DIR:-$(mktemp -d)}"
+mkdir -p -m 0700 "$workdir"
+base_url=https://cloud-images.ubuntu.com/noble/current
+image=noble-server-cloudimg-amd64.img
+curl --fail --location --retry 3 --silent --show-error "$base_url/SHA256SUMS" -o "$workdir/SHA256SUMS"
+expected_sha=$(awk '$2 == "*noble-server-cloudimg-amd64.img" || $2 == "noble-server-cloudimg-amd64.img" {print $1}' "$workdir/SHA256SUMS")
+if [[ ! "$expected_sha" =~ ^[0-9a-f]{64}$ ]]; then
+  echo 'The Ubuntu image checksum listing did not contain one AMD64 image.' >&2
+  exit 1
+fi
+curl --fail --location --retry 3 --silent --show-error "$base_url/$image" -o "$workdir/$image"
+printf '%s  %s\n' "$expected_sha" "$workdir/$image" | sha256sum --check --status
+ssh-keygen -q -t ed25519 -N '' -f "$workdir/guest_key"
+
+ssh_options=(-q -o BatchMode=yes -o ConnectTimeout=3 -o StrictHostKeyChecking=no
+  -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -i "$workdir/guest_key" -p 2222)
+scp_options=(-q -o BatchMode=yes -o ConnectTimeout=3 -o StrictHostKeyChecking=no
+  -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -i "$workdir/guest_key" -P 2222)
+guest_ssh() { ssh "${ssh_options[@]}" evidence@127.0.0.1 "$@"; }
+guest_pid=''
+stop_guest() {
+  if [[ -n "$guest_pid" ]] && kill -0 "$guest_pid" 2>/dev/null; then
+    guest_ssh 'sudo poweroff' >/dev/null 2>&1 || true
+    for _ in {1..30}; do
+      kill -0 "$guest_pid" 2>/dev/null || break
+      sleep 1
+    done
+    if kill -0 "$guest_pid" 2>/dev/null; then
+      kill "$guest_pid" 2>/dev/null || true
+      for _ in {1..10}; do
+        kill -0 "$guest_pid" 2>/dev/null || break
+        sleep 1
+      done
+    fi
+  fi
+  guest_pid=''
+}
+trap stop_guest EXIT
+
+start_guest() {
+  local name=$1
+  qemu-img create -q -f qcow2 -b "$workdir/$image" -F qcow2 "$workdir/$name.qcow2"
+  # Cloud-init grows the root filesystem on first boot. The overlay remains
+  # sparse on the runner, while the guest has room for published OCI images.
+  qemu-img resize -q "$workdir/$name.qcow2" 20G
+  cat > "$workdir/$name-user-data" <<EOF
+#cloud-config
+hostname: $name
+ssh_pwauth: false
+users:
+  - name: evidence
+    shell: /bin/bash
+    groups: [sudo]
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+    lock_passwd: true
+    ssh_authorized_keys:
+      - $(cat "$workdir/guest_key.pub")
+EOF
+  printf 'instance-id: wayfindr-%s\nlocal-hostname: %s\n' "$name" "$name" > "$workdir/$name-meta-data"
+  cloud-localds "$workdir/$name-seed.img" "$workdir/$name-user-data" "$workdir/$name-meta-data"
+  qemu-system-x86_64 -daemonize -pidfile "$workdir/$name.pid" \
+    -machine q35,accel=kvm -cpu host -smp 2 -m 4096 -display none -monitor none \
+    -serial "file:$workdir/$name-boot.log" \
+    -drive "file=$workdir/$name.qcow2,if=virtio,format=qcow2" \
+    -drive "file=$workdir/$name-seed.img,if=virtio,format=raw,readonly=on" \
+    -netdev 'user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22' \
+    -device virtio-net-pci,netdev=net0
+  guest_pid=$(cat "$workdir/$name.pid")
+  local ready=false
+  for _ in {1..180}; do
+    if ! kill -0 "$guest_pid" 2>/dev/null; then
+      echo "$name exited before SSH became ready." >&2
+      return 1
+    fi
+    if guest_ssh 'test -s /etc/machine-id && cloud-init status --wait >/dev/null' 2>/dev/null; then
+      ready=true
+      break
+    fi
+    sleep 2
+  done
+  if [[ "$ready" != true ]]; then
+    echo "$name did not finish first boot within six minutes." >&2
+    return 1
+  fi
+}
+
+check_docker_guest() {
+  guest_ssh 'sudo bash -s' <<'GUEST'
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+stage=guest_disk
+trap 'printf "Docker guest preflight failed at %s.\n" "$stage" >&2' ERR
+test "$(df --output=avail -B1 /var/lib | tail -1)" -ge 8589934592
+stage=ubuntu_packages
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends ca-certificates curl
+stage=docker_repository
+install -d -m 0755 /etc/apt/keyrings
+curl --proto '=https' --tlsv1.2 -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod 0644 /etc/apt/keyrings/docker.asc
+cat >/etc/apt/sources.list.d/docker.sources <<'EOF'
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: noble
+Components: stable
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+apt-get update -qq
+docker_version='5:29.1.3-1~ubuntu.24.04~noble'
+stage=docker_version
+apt-cache madison docker-ce | awk '{print $3}' | grep -Fqx "$docker_version"
+stage=docker_install
+install -d -m 0755 /etc/docker
+printf '%s\n' '{"features":{"containerd-snapshotter":false},"storage-driver":"overlay2"}' >/etc/docker/daemon.json
+apt-get install -y -qq --no-install-recommends "docker-ce=$docker_version" "docker-ce-cli=$docker_version" containerd.io docker-buildx-plugin docker-compose-plugin
+stage=docker_service
+systemctl enable --now docker.service
+systemctl restart docker.service
+test "$(systemctl is-active docker)" = active
+stage=classic_store
+docker info --format '{{json .}}' | python3 -c 'import json,sys; info=json.load(sys.stdin); status=dict(info["DriverStatus"] or ()); assert info["Driver"]=="overlay2" and "driver-type" not in status'
+stage=empty_inventory
+test -z "$(docker ps -aq)"
+stage=report
+python3 - <<'PY'
+import json
+import shutil
+import subprocess
+print(json.dumps({
+    'engine': subprocess.check_output(['docker', 'version', '--format', '{{.Server.Version}}'], text=True).strip(),
+    'compose': subprocess.check_output(['docker', 'compose', 'version', '--short'], text=True).strip(),
+    'store': 'classic overlay2',
+    'free_bytes': shutil.disk_usage('/var/lib').free,
+    'empty': True,
+}, sort_keys=True))
+PY
+GUEST
+}
+
+check_guest() {
+  local name=$1
+  local os arch virt machine_id
+  os=$(guest_ssh '. /etc/os-release; printf %s "$VERSION_ID"')
+  arch=$(guest_ssh 'uname -m')
+  virt=$(guest_ssh 'systemd-detect-virt --vm')
+  machine_id=$(guest_ssh 'cat /etc/machine-id')
+  if [[ "$os" != 24.04 || "$arch" != x86_64 || "$virt" != kvm || ! "$machine_id" =~ ^[0-9a-f]{32}$ ]]; then
+    echo "$name failed the Ubuntu 24.04 AMD64 KVM identity check." >&2
+    return 1
+  fi
+  printf '%s\n' "$machine_id"
+}
+
+copy_harness() {
+  scp "${scp_options[@]}" -r scripts/smoke/m01-amd64 evidence@127.0.0.1:m01-amd64
+  scp "${scp_options[@]}" scripts/smoke/support-loop.sh evidence@127.0.0.1:m01-amd64/support-loop.sh
+  guest_ssh 'sudo install -d -m 0700 /root/m01-amd64 && sudo cp -a /home/evidence/m01-amd64/. /root/m01-amd64/ && sudo chmod -R go-rwx /root/m01-amd64'
+}
+
+public_receipt() {
+  local name=$1
+  [[ $name =~ ^[a-z0-9_-]+\.json$ ]]
+  guest_ssh "sudo cat /var/tmp/wayfindr-m01-proof/$name" >"$workdir/public/$name"
+  [[ -s $workdir/public/$name ]]
+  python3 -m json.tool "$workdir/public/$name" >/dev/null
+}
+
+install -d -m 0700 "$workdir/public"
+start_guest source
+source_id=$(check_guest source)
+source_docker=$(check_docker_guest | tail -1)
+copy_harness
+guest_ssh 'sudo bash /root/m01-amd64/run-source.sh'
+operation=$(guest_ssh 'sudo cat /var/tmp/wayfindr-m01-proof/operator/operation-id.txt')
+[[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+for name in source-image.json source-projection.json native-before.json native-after.json native-post_erasure.json support-loop-updated_source.json; do
+  public_receipt "$name"
+done
+guest_ssh "sudo sh -c 'cp /var/tmp/wayfindr-m01-patch-handoff-$operation.tar.gz /home/evidence/m01-handoff.tar.gz && sha256sum /home/evidence/m01-handoff.tar.gz | cut -d\" \" -f1 > /home/evidence/m01-handoff.sha256 && chown evidence:evidence /home/evidence/m01-handoff.tar.gz /home/evidence/m01-handoff.sha256'"
+scp "${scp_options[@]}" evidence@127.0.0.1:m01-handoff.tar.gz "$workdir/m01-handoff.tar.gz"
+scp "${scp_options[@]}" evidence@127.0.0.1:m01-handoff.sha256 "$workdir/m01-handoff.sha256"
+handoff_sha=$(cat "$workdir/m01-handoff.sha256")
+[[ $handoff_sha =~ ^[0-9a-f]{64}$ ]]
+[[ $(sha256sum "$workdir/m01-handoff.tar.gz" | cut -d' ' -f1) == "$handoff_sha" ]]
+stop_guest
+
+start_guest restore
+restore_id=$(check_guest restore)
+[[ $restore_id != "$source_id" ]]
+restore_docker=$(check_docker_guest | tail -1)
+copy_harness
+scp "${scp_options[@]}" "$workdir/m01-handoff.tar.gz" evidence@127.0.0.1:m01-handoff.tar.gz
+scp "${scp_options[@]}" "$workdir/m01-handoff.sha256" evidence@127.0.0.1:m01-handoff.sha256
+guest_ssh 'sudo install -m 0600 /home/evidence/m01-handoff.tar.gz /var/tmp/wayfindr-m01-handoff.tar.gz && sudo install -m 0600 /home/evidence/m01-handoff.sha256 /var/tmp/wayfindr-m01-handoff.tar.gz.sha256'
+guest_ssh 'sudo bash /root/m01-amd64/run-restore.sh'
+for name in native-restored.json support-loop-independent_restore.json restored-roles.json restored-wss.json compare-restored.json; do
+  public_receipt "$name"
+done
+restore_boot_before=$(guest_ssh 'cat /proc/sys/kernel/random/boot_id')
+guest_ssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
+rebooted=false
+for _ in {1..180}; do
+  if guest_ssh 'cloud-init status --wait >/dev/null && test -s /etc/machine-id' 2>/dev/null; then
+    boot_now=$(guest_ssh 'cat /proc/sys/kernel/random/boot_id')
+    if [[ $boot_now != "$restore_boot_before" ]]; then rebooted=true; break; fi
+  fi
+  sleep 2
+done
+[[ $rebooted == true ]]
+guest_ssh 'sudo bash /root/m01-amd64/verify-restore-after-boot.sh'
+public_receipt restore-post-restart-boot.json
+stop_guest
+
+python3 scripts/smoke/m01-amd64/build-schema2-patch.py \
+  --evidence-dir "$workdir/public" \
+  --template docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json \
+  --output "$workdir/public/m01-amd64-classic-schema2.json"
+set +e
+validation=$(python3 scripts/self-host/update_vm_evidence.py "$workdir/public/m01-amd64-classic-schema2.json" 2>&1)
+validation_code=$?
+set -e
+if [[ $validation_code != 2 ]] || ! python3 - "$validation" <<'PY'
+import json,sys
+value=json.loads(sys.argv[1])
+assert value['schema']==2 and value['scenario_count']==1
+assert set(value['issues'])=={'image_store_matrix_unverified','qualification_limited',
+                              'reboot_unverified','scenario_missing'}
+assert value['missing_scenarios'] and 'stable_patch' not in value['missing_scenarios']
+PY
+then
+  printf 'M01 AMD64 local validation failed: %s\n' "$validation" >&2
+  exit 1
+fi
+python3 - "$workdir/public/report.json" "$workdir/public/m01-amd64-classic-schema2.json" "$source_id" "$restore_id" "$handoff_sha" "$source_docker" "$restore_docker" <<'PY'
+import hashlib,json,sys
+from pathlib import Path
+report=Path(sys.argv[1]); case=Path(sys.argv[2])
+source=json.loads(sys.argv[6]); restore=json.loads(sys.argv[7])
+assert all(guest['engine']=='29.1.3' and guest['store']=='classic overlay2' and guest['empty']
+           for guest in (source,restore))
+result={'schema':1,'scope':'m01_stable_patch_amd64_classic',
+        'source_machine_id':sys.argv[3], 'restore_machine_id':sys.argv[4],
+        'private_handoff_sha256':sys.argv[5],
+        'schema2_sha256':hashlib.sha256(case.read_bytes()).hexdigest(),
+        'source_docker':source,'restore_docker':restore,
+        'independent_cold_boot':True,'local_case_issues':[],
+        'full_matrix_complete':False,'managed_update_cases_added':1}
+report.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+print('Published AMD64/classic M01 patch and independent restore passed; one bounded case qualified.')
+PY

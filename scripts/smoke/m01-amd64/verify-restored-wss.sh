@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+proof=/var/tmp/wayfindr-m01-proof
+[[ $(id -u) == 0 && -s $proof/guest-ip ]]
+[[ ! -e $proof/restored-wss.json ]]
+app_url="https://$(cat "$proof/guest-ip"):8443"
+cd /opt/wayfindr
+read -r -d '' probe <<'PHP' || :
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$config = App\Support\WidgetRealtimeConfig::public();
+$expected = parse_url($argv[1]);
+if (!is_array($config) || $config["scheme"] !== "https"
+    || $config["host"] !== $expected["host"]
+    || (int) $config["port"] !== $expected["port"]
+    || config("app.url") !== $argv[1]) {
+    throw new RuntimeException("Unexpected configured browser realtime endpoint");
+}
+(new App\Support\Updates\ManagedRealtimeProbe())->verify();
+echo json_encode(["stage" => "independent_restore",
+    "configured_wss" => true, "private_subscription_authenticated" => true,
+    "published_nonce_received" => true, "peer_verification" => true,
+    "user_session_broadcast_authorization_covered" => false], JSON_THROW_ON_ERROR), "\n";
+PHP
+docker compose --env-file .env -f compose.yml exec -T web php -r "$probe" -- "$app_url" </dev/null >"$proof/restored-wss.json"
+jq -e '.stage=="independent_restore" and .configured_wss==true and
+    .private_subscription_authenticated==true and .published_nonce_received==true and
+    .peer_verification==true' "$proof/restored-wss.json" >/dev/null
+cat "$proof/restored-wss.json"
