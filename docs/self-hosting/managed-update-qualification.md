@@ -75,8 +75,8 @@ does **not** add either M14 case. We omitted a complete support-flow probe on
 the source VM after refusals and before Start. The later updated-source and
 independent restored-source support flows cannot establish that exact
 refusal-time serving posture. A repeat must retain that probe before the
-authorized Start. The accepted total remains **15/100**; managed updates
-remain **unqualified for production**.
+authorized Start. At that checkpoint the accepted total was **15/100**;
+managed updates remained **unqualified for production**.
 
 ## December 4 ARM64/classic M14 authorization and protocol observation — not counted
 
@@ -106,8 +106,9 @@ The [bounded native observation](evidence/managed-update/2026-12-04-m14-authoriz
 is **not an accepted M14 matrix case**. The probe did not retain a complete
 immutable blocked operation snapshot before Start, a public response-body
 redaction audit or the MFA redirect destination. Those gaps need a repeat
-with explicit receipts for each of M14's two identifiers. The accepted total
-remains **15/100**, and managed updates remain **unqualified for production**.
+with explicit receipts for each of M14's two identifiers. At that checkpoint
+the accepted total was **15/100**, and managed updates remained **unqualified
+for production**.
 
 ## December 4 populated ARM64/classic helper restarts — fifteenth of 100
 
@@ -974,7 +975,8 @@ row requires separate observations for each identifier; one successful operation
 does not pass every scenario in the row. The four ARM64 M01 cases, two
 ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases, the
 two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M10,
-M11 and M12 above are the only accepted cases so far.
+M11, M12 and the ARM64/classic M14 authorization and protocol cases above are
+the accepted cases so far, **17/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
