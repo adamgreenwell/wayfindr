@@ -78,6 +78,7 @@ TOP_KEYS = {
 }
 IMAGE = "ghcr.io/adamgreenwell/wayfindr"
 IMAGE_STORES = {"classic", "containerd"}
+M04_OWNERS = {"external-docker", "source-build", "host-php", "deployment-platform"}
 STORE_PLATFORMS = {(architecture, store) for architecture in ("amd64", "arm64") for store in IMAGE_STORES}
 INDEX_TYPES = {"application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json"}
 MANIFEST_TYPES = {"application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json"}
@@ -424,7 +425,169 @@ def serving(value, schema=1):
         boolean(service["process_verified"])
 
 
+def m04_vm(value):
+    object_shape(value, {"machine_id", "kind", "os", "architecture", "image_store", "fresh_os", "dedicated",
+                         "no_developer_mounts", "no_reused_data", "systemd", "docker_engine", "boot_id_before",
+                         "boot_id_after"})
+    pattern(value["machine_id"], re.compile(r"[0-9a-f]{32}\Z"))
+    enum(value["kind"], {"actual_vm", "github_runner", "container", "fixture"})
+    enum(value["os"], {"ubuntu_24_04", "unsupported"})
+    enum(value["architecture"], {"amd64", "arm64", "unsupported"})
+    if value["image_store"] is not None:
+        enum(value["image_store"], IMAGE_STORES)
+    for key in ("fresh_os", "dedicated", "no_developer_mounts", "no_reused_data", "systemd", "docker_engine"):
+        boolean(value[key])
+    identifier(value["boot_id_before"])
+    identifier(value["boot_id_after"])
+
+
+def m04_owner(value):
+    object_shape(value, {"owner", "source_vm", "restore_vm", "source", "plan", "backup", "restore", "synthetic",
+                         "observer_receipt_sha256"})
+    enum(value["owner"], M04_OWNERS)
+    for key in ("source_vm", "restore_vm"):
+        m04_vm(value[key])
+    source = value["source"]
+    object_shape(source, {"tag", "commit", "provenance", "baked_version", "identity_verified"})
+    pattern(source["tag"], TAG)
+    pattern(source["commit"], COMMIT)
+    enum(source["provenance"], {"published_image", "public_source_build", "public_host_source"})
+    pattern(source["baked_version"], re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-dev)?\Z"))
+    boolean(source["identity_verified"])
+    plan = value["plan"]
+    object_shape(plan, {"status", "planner_exit", "reported_owner", "helper_enrolled", "managed_eligible",
+                        "managed_execution_available", "ownership_blocker_present", "manual_guidance_verified",
+                        "before_after_host_snapshot_equal", "updater_paths_absent", "authenticated_http_status",
+                        "authenticated_reason", "authenticated_host_snapshot_equal"})
+    enum(plan["status"], {"update_available", "identity_unknown", "blocked"})
+    integer(plan["planner_exit"], 0, 255)
+    enum(plan["reported_owner"], M04_OWNERS)
+    for key in ("helper_enrolled", "managed_eligible", "managed_execution_available", "ownership_blocker_present",
+                "manual_guidance_verified", "before_after_host_snapshot_equal", "updater_paths_absent",
+                "authenticated_host_snapshot_equal"):
+        boolean(plan[key])
+    integer(plan["authenticated_http_status"], 100, 599)
+    enum(plan["authenticated_reason"], {"installation_ineligible"})
+    saved = value["backup"]
+    object_shape(saved, {"ordinary_command_exit", "archive_sha256", "archive_bytes", "archive_version",
+                         "local_remote_bytes_equal"})
+    integer(saved["ordinary_command_exit"], 0, 255)
+    pattern(saved["archive_sha256"], HEX)
+    integer(saved["archive_bytes"], 1)
+    pattern(saved["archive_version"], re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-dev)?\Z"))
+    boolean(saved["local_remote_bytes_equal"])
+    restored = value["restore"]
+    object_shape(restored, {"handoff_sha256", "handoff_files_verified", "archive_sha256", "ordinary_completed",
+                            "release_identity_verified", "erasure_reapplied", "original_tls_proxy_match",
+                            "signed_https_status", "runtime_services_verified", "private_wss_verified"})
+    for key in ("handoff_sha256", "archive_sha256"):
+        pattern(restored[key], HEX)
+    integer(restored["handoff_files_verified"], 1, 100)
+    integer(restored["signed_https_status"], 100, 599)
+    for key in ("ordinary_completed", "release_identity_verified", "erasure_reapplied", "original_tls_proxy_match",
+                "runtime_services_verified"):
+        boolean(restored[key])
+    if restored["private_wss_verified"] is not None:
+        boolean(restored["private_wss_verified"])
+    synthetic(value["synthetic"], 2)
+    pattern(value["observer_receipt_sha256"], HEX)
+
+
+def qualified_m04(item, artifacts, environments, issues):
+    source = item["source_public"]
+    target = item["target_public"]
+    lane = environments[item["environment_id"]]
+    if (item["execution"] != "actual_vm" or item["observer"] != "vm_probe_v1"
+            or lane["kind"] != "actual_vm" or not lane["docker_engine"]
+            or source["architecture"] != lane["architecture"]
+            or target["architecture"] != lane["architecture"] or version(target["tag"]) <= version(source["tag"])
+            or source["image_store"] != lane["image_store"] or target["image_store"] != lane["image_store"]
+            or not source["published_chain_verified"] or not target["published_chain_verified"]
+            or source["index_digest"] == target["index_digest"]):
+        issues.add("identity_mismatch")
+    for selected in artifacts.values():
+        published = source if selected["tag"] == source["tag"] else target if selected["tag"] == target["tag"] else None
+        if published is not None and selected["architecture"] == lane["architecture"] and artifact_store(selected) == lane["image_store"]:
+            if any(selected[key] != published[key] for key in ("commit", "index_digest", "platform_manifest_digest", "config_digest")):
+                issues.add("identity_mismatch")
+    owners = item["owners"]
+    if {entry["owner"] for entry in owners} != M04_OWNERS:
+        issues.add("unsupported_ownership_unverified")
+    machines = []
+    for entry in owners:
+        name = entry["owner"]
+        before, after = entry["source_vm"], entry["restore_vm"]
+        machines.extend((before["machine_id"], after["machine_id"]))
+        for vm in (before, after):
+            if (vm["kind"] != "actual_vm" or vm["os"] != "ubuntu_24_04" or vm["architecture"] != lane["architecture"]
+                    or not all(vm[key] for key in ("fresh_os", "dedicated", "no_developer_mounts", "no_reused_data", "systemd"))
+                    or vm["docker_engine"] != (name != "host-php")
+                    or vm["image_store"] != (None if name == "host-php" else lane["image_store"])):
+                issues.add("vm_isolation_unverified")
+        if after["boot_id_before"] == after["boot_id_after"]:
+            issues.add("reboot_unverified")
+        identity = entry["source"]
+        expected_provenance = {"external-docker": "published_image", "deployment-platform": "published_image",
+                               "source-build": "public_source_build", "host-php": "public_host_source"}[name]
+        expected_version = source["tag"][1:] + ("-dev" if name == "source-build" else "")
+        if (identity["tag"] != source["tag"] or identity["commit"] != source["commit"]
+                or identity["provenance"] != expected_provenance or identity["baked_version"] != expected_version
+                or not identity["identity_verified"]):
+            issues.add("identity_mismatch")
+        plan = entry["plan"]
+        status, exit_code = {"external-docker": ("update_available", 0), "deployment-platform": ("update_available", 0),
+                             "source-build": ("identity_unknown", 78), "host-php": ("blocked", 78)}[name]
+        if (plan["status"] != status or plan["planner_exit"] != exit_code or plan["reported_owner"] != name
+                or plan["helper_enrolled"] or plan["managed_eligible"] or plan["managed_execution_available"]
+                or not all(plan[key] for key in ("ownership_blocker_present", "manual_guidance_verified",
+                    "before_after_host_snapshot_equal", "updater_paths_absent", "authenticated_host_snapshot_equal"))
+                or plan["authenticated_http_status"] != 503):
+            issues.add("unsupported_ownership_unverified")
+        saved, restored = entry["backup"], entry["restore"]
+        if (saved["ordinary_command_exit"] != 0 or saved["archive_version"] != expected_version
+                or not saved["local_remote_bytes_equal"] or restored["archive_sha256"] != saved["archive_sha256"]
+                or not all(restored[key] for key in ("ordinary_completed", "erasure_reapplied", "original_tls_proxy_match",
+                                              "runtime_services_verified"))
+                or restored["signed_https_status"] != 200
+                or restored["release_identity_verified"] != (name != "source-build")
+                or restored["private_wss_verified"] != (None if name == "host-php" else True)):
+            issues.add("restore_unverified")
+        if not synthetic_invariants_match(entry["synthetic"], 2):
+            issues.add("synthetic_invariants_unverified")
+    if len(set(machines)) != 8:
+        issues.add("vm_isolation_unverified")
+
+
 def scenario(value, environments, artifacts, start, end, schema=1):
+    # Unsupported owners refuse before helper dispatch; host PHP has no Docker.
+    # Require the four-owner receipt instead of fabricating an operation.
+    if schema == 2 and type(value) is dict and value.get("id") == "unsupported_ownership":
+        object_shape(value, {"id", "environment_id", "source_public", "target_public", "artifact_chain_report_sha256",
+                             "started_at", "finished_at", "execution", "command_profile", "observer",
+                             "observer_receipt_sha256", "owners"})
+        if type(value["environment_id"]) is not str or value["environment_id"] not in environments:
+            raise Invalid("schema_invalid")
+        period(value, start, end)
+        enum(value["execution"], {"actual_vm", "fixture", "not_run"})
+        enum(value["command_profile"], {"manual_owner_refusal_ordinary_restore_v1"})
+        enum(value["observer"], {"vm_probe_v1", "fixture"})
+        pattern(value["observer_receipt_sha256"], HEX)
+        pattern(value["artifact_chain_report_sha256"], HEX)
+        for key in ("source_public", "target_public"):
+            published = value[key]
+            object_shape(published, {"tag", "commit", "architecture", "image_store", "index_digest",
+                                     "platform_manifest_digest", "config_digest", "published_chain_verified"})
+            pattern(published["tag"], TAG)
+            pattern(published["commit"], COMMIT)
+            enum(published["architecture"], {"amd64", "arm64"})
+            enum(published["image_store"], IMAGE_STORES)
+            for digest in ("index_digest", "platform_manifest_digest", "config_digest"):
+                pattern(published[digest], DIGEST)
+            boolean(published["published_chain_verified"])
+        array(value["owners"], 4)
+        for entry in value["owners"]:
+            m04_owner(entry)
+        return
     object_shape(value, {"id", "environment_id", "source_artifact_id", "target_artifact_id", "started_at", "finished_at",
                          "execution", "command_profile", "observer", "observer_receipt_sha256", "helper_before", "helper_after",
                          "app_protocol_before", "app_protocol_after", "helper_protocol", "checks", "operation", "serving",
@@ -498,6 +661,9 @@ def version(tag):
 
 
 def qualified_scenario(item, artifacts, environments, issues, data, schema=1):
+    if schema == 2 and item["id"] == "unsupported_ownership":
+        qualified_m04(item, artifacts, environments, issues)
+        return
     source, target = artifacts[item["source_artifact_id"]], artifacts[item["target_artifact_id"]]
     current, posture = item["operation"], item["serving"]
     ident = item["id"]
@@ -702,6 +868,9 @@ def _validate_report(value):
     if value["synthetic"] is not None:
         synthetic(value["synthetic"], schema)
     issues = set()
+    # A standalone M04 receipt carries its own per-owner backup, restore and
+    # synthetic checks. Other scenarios still use the managed-operation fields.
+    m04_only = schema == 2 and len(cases) == 1 and next(iter(cases.values()))["id"] == "unsupported_ownership"
     if schema == 1:
         issues.add("legacy_image_binding")
     missing = [name for name in SCENARIOS if name not in {item["id"] for item in cases.values()}]
@@ -709,9 +878,9 @@ def _validate_report(value):
         issues.add("scenario_missing")
     if value["limitations"]:
         issues.add("qualification_limited")
-    if len(artifacts) < 2 or any(item["publication"] != "published" for item in artifacts.values()):
+    if not m04_only and (len(artifacts) < 2 or any(item["publication"] != "published" for item in artifacts.values())):
         issues.add("publication_unverified")
-    if not artifacts or any(not item["chain_verified"] or not item["fresh_pull"] for item in artifacts.values()):
+    if not m04_only and (not artifacts or any(not item["chain_verified"] or not item["fresh_pull"] for item in artifacts.values())):
         issues.add("artifact_chain_unverified")
     if len(environments) < 2 or any(item["kind"] != "actual_vm" or item["os"] != "ubuntu_24_04" or item["architecture"] == "unsupported"
                                    or not all(item[key] for key in ("fresh_os", "dedicated", "no_developer_mounts", "no_reused_data", "systemd", "docker_engine")) for item in environments.values()):
@@ -721,15 +890,15 @@ def _validate_report(value):
         selected, host = artifacts[saved["source_artifact_id"]], environments[saved["environment_id"]]
         if selected["architecture"] != host["architecture"] or artifact_store(selected) != host["image_store"]:
             issues.add("backup_unverified")
-    if (saved is None or not all(saved[key] for key in ("created", "archive_validated", "custody_verified", "retained", "remote_dependency_verified"))
+    if not m04_only and (saved is None or not all(saved[key] for key in ("created", "archive_validated", "custody_verified", "retained", "remote_dependency_verified"))
             or not saved["local_disks"] or not saved["remote_disks"]):
         issues.add("backup_unverified")
-    if (restored is None or saved is None or not all(restored[key] for key in ("executed", "succeeded", "independent_vm", "origin_verified", "runtime_verified"))
+    if not m04_only and (restored is None or saved is None or not all(restored[key] for key in ("executed", "succeeded", "independent_vm", "origin_verified", "runtime_verified"))
             or restored["environment_id"] == saved["environment_id"] or restored["archive_sha256"] != saved["archive_sha256"]
             or restored["artifact_id"] != saved["source_artifact_id"]
             or restored["installation_identity_sha256"] != saved["installation_identity_sha256"]):
         issues.add("restore_unverified")
-    if not synthetic_invariants_match(data, schema):
+    if not m04_only and not synthetic_invariants_match(data, schema):
         issues.add("synthetic_invariants_unverified")
     for item in cases.values():
         qualified_scenario(item, artifacts, environments, issues, data, schema)

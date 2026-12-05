@@ -1,0 +1,707 @@
+{
+  "schema": 2,
+  "claim": "qualification",
+  "run_id": "badff2b9-85a2-5d5c-9ab3-0bf9d19fc0e3",
+  "started_at": "2026-12-05T16:11:43Z",
+  "finished_at": "2026-12-05T17:32:55Z",
+  "artifacts": [],
+  "environments": [
+    {
+      "id": "vm-1",
+      "kind": "actual_vm",
+      "os": "ubuntu_24_04",
+      "architecture": "arm64",
+      "image_store": "containerd",
+      "fresh_os": true,
+      "dedicated": true,
+      "no_developer_mounts": true,
+      "no_reused_data": true,
+      "systemd": true,
+      "docker_engine": true,
+      "boot_id_before": "35c72000-c0e2-4a65-b8a7-5c0854dea3e2",
+      "boot_id_after": "35c72000-c0e2-4a65-b8a7-5c0854dea3e2",
+      "reboot_requested_at": null,
+      "reboot_observed_at": null,
+      "observer_receipt_sha256": "c4ef82e3c54396e3dbde5ab8c2f1d858f49694ad4f768e474e621b145a65ed43"
+    },
+    {
+      "id": "vm-2",
+      "kind": "actual_vm",
+      "os": "ubuntu_24_04",
+      "architecture": "arm64",
+      "image_store": "containerd",
+      "fresh_os": true,
+      "dedicated": true,
+      "no_developer_mounts": true,
+      "no_reused_data": true,
+      "systemd": true,
+      "docker_engine": true,
+      "boot_id_before": "fc2bc533-9341-4177-877a-a26432b673e9",
+      "boot_id_after": "65190a98-d32f-43c6-adb6-466e3e76ff38",
+      "reboot_requested_at": null,
+      "reboot_observed_at": null,
+      "observer_receipt_sha256": "c4ef82e3c54396e3dbde5ab8c2f1d858f49694ad4f768e474e621b145a65ed43"
+    }
+  ],
+  "backup": null,
+  "restore": null,
+  "synthetic": null,
+  "scenarios": [
+    {
+      "id": "unsupported_ownership",
+      "environment_id": "vm-1",
+      "source_public": {
+        "tag": "v1.7.1",
+        "commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+        "architecture": "arm64",
+        "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+        "platform_manifest_digest": "sha256:401dfa67afa16d26dc17c4605f8a1fd968efbd7550b49d31be7d445b859dc5cc",
+        "config_digest": "sha256:0ff201f5575a8811b3a9fd14a1a87b790ebd61fc9956cbc11310818cb6cb2e03",
+        "image_store": "containerd",
+        "published_chain_verified": true
+      },
+      "target_public": {
+        "tag": "v1.7.2",
+        "commit": "91d020ec85091bf3269a70feea65f0bd0b625897",
+        "architecture": "arm64",
+        "index_digest": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700",
+        "platform_manifest_digest": "sha256:eed46dd5c1d9d8a28f09de9040f6a7182f01146801dca14ae820393136a9f6f9",
+        "config_digest": "sha256:5ab73e12daeab4e359e005d377b9c1ec3db4d43bf1febf900a1463cc44e46eb7",
+        "image_store": "containerd",
+        "published_chain_verified": true
+      },
+      "artifact_chain_report_sha256": "f81097ecc75c940aebfda945a45d5f71fdff6cd31d9bd25cb7c980e8440aa81c",
+      "started_at": "2026-12-05T16:11:43Z",
+      "finished_at": "2026-12-05T17:32:55Z",
+      "execution": "actual_vm",
+      "observer": "vm_probe_v1",
+      "observer_receipt_sha256": "63bb0b2b7fb1810bc660ddc31f325387e8c0352dbe0ec1b99292646ed3d94a37",
+      "owners": [
+        {
+          "owner": "external-docker",
+          "source_vm": {
+            "machine_id": "4371f3f2fdd74a29a8a64cdcb5fff83b",
+            "kind": "actual_vm",
+            "os": "ubuntu_24_04",
+            "architecture": "arm64",
+            "image_store": "containerd",
+            "fresh_os": true,
+            "dedicated": true,
+            "no_developer_mounts": true,
+            "no_reused_data": true,
+            "systemd": true,
+            "docker_engine": true,
+            "boot_id_before": "35c72000-c0e2-4a65-b8a7-5c0854dea3e2",
+            "boot_id_after": "35c72000-c0e2-4a65-b8a7-5c0854dea3e2"
+          },
+          "restore_vm": {
+            "machine_id": "9be5344a96584618b1c4c174b2c0584d",
+            "kind": "actual_vm",
+            "os": "ubuntu_24_04",
+            "architecture": "arm64",
+            "image_store": "containerd",
+            "fresh_os": true,
+            "dedicated": true,
+            "no_developer_mounts": true,
+            "no_reused_data": true,
+            "systemd": true,
+            "docker_engine": true,
+            "boot_id_before": "fc2bc533-9341-4177-877a-a26432b673e9",
+            "boot_id_after": "65190a98-d32f-43c6-adb6-466e3e76ff38"
+          },
+          "source": {
+            "tag": "v1.7.1",
+            "commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+            "provenance": "published_image",
+            "baked_version": "1.7.1",
+            "identity_verified": true
+          },
+          "plan": {
+            "status": "update_available",
+            "planner_exit": 0,
+            "reported_owner": "external-docker",
+            "helper_enrolled": false,
+            "managed_eligible": false,
+            "managed_execution_available": false,
+            "ownership_blocker_present": true,
+            "manual_guidance_verified": true,
+            "before_after_host_snapshot_equal": true,
+            "updater_paths_absent": true,
+            "authenticated_http_status": 503,
+            "authenticated_reason": "installation_ineligible",
+            "authenticated_host_snapshot_equal": true
+          },
+          "backup": {
+            "ordinary_command_exit": 0,
+            "archive_sha256": "f1c2cb74dc488cf8326ca9c4b32a121cb620e5d13a8e99d705ee6483ab1f2f8d",
+            "archive_bytes": 25213,
+            "archive_version": "1.7.1",
+            "local_remote_bytes_equal": true
+          },
+          "restore": {
+            "handoff_sha256": "a720561356470afdefcd4ce354aadf78c6398b3a6c7b3d046d082e832ecdc3c5",
+            "handoff_files_verified": 20,
+            "archive_sha256": "f1c2cb74dc488cf8326ca9c4b32a121cb620e5d13a8e99d705ee6483ab1f2f8d",
+            "ordinary_completed": true,
+            "release_identity_verified": true,
+            "erasure_reapplied": true,
+            "original_tls_proxy_match": true,
+            "signed_https_status": 200,
+            "runtime_services_verified": true,
+            "private_wss_verified": true
+          },
+          "synthetic": {
+            "content": "synthetic_only",
+            "digest_method": "run_keyed_logical_sha256",
+            "fixture_id": "6658fd50-aad6-58d9-92cf-6ff3aed69109",
+            "erased_content_absent": true,
+            "invariants": {
+              "conversations": {
+                "before": "48fc71f39c2655accb87db92bd77cde799d6ebdec146ca1cff07846c1fa637d6",
+                "after": "48fc71f39c2655accb87db92bd77cde799d6ebdec146ca1cff07846c1fa637d6",
+                "post_erasure": "48fc71f39c2655accb87db92bd77cde799d6ebdec146ca1cff07846c1fa637d6",
+                "restored": "48fc71f39c2655accb87db92bd77cde799d6ebdec146ca1cff07846c1fa637d6",
+                "count": 1,
+                "verified": true
+              },
+              "local_attachments": {
+                "before": "bec2cf49fc0413d2c0c844d9aff1b95fa31c0ee0fe797cda0f4a48b90fb598db",
+                "after": "bec2cf49fc0413d2c0c844d9aff1b95fa31c0ee0fe797cda0f4a48b90fb598db",
+                "post_erasure": "bec2cf49fc0413d2c0c844d9aff1b95fa31c0ee0fe797cda0f4a48b90fb598db",
+                "restored": "bec2cf49fc0413d2c0c844d9aff1b95fa31c0ee0fe797cda0f4a48b90fb598db",
+                "count": 1,
+                "verified": true
+              },
+              "remote_attachments": {
+                "before": "75b4e602d8fdca33403212a70c82eee0934418d2efc06ddf96f5bc41ef66bb2b",
+                "after": "75b4e602d8fdca33403212a70c82eee0934418d2efc06ddf96f5bc41ef66bb2b",
+                "post_erasure": "75b4e602d8fdca33403212a70c82eee0934418d2efc06ddf96f5bc41ef66bb2b",
+                "restored": "75b4e602d8fdca33403212a70c82eee0934418d2efc06ddf96f5bc41ef66bb2b",
+                "count": 1,
+                "verified": true
+              },
+              "encrypted_settings": {
+                "before": "d95eed783408037229dc49cc0fdd6cc41049b878bca7b427f622e1f02da5dcfa",
+                "after": "d95eed783408037229dc49cc0fdd6cc41049b878bca7b427f622e1f02da5dcfa",
+                "post_erasure": "d95eed783408037229dc49cc0fdd6cc41049b878bca7b427f622e1f02da5dcfa",
+                "restored": "d95eed783408037229dc49cc0fdd6cc41049b878bca7b427f622e1f02da5dcfa",
+                "count": 3,
+                "verified": true
+              },
+              "application_key": {
+                "before": "dfd0a409578dbc273bbc5ac731896a0712e295654c617d65c0cc3d217ce72c1a",
+                "after": "dfd0a409578dbc273bbc5ac731896a0712e295654c617d65c0cc3d217ce72c1a",
+                "post_erasure": "dfd0a409578dbc273bbc5ac731896a0712e295654c617d65c0cc3d217ce72c1a",
+                "restored": "dfd0a409578dbc273bbc5ac731896a0712e295654c617d65c0cc3d217ce72c1a",
+                "count": 2,
+                "verified": true
+              },
+              "erasure_tombstones": {
+                "before": "f3509834392fdd534ed4b952d7688489f675aa8c200ffc09c14d5c0033acbe89",
+                "after": "f3509834392fdd534ed4b952d7688489f675aa8c200ffc09c14d5c0033acbe89",
+                "post_erasure": "9a239cb5347f57571dd5782112ad3e1f3ee9074b7e29542e11c72cb07e70b323",
+                "restored": "9a239cb5347f57571dd5782112ad3e1f3ee9074b7e29542e11c72cb07e70b323",
+                "count": 1,
+                "verified": true
+              },
+              "installation_identity": {
+                "before": "547ec2cbde8da25ccfe35f6cf27d21ea88070bbfb3d184dabb00e896ec99996b",
+                "after": "547ec2cbde8da25ccfe35f6cf27d21ea88070bbfb3d184dabb00e896ec99996b",
+                "post_erasure": "547ec2cbde8da25ccfe35f6cf27d21ea88070bbfb3d184dabb00e896ec99996b",
+                "restored": "547ec2cbde8da25ccfe35f6cf27d21ea88070bbfb3d184dabb00e896ec99996b",
+                "count": 3,
+                "verified": true
+              },
+              "tls_certificates": {
+                "before": "3528d08ed8c4b93b4509c786558ed9d4929e71ccd9ed00ff432ed6eaa7016ac6",
+                "after": "3528d08ed8c4b93b4509c786558ed9d4929e71ccd9ed00ff432ed6eaa7016ac6",
+                "post_erasure": "3528d08ed8c4b93b4509c786558ed9d4929e71ccd9ed00ff432ed6eaa7016ac6",
+                "restored": "3528d08ed8c4b93b4509c786558ed9d4929e71ccd9ed00ff432ed6eaa7016ac6",
+                "count": 3,
+                "verified": true
+              },
+              "proxy_configuration": {
+                "before": "46bb3a33323350a2edc3c66036381eb7fd9e4881f7e3c32f4cdb59cbae1b85ac",
+                "after": "46bb3a33323350a2edc3c66036381eb7fd9e4881f7e3c32f4cdb59cbae1b85ac",
+                "post_erasure": "46bb3a33323350a2edc3c66036381eb7fd9e4881f7e3c32f4cdb59cbae1b85ac",
+                "restored": "46bb3a33323350a2edc3c66036381eb7fd9e4881f7e3c32f4cdb59cbae1b85ac",
+                "count": 1,
+                "verified": true
+              }
+            }
+          },
+          "observer_receipt_sha256": "c4ef82e3c54396e3dbde5ab8c2f1d858f49694ad4f768e474e621b145a65ed43"
+        },
+        {
+          "owner": "deployment-platform",
+          "source_vm": {
+            "machine_id": "8e3e2914b6184c9594a5f0d898eec827",
+            "kind": "actual_vm",
+            "os": "ubuntu_24_04",
+            "architecture": "arm64",
+            "image_store": "containerd",
+            "fresh_os": true,
+            "dedicated": true,
+            "no_developer_mounts": true,
+            "no_reused_data": true,
+            "systemd": true,
+            "docker_engine": true,
+            "boot_id_before": "8d9e384d-50d9-4e7f-92d5-3ea087e4ce68",
+            "boot_id_after": "8d9e384d-50d9-4e7f-92d5-3ea087e4ce68"
+          },
+          "restore_vm": {
+            "machine_id": "449f3d181d2b4f549311cc97d4f09ee6",
+            "kind": "actual_vm",
+            "os": "ubuntu_24_04",
+            "architecture": "arm64",
+            "image_store": "containerd",
+            "fresh_os": true,
+            "dedicated": true,
+            "no_developer_mounts": true,
+            "no_reused_data": true,
+            "systemd": true,
+            "docker_engine": true,
+            "boot_id_before": "07a74b7b-7d33-47d4-91b4-4e018dc37f0c",
+            "boot_id_after": "19ac4238-8037-4561-a79b-21f2e7a5a7b0"
+          },
+          "source": {
+            "tag": "v1.7.1",
+            "commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+            "provenance": "published_image",
+            "baked_version": "1.7.1",
+            "identity_verified": true
+          },
+          "plan": {
+            "status": "update_available",
+            "planner_exit": 0,
+            "reported_owner": "deployment-platform",
+            "helper_enrolled": false,
+            "managed_eligible": false,
+            "managed_execution_available": false,
+            "ownership_blocker_present": true,
+            "manual_guidance_verified": true,
+            "before_after_host_snapshot_equal": true,
+            "updater_paths_absent": true,
+            "authenticated_http_status": 503,
+            "authenticated_reason": "installation_ineligible",
+            "authenticated_host_snapshot_equal": true
+          },
+          "backup": {
+            "ordinary_command_exit": 0,
+            "archive_sha256": "56ad172055e574a8699cd0284b58605863416b6792e38a5dddd11cfa3968cdbb",
+            "archive_bytes": 25210,
+            "archive_version": "1.7.1",
+            "local_remote_bytes_equal": true
+          },
+          "restore": {
+            "handoff_sha256": "c0dd228d73e93d761da7b856a7d2ce5fcb635646d13d199367baccdc0e70deef",
+            "handoff_files_verified": 19,
+            "archive_sha256": "56ad172055e574a8699cd0284b58605863416b6792e38a5dddd11cfa3968cdbb",
+            "ordinary_completed": true,
+            "release_identity_verified": true,
+            "erasure_reapplied": true,
+            "original_tls_proxy_match": true,
+            "signed_https_status": 200,
+            "runtime_services_verified": true,
+            "private_wss_verified": true
+          },
+          "synthetic": {
+            "content": "synthetic_only",
+            "digest_method": "run_keyed_logical_sha256",
+            "fixture_id": "173b6c8e-cdeb-51a5-add7-838222c183aa",
+            "erased_content_absent": true,
+            "invariants": {
+              "conversations": {
+                "before": "5eba5d2e8d2383293a8566660585312f516a68b4ef43fb6852104b2bcaed31d8",
+                "after": "5eba5d2e8d2383293a8566660585312f516a68b4ef43fb6852104b2bcaed31d8",
+                "post_erasure": "5eba5d2e8d2383293a8566660585312f516a68b4ef43fb6852104b2bcaed31d8",
+                "restored": "5eba5d2e8d2383293a8566660585312f516a68b4ef43fb6852104b2bcaed31d8",
+                "count": 1,
+                "verified": true
+              },
+              "local_attachments": {
+                "before": "e85777db969b566e0cfd18fed3be5a3009d56605e100348ea808c5910883873b",
+                "after": "e85777db969b566e0cfd18fed3be5a3009d56605e100348ea808c5910883873b",
+                "post_erasure": "e85777db969b566e0cfd18fed3be5a3009d56605e100348ea808c5910883873b",
+                "restored": "e85777db969b566e0cfd18fed3be5a3009d56605e100348ea808c5910883873b",
+                "count": 1,
+                "verified": true
+              },
+              "remote_attachments": {
+                "before": "8535879fd605c9ee037da0e08713346770f2d08803d819c9b4c6558fec18fb32",
+                "after": "8535879fd605c9ee037da0e08713346770f2d08803d819c9b4c6558fec18fb32",
+                "post_erasure": "8535879fd605c9ee037da0e08713346770f2d08803d819c9b4c6558fec18fb32",
+                "restored": "8535879fd605c9ee037da0e08713346770f2d08803d819c9b4c6558fec18fb32",
+                "count": 1,
+                "verified": true
+              },
+              "encrypted_settings": {
+                "before": "7d58432e0e802ebb009341f0e01374442f1b8941de8b1a72f974a7d19a793225",
+                "after": "7d58432e0e802ebb009341f0e01374442f1b8941de8b1a72f974a7d19a793225",
+                "post_erasure": "7d58432e0e802ebb009341f0e01374442f1b8941de8b1a72f974a7d19a793225",
+                "restored": "7d58432e0e802ebb009341f0e01374442f1b8941de8b1a72f974a7d19a793225",
+                "count": 3,
+                "verified": true
+              },
+              "application_key": {
+                "before": "999b9a96b41dd8d34aee3f6a8b6b6d95c03f1fe99613b9fc014ba2de086e5d49",
+                "after": "999b9a96b41dd8d34aee3f6a8b6b6d95c03f1fe99613b9fc014ba2de086e5d49",
+                "post_erasure": "999b9a96b41dd8d34aee3f6a8b6b6d95c03f1fe99613b9fc014ba2de086e5d49",
+                "restored": "999b9a96b41dd8d34aee3f6a8b6b6d95c03f1fe99613b9fc014ba2de086e5d49",
+                "count": 2,
+                "verified": true
+              },
+              "erasure_tombstones": {
+                "before": "735892240f7a52da5641e1365bc97ec75d187803cb1cc00bdfdd188c0ec87dcb",
+                "after": "735892240f7a52da5641e1365bc97ec75d187803cb1cc00bdfdd188c0ec87dcb",
+                "post_erasure": "76b41a930c26bc6300f5dc14fd59e570bf7faefe3b8bfa1d16c5fcb76ed20362",
+                "restored": "76b41a930c26bc6300f5dc14fd59e570bf7faefe3b8bfa1d16c5fcb76ed20362",
+                "count": 1,
+                "verified": true
+              },
+              "installation_identity": {
+                "before": "8aab925cd0aa2c8bcebce26dbf83a45146f73cdef43669248eca8c869245322e",
+                "after": "8aab925cd0aa2c8bcebce26dbf83a45146f73cdef43669248eca8c869245322e",
+                "post_erasure": "8aab925cd0aa2c8bcebce26dbf83a45146f73cdef43669248eca8c869245322e",
+                "restored": "8aab925cd0aa2c8bcebce26dbf83a45146f73cdef43669248eca8c869245322e",
+                "count": 3,
+                "verified": true
+              },
+              "tls_certificates": {
+                "before": "68e10d179852339dc1b84db8d4f322f99bd7b0a2cd682afe89b9da647355d7b4",
+                "after": "68e10d179852339dc1b84db8d4f322f99bd7b0a2cd682afe89b9da647355d7b4",
+                "post_erasure": "68e10d179852339dc1b84db8d4f322f99bd7b0a2cd682afe89b9da647355d7b4",
+                "restored": "68e10d179852339dc1b84db8d4f322f99bd7b0a2cd682afe89b9da647355d7b4",
+                "count": 3,
+                "verified": true
+              },
+              "proxy_configuration": {
+                "before": "f0ff4c042a59a952437cffe7141f9ffa705029383ea0a08f55d710457e170371",
+                "after": "f0ff4c042a59a952437cffe7141f9ffa705029383ea0a08f55d710457e170371",
+                "post_erasure": "f0ff4c042a59a952437cffe7141f9ffa705029383ea0a08f55d710457e170371",
+                "restored": "f0ff4c042a59a952437cffe7141f9ffa705029383ea0a08f55d710457e170371",
+                "count": 1,
+                "verified": true
+              }
+            }
+          },
+          "observer_receipt_sha256": "7d271cb3c95e6caae12017e72c708f457e6362f1cfe9d58f611ce1f3a9559361"
+        },
+        {
+          "owner": "source-build",
+          "source_vm": {
+            "machine_id": "da83212f2b6d4fa99f4dd471b6756a44",
+            "kind": "actual_vm",
+            "os": "ubuntu_24_04",
+            "architecture": "arm64",
+            "image_store": "containerd",
+            "fresh_os": true,
+            "dedicated": true,
+            "no_developer_mounts": true,
+            "no_reused_data": true,
+            "systemd": true,
+            "docker_engine": true,
+            "boot_id_before": "edc10945-484b-4f13-86b0-5b5159fa9e57",
+            "boot_id_after": "edc10945-484b-4f13-86b0-5b5159fa9e57"
+          },
+          "restore_vm": {
+            "machine_id": "c34a13a1272743778b15d5e336cbb727",
+            "kind": "actual_vm",
+            "os": "ubuntu_24_04",
+            "architecture": "arm64",
+            "image_store": "containerd",
+            "fresh_os": true,
+            "dedicated": true,
+            "no_developer_mounts": true,
+            "no_reused_data": true,
+            "systemd": true,
+            "docker_engine": true,
+            "boot_id_before": "1d1863aa-e2ca-4af3-9bde-c51e5c0662fb",
+            "boot_id_after": "f534264d-23cf-474f-9997-3317e66995b8"
+          },
+          "source": {
+            "tag": "v1.7.1",
+            "commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+            "provenance": "public_source_build",
+            "baked_version": "1.7.1-dev",
+            "identity_verified": true
+          },
+          "plan": {
+            "status": "identity_unknown",
+            "planner_exit": 78,
+            "reported_owner": "source-build",
+            "helper_enrolled": false,
+            "managed_eligible": false,
+            "managed_execution_available": false,
+            "ownership_blocker_present": true,
+            "manual_guidance_verified": true,
+            "before_after_host_snapshot_equal": true,
+            "updater_paths_absent": true,
+            "authenticated_http_status": 503,
+            "authenticated_reason": "installation_ineligible",
+            "authenticated_host_snapshot_equal": true
+          },
+          "backup": {
+            "ordinary_command_exit": 0,
+            "archive_sha256": "0361dbdbf72bf32ced397fbf267697204e7ba3bafb5cf596d15c1b198b364575",
+            "archive_bytes": 25222,
+            "archive_version": "1.7.1-dev",
+            "local_remote_bytes_equal": true
+          },
+          "restore": {
+            "handoff_sha256": "8b3a29400f85b6114dda86173832c5cefb12f39d6f133a1397776076da6e4972",
+            "handoff_files_verified": 20,
+            "archive_sha256": "0361dbdbf72bf32ced397fbf267697204e7ba3bafb5cf596d15c1b198b364575",
+            "ordinary_completed": true,
+            "release_identity_verified": false,
+            "erasure_reapplied": true,
+            "original_tls_proxy_match": true,
+            "signed_https_status": 200,
+            "runtime_services_verified": true,
+            "private_wss_verified": true
+          },
+          "synthetic": {
+            "content": "synthetic_only",
+            "digest_method": "run_keyed_logical_sha256",
+            "fixture_id": "73685255-e71b-5d77-9de1-282d0b14a248",
+            "erased_content_absent": true,
+            "invariants": {
+              "conversations": {
+                "before": "55f67d60304ee13bfea21d079356d09eeb67bdb2c30cfe7698ae6e9308b083ca",
+                "after": "55f67d60304ee13bfea21d079356d09eeb67bdb2c30cfe7698ae6e9308b083ca",
+                "post_erasure": "55f67d60304ee13bfea21d079356d09eeb67bdb2c30cfe7698ae6e9308b083ca",
+                "restored": "55f67d60304ee13bfea21d079356d09eeb67bdb2c30cfe7698ae6e9308b083ca",
+                "count": 1,
+                "verified": true
+              },
+              "local_attachments": {
+                "before": "c2453e629dc08aad14cbd8d4dbb3f4711dfe9662c598e8ba8e5f16728a827155",
+                "after": "c2453e629dc08aad14cbd8d4dbb3f4711dfe9662c598e8ba8e5f16728a827155",
+                "post_erasure": "c2453e629dc08aad14cbd8d4dbb3f4711dfe9662c598e8ba8e5f16728a827155",
+                "restored": "c2453e629dc08aad14cbd8d4dbb3f4711dfe9662c598e8ba8e5f16728a827155",
+                "count": 1,
+                "verified": true
+              },
+              "remote_attachments": {
+                "before": "559d2bc5abc9f6df33712b1693a4b41300c4360bf3e52613f31a901d3ff80ce6",
+                "after": "559d2bc5abc9f6df33712b1693a4b41300c4360bf3e52613f31a901d3ff80ce6",
+                "post_erasure": "559d2bc5abc9f6df33712b1693a4b41300c4360bf3e52613f31a901d3ff80ce6",
+                "restored": "559d2bc5abc9f6df33712b1693a4b41300c4360bf3e52613f31a901d3ff80ce6",
+                "count": 1,
+                "verified": true
+              },
+              "encrypted_settings": {
+                "before": "e42317071c04eb7221d1aacc6fa16adc323cf248dd985d7e7847f2ef24f9e684",
+                "after": "e42317071c04eb7221d1aacc6fa16adc323cf248dd985d7e7847f2ef24f9e684",
+                "post_erasure": "e42317071c04eb7221d1aacc6fa16adc323cf248dd985d7e7847f2ef24f9e684",
+                "restored": "e42317071c04eb7221d1aacc6fa16adc323cf248dd985d7e7847f2ef24f9e684",
+                "count": 3,
+                "verified": true
+              },
+              "application_key": {
+                "before": "e1a7f97170581f6f58fff55b58f07b6271ff1a84f6b9c7d629f1afb33202f76e",
+                "after": "e1a7f97170581f6f58fff55b58f07b6271ff1a84f6b9c7d629f1afb33202f76e",
+                "post_erasure": "e1a7f97170581f6f58fff55b58f07b6271ff1a84f6b9c7d629f1afb33202f76e",
+                "restored": "e1a7f97170581f6f58fff55b58f07b6271ff1a84f6b9c7d629f1afb33202f76e",
+                "count": 2,
+                "verified": true
+              },
+              "erasure_tombstones": {
+                "before": "693a79aa417bf0417c7de36b33e4d07aefb8b5eba5385d25b7f832a5d11d5fcd",
+                "after": "693a79aa417bf0417c7de36b33e4d07aefb8b5eba5385d25b7f832a5d11d5fcd",
+                "post_erasure": "dd27781c9680f423e9e85e1a137e1ad0a96494233c7abb7194594da1e76a50ab",
+                "restored": "dd27781c9680f423e9e85e1a137e1ad0a96494233c7abb7194594da1e76a50ab",
+                "count": 1,
+                "verified": true
+              },
+              "installation_identity": {
+                "before": "00e859783b88e9017d924fe507b83b2e0a1afcdee46afb1357f74fa2338c2fe4",
+                "after": "00e859783b88e9017d924fe507b83b2e0a1afcdee46afb1357f74fa2338c2fe4",
+                "post_erasure": "00e859783b88e9017d924fe507b83b2e0a1afcdee46afb1357f74fa2338c2fe4",
+                "restored": "00e859783b88e9017d924fe507b83b2e0a1afcdee46afb1357f74fa2338c2fe4",
+                "count": 3,
+                "verified": true
+              },
+              "tls_certificates": {
+                "before": "d67832a2f65f40f54806ecf40ec89f3838afe422beb308e1f3cbac7f957060db",
+                "after": "d67832a2f65f40f54806ecf40ec89f3838afe422beb308e1f3cbac7f957060db",
+                "post_erasure": "d67832a2f65f40f54806ecf40ec89f3838afe422beb308e1f3cbac7f957060db",
+                "restored": "d67832a2f65f40f54806ecf40ec89f3838afe422beb308e1f3cbac7f957060db",
+                "count": 3,
+                "verified": true
+              },
+              "proxy_configuration": {
+                "before": "3df70aea8516543a0b5a04b9f2d58d1b6864dae7c4f48d075141ef1028619ada",
+                "after": "3df70aea8516543a0b5a04b9f2d58d1b6864dae7c4f48d075141ef1028619ada",
+                "post_erasure": "3df70aea8516543a0b5a04b9f2d58d1b6864dae7c4f48d075141ef1028619ada",
+                "restored": "3df70aea8516543a0b5a04b9f2d58d1b6864dae7c4f48d075141ef1028619ada",
+                "count": 1,
+                "verified": true
+              }
+            }
+          },
+          "observer_receipt_sha256": "9babd03903b796be9d3552d2b6452f0de3bb69aef271096107a07631d1107596"
+        },
+        {
+          "owner": "host-php",
+          "source_vm": {
+            "machine_id": "393244cb26a040bf820155439746a080",
+            "kind": "actual_vm",
+            "os": "ubuntu_24_04",
+            "architecture": "arm64",
+            "image_store": null,
+            "fresh_os": true,
+            "dedicated": true,
+            "no_developer_mounts": true,
+            "no_reused_data": true,
+            "systemd": true,
+            "docker_engine": false,
+            "boot_id_before": "33c841f9-cd9c-4689-b5b2-a7426bf8ed14",
+            "boot_id_after": "33c841f9-cd9c-4689-b5b2-a7426bf8ed14"
+          },
+          "restore_vm": {
+            "machine_id": "a38479e5b0ff400f83cfce890ff8340e",
+            "kind": "actual_vm",
+            "os": "ubuntu_24_04",
+            "architecture": "arm64",
+            "image_store": null,
+            "fresh_os": true,
+            "dedicated": true,
+            "no_developer_mounts": true,
+            "no_reused_data": true,
+            "systemd": true,
+            "docker_engine": false,
+            "boot_id_before": "c7484bf9-d170-434d-8b36-6da47aa9675a",
+            "boot_id_after": "035784d2-1215-4fdb-886f-4c1cce456947"
+          },
+          "source": {
+            "tag": "v1.7.1",
+            "commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+            "provenance": "public_host_source",
+            "baked_version": "1.7.1",
+            "identity_verified": true
+          },
+          "plan": {
+            "status": "blocked",
+            "planner_exit": 78,
+            "reported_owner": "host-php",
+            "helper_enrolled": false,
+            "managed_eligible": false,
+            "managed_execution_available": false,
+            "ownership_blocker_present": true,
+            "manual_guidance_verified": true,
+            "before_after_host_snapshot_equal": true,
+            "updater_paths_absent": true,
+            "authenticated_http_status": 503,
+            "authenticated_reason": "installation_ineligible",
+            "authenticated_host_snapshot_equal": true
+          },
+          "backup": {
+            "ordinary_command_exit": 0,
+            "archive_sha256": "a6108a7ec8e63106486981667712b396d77086b142432c660a78aeeab154cd56",
+            "archive_bytes": 25214,
+            "archive_version": "1.7.1",
+            "local_remote_bytes_equal": true
+          },
+          "restore": {
+            "handoff_sha256": "19fb83b3ee94ed5b6450824bdff25ffe511783539d26610a6412e109b741e8c1",
+            "handoff_files_verified": 19,
+            "archive_sha256": "a6108a7ec8e63106486981667712b396d77086b142432c660a78aeeab154cd56",
+            "ordinary_completed": true,
+            "release_identity_verified": true,
+            "erasure_reapplied": true,
+            "original_tls_proxy_match": true,
+            "signed_https_status": 200,
+            "runtime_services_verified": true,
+            "private_wss_verified": null
+          },
+          "synthetic": {
+            "content": "synthetic_only",
+            "digest_method": "run_keyed_logical_sha256",
+            "fixture_id": "665bb5e8-e14d-5cb4-8501-49461181b3f0",
+            "erased_content_absent": true,
+            "invariants": {
+              "conversations": {
+                "before": "7d12d88f353f5032d85071bcf627943cdb22e7476dc110657d0686c383626a39",
+                "after": "7d12d88f353f5032d85071bcf627943cdb22e7476dc110657d0686c383626a39",
+                "post_erasure": "7d12d88f353f5032d85071bcf627943cdb22e7476dc110657d0686c383626a39",
+                "restored": "7d12d88f353f5032d85071bcf627943cdb22e7476dc110657d0686c383626a39",
+                "count": 1,
+                "verified": true
+              },
+              "local_attachments": {
+                "before": "5856d14c85a164bc24db50c8de868e881eb8d41bb889bf89c2684e426352fcfe",
+                "after": "5856d14c85a164bc24db50c8de868e881eb8d41bb889bf89c2684e426352fcfe",
+                "post_erasure": "5856d14c85a164bc24db50c8de868e881eb8d41bb889bf89c2684e426352fcfe",
+                "restored": "5856d14c85a164bc24db50c8de868e881eb8d41bb889bf89c2684e426352fcfe",
+                "count": 1,
+                "verified": true
+              },
+              "remote_attachments": {
+                "before": "cbd3abcd24651ba7683a163e3b5730c04f10fb9fd18fca88f7038cb3f0031f86",
+                "after": "cbd3abcd24651ba7683a163e3b5730c04f10fb9fd18fca88f7038cb3f0031f86",
+                "post_erasure": "cbd3abcd24651ba7683a163e3b5730c04f10fb9fd18fca88f7038cb3f0031f86",
+                "restored": "cbd3abcd24651ba7683a163e3b5730c04f10fb9fd18fca88f7038cb3f0031f86",
+                "count": 1,
+                "verified": true
+              },
+              "encrypted_settings": {
+                "before": "5671684e0e0ddcb4530bbe0393b08b6784bf101801f9f15c8d0fd2813b42ed71",
+                "after": "5671684e0e0ddcb4530bbe0393b08b6784bf101801f9f15c8d0fd2813b42ed71",
+                "post_erasure": "5671684e0e0ddcb4530bbe0393b08b6784bf101801f9f15c8d0fd2813b42ed71",
+                "restored": "5671684e0e0ddcb4530bbe0393b08b6784bf101801f9f15c8d0fd2813b42ed71",
+                "count": 3,
+                "verified": true
+              },
+              "application_key": {
+                "before": "9b2ccd1556ef23069ab19a7d1585a4d201c6274b6d0d70e87ba5673d04310418",
+                "after": "9b2ccd1556ef23069ab19a7d1585a4d201c6274b6d0d70e87ba5673d04310418",
+                "post_erasure": "9b2ccd1556ef23069ab19a7d1585a4d201c6274b6d0d70e87ba5673d04310418",
+                "restored": "9b2ccd1556ef23069ab19a7d1585a4d201c6274b6d0d70e87ba5673d04310418",
+                "count": 2,
+                "verified": true
+              },
+              "erasure_tombstones": {
+                "before": "2bdb247bf20c33e02f48872a9070c6ec18c79d4cbaa3467098d243fd16af105d",
+                "after": "2bdb247bf20c33e02f48872a9070c6ec18c79d4cbaa3467098d243fd16af105d",
+                "post_erasure": "bb6a0e81327d64ef24bcbbf2bcd010f0b94453acc90c9ffeb4809300433973b5",
+                "restored": "bb6a0e81327d64ef24bcbbf2bcd010f0b94453acc90c9ffeb4809300433973b5",
+                "count": 1,
+                "verified": true
+              },
+              "installation_identity": {
+                "before": "5d601a669a26dbbf1e51cb907ed25d42f73664a25f7a4fb54bcaa03f07bcf436",
+                "after": "5d601a669a26dbbf1e51cb907ed25d42f73664a25f7a4fb54bcaa03f07bcf436",
+                "post_erasure": "5d601a669a26dbbf1e51cb907ed25d42f73664a25f7a4fb54bcaa03f07bcf436",
+                "restored": "5d601a669a26dbbf1e51cb907ed25d42f73664a25f7a4fb54bcaa03f07bcf436",
+                "count": 3,
+                "verified": true
+              },
+              "tls_certificates": {
+                "before": "02e363b049eb96a016848352f82ad33879dae45b1b51282e8b62bb685d136815",
+                "after": "02e363b049eb96a016848352f82ad33879dae45b1b51282e8b62bb685d136815",
+                "post_erasure": "02e363b049eb96a016848352f82ad33879dae45b1b51282e8b62bb685d136815",
+                "restored": "02e363b049eb96a016848352f82ad33879dae45b1b51282e8b62bb685d136815",
+                "count": 3,
+                "verified": true
+              },
+              "proxy_configuration": {
+                "before": "ef043f740e43abff3caddce2f945d49276c4d17fb66758d15a27c95f174b2c93",
+                "after": "ef043f740e43abff3caddce2f945d49276c4d17fb66758d15a27c95f174b2c93",
+                "post_erasure": "ef043f740e43abff3caddce2f945d49276c4d17fb66758d15a27c95f174b2c93",
+                "restored": "ef043f740e43abff3caddce2f945d49276c4d17fb66758d15a27c95f174b2c93",
+                "count": 1,
+                "verified": true
+              }
+            }
+          },
+          "observer_receipt_sha256": "34edb07560f465b41b782a2c3d717316b2028d2dba02e6430814b04aa6483221"
+        }
+      ],
+      "command_profile": "manual_owner_refusal_ordinary_restore_v1"
+    }
+  ],
+  "limitations": [
+    "matrix_incomplete"
+  ]
+}
