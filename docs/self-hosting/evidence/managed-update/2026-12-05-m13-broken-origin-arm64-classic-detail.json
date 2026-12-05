@@ -1,0 +1,71 @@
+{
+  "claim": "qualified_native_detail",
+  "fault": {
+    "cached_response_rejected": true,
+    "held_normal_up_status": 503,
+    "held_signed_body": "cached-up",
+    "held_signed_up_status": 200,
+    "pre_start_source_wss_verified": true,
+    "proxy_hash_after_recovery_matches_before": true,
+    "proxy_restored_before_recovery": true,
+    "scope": "signed /up path returned cached HTTP 200 without challenge proof only for target image",
+    "source_signed_up_forwarded_before_start": true,
+    "target_fault_observed": true
+  },
+  "independent_restore": {
+    "archive_sha256": "b85564974cd65deb2b79f889ab96efb16511d899089cc308e68e55a3eeaedd6f",
+    "cold_boot_changed_boot_id": true,
+    "erasure_replayed": true,
+    "five_source_roles_pinned": true,
+    "handoff_file_count": 15,
+    "machine_id": "05e38800b0964262ad7cd386e9ed04ad",
+    "nine_invariants_verified": true,
+    "ordinary_unforced_restore": true,
+    "original_tls_leaf_preserved": true,
+    "private_wss_verified_after_cold_boot": true,
+    "private_wss_verified_before_cold_boot": true,
+    "source_machine_distinct": true,
+    "support_flow_verified_after_cold_boot": true
+  },
+  "limits": [
+    "one ARM64/classic case",
+    "stale_services remains open",
+    "100-case matrix incomplete",
+    "independent non-author human acceptance remains open"
+  ],
+  "operation": {
+    "app_hold_owned": true,
+    "archive_custody_verified": true,
+    "held_checkpoint": "apply_release_intent",
+    "held_error": "origin_verification_failed",
+    "held_phase": "recovery_required",
+    "held_revision": 18,
+    "holds_released": true,
+    "mutation_started": true,
+    "offsite_uploaded": true,
+    "operation_id": "1c552fee-853b-4e0f-b2d9-1db2c3ac17cd",
+    "plan_id": "396e71f0852e6317ededcc3e261ffb7d679a3d0c8f787393b966bd8c8ec3f1e0",
+    "protection_hold_owned": true,
+    "recovery_checkpoint": "serving_verified",
+    "recovery_phase": "succeeded",
+    "recovery_revision": 29,
+    "recovery_same_operation": true,
+    "runtime_receipt_absent": true,
+    "single_start": true
+  },
+  "scenario": "broken_origin",
+  "schema": 1,
+  "schema2_report_sha256": "d20419f993bd21a13d58058ff72f69982e7081d8b54019095196f2cb7ad886d2",
+  "updated_source": {
+    "five_target_roles_pinned": true,
+    "machine_id": "ec129583b4944edd9504fc2d61ec19aa",
+    "nine_invariants_verified": true,
+    "post_archive_erasure_committed": true,
+    "post_erasure_nine_invariants_verified": true,
+    "private_wss_verified": true,
+    "signed_target_origin_verified": true,
+    "support_flow_verified": true,
+    "unauthenticated_broadcast_auth_refused": true,
+    "user_session_broadcast_auth_verified": true
+  }
+}

@@ -6,7 +6,34 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Nineteen accepted cases do not complete the matrix.
+separately. Twenty accepted cases do not complete the matrix.
+
+## December 5 ARM64/classic M13 broken origin — twentieth of 100
+
+A fresh Ubuntu 24.04 ARM64/classic VM installed the exact published `v1.7.1`
+source and helper 0.11.1, populated the synthetic fixture, and reviewed one
+`v1.7.2` Plan. A disposable proxy forwarded source signed `/up` proofs but
+returned a cached `200` without challenge proof for the target image. One
+authorized Start verified the protective archive and migration, then held at
+`recovery_required / apply_release_intent` with `origin_verification_failed`.
+All five target roles were running, while ordinary `/up` returned `503` and
+the signed route returned the cached `200`. Both update holds remained owned.
+
+Restoring the original Caddy route and explicitly recovering that same
+operation reached `succeeded / serving_verified` with both holds released.
+The signed target origin, private WSS, browser-session broadcast authorization,
+support flow and nine data checks passed. A post-archive erasure committed.
+
+A separate fresh VM verified the 15-file private handoff and ordinarily
+restored the exact `v1.7.1` source archive without force. Seven restore checks,
+five source roles, private WSS, the original TLS leaf, support flow, and all
+nine post-erasure invariants passed. They passed again after a cold boot with
+a changed boot ID. The [schema-2 report](evidence/managed-update/2026-12-05-m13-broken-origin-arm64-classic-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m13-broken-origin-arm64-classic-detail.json)
+have zero local `broken_origin` validator issues. This raises the accepted
+total to **20/100**. The full matrix, other platform/store combinations and
+independent human acceptance remain open; managed updates remain
+**unqualified for production**. The M13 `stale_services` case remains open.
 
 ## December 4 ARM64/classic M02 skipped patch — nineteenth of 100
 
@@ -61,7 +88,7 @@ and [bounded run detail](evidence/managed-update/2026-12-04-m13-broken-realtime-
 have zero local `broken_realtime` validator issues. The full validator still
 exits `2` for the remaining matrix cells, platform/store combinations and the
 update-reboot gate. This raises the accepted total to **18/100**. The M13
-`stale_services` and `broken_origin` cases remain open; managed updates remain
+`stale_services` case remains open; managed updates remain
 **unqualified for production**.
 
 ## December 4 ARM64/classic M14 authorization and protocol — sixteenth and seventeenth of 100

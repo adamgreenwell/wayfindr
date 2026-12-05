@@ -1,5 +1,31 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/classic broken origin — twentieth of 100
+
+A fresh published `v1.7.1` source and helper 0.11.1 passed a reviewed
+`v1.7.2` Plan. A disposable source-aware proxy returned a cached signed `/up`
+`200` without challenge proof for the target image. One Start held at
+`recovery_required / apply_release_intent` with `origin_verification_failed`
+after verified archive custody and migration. The ordinary origin returned
+`503`, all five target roles ran, and both holds remained owned. Explicit
+recovery of the same operation after restoring the proxy reached `succeeded /
+serving_verified`. Target origin, private WSS, browser authorization, support
+and nine synthetic invariants passed; a later erasure committed.
+
+A separate fresh VM verified the 15-file handoff and ordinarily restored the
+exact `v1.7.1` source without force. Seven restore checks, nine invariants,
+erasure replay, original TLS, five source roles, private WSS and support passed
+again after a cold boot. The [schema-2 report](2026-12-05-m13-broken-origin-arm64-classic-schema2.json)
+and [bounded detail](2026-12-05-m13-broken-origin-arm64-classic-detail.json)
+have SHA-256 hashes
+`d20419f993bd21a13d58058ff72f69982e7081d8b54019095196f2cb7ad886d2`
+and `2e3a297821ddf22872c6e97ac2f9106e7647d269a3c4dced53bc5bf056882610`,
+respectively. The local `broken_origin` validator has no case issues, making
+**20/100** accepted cases. `stale_services`, the full matrix and independent
+human acceptance remain open. Managed updates remain unqualified for
+production. Private receipts, credentials and VM disks stay outside this
+repository.
+
 ## December 4, 2026: ARM64/classic skipped patch — nineteenth of 100
 
 A fresh published `v1.7.0` source with helper 0.11.1 planned directly to the
@@ -45,7 +71,7 @@ have SHA-256 hashes
 `92bd611e29fca4f5cf7b8b388dc77a7bf83ed742bf298c7ab852119c84595160`
 and `a724ff89b0031fd2c7f8c89297335fe72305dd8e2056cb7fba7090dfbf083cd0`,
 respectively. The local `broken_realtime` validator has no case issues, making
-**18/100** accepted cases. `stale_services`, `broken_origin`, the full matrix
+**18/100** accepted cases. `stale_services`, the full matrix
 and independent human acceptance remain open. Managed updates remain
 unqualified for production. Private receipts, credentials and VM disks stay
 outside this repository.
