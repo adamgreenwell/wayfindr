@@ -55,7 +55,7 @@
   },
   "scenario": "broken_origin",
   "schema": 1,
-  "schema2_report_sha256": "d20419f993bd21a13d58058ff72f69982e7081d8b54019095196f2cb7ad886d2",
+  "schema2_report_sha256": "431173264fef8075cb1c4ef011447ca654d5c2d96ea4bb4b96d32c701d8f9cfc",
   "updated_source": {
     "five_target_roles_pinned": true,
     "machine_id": "ec129583b4944edd9504fc2d61ec19aa",

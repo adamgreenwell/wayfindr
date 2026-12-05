@@ -18,8 +18,8 @@ erasure replay, original TLS, five source roles, private WSS and support passed
 again after a cold boot. The [schema-2 report](2026-12-05-m13-broken-origin-arm64-classic-schema2.json)
 and [bounded detail](2026-12-05-m13-broken-origin-arm64-classic-detail.json)
 have SHA-256 hashes
-`d20419f993bd21a13d58058ff72f69982e7081d8b54019095196f2cb7ad886d2`
-and `2e3a297821ddf22872c6e97ac2f9106e7647d269a3c4dced53bc5bf056882610`,
+`431173264fef8075cb1c4ef011447ca654d5c2d96ea4bb4b96d32c701d8f9cfc`
+and `4bb4d9c4a7c7c825512967f633b7a785b0f6017adfa2a92e9993611263c97481`,
 respectively. The local `broken_origin` validator has no case issues, making
 **20/100** accepted cases. `stale_services`, the full matrix and independent
 human acceptance remain open. Managed updates remain unqualified for
