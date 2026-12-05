@@ -6,10 +6,25 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirty-nine bounded cases, including proposals awaiting CI, do not
+separately. Thirty-nine accepted bounded cases do not
 complete the matrix.
 
-## December 5 ARM64/containerd M02 skipped patch — proposed thirty-ninth of 100
+## December 5 ARM64/containerd M04 unsupported ownership — partial, not counted
+
+Two separate fresh ARM64/containerd guests exercised the documented manual
+Docker Compose and source-build Compose paths from public `v1.7.1` sources.
+Both served signed HTTPS, reported the corresponding external-Docker or
+source-build owner, refused managed eligibility and execution for a read-only
+`v1.7.2` plan, kept the helper unenrolled, and gave matching manual guidance.
+Container, volume, configuration-hash, and updater-path snapshots matched
+before and after each planner call. The source build's baked public commit
+was verified in the running image; it served `/up` after a cold restart.
+The [bounded observation](evidence/managed-update/2026-12-05-m04-ownership-arm64-containerd-observation.json)
+retains private receipt-archive hashes. Host PHP, deployment-managed ownership,
+operator-console action refusal, populated-data checks, and independent
+restore remain open. This **does not add a matrix cell**.
+
+## December 5 ARM64/containerd M02 skipped patch — thirty-ninth of 100
 
 A fresh published `v1.7.0` source on Docker's containerd image store used
 populated synthetic data, separate attachment and backup S3, and nine verified
@@ -29,8 +44,9 @@ passed nine source-matched invariants, original TLS, five pinned source roles,
 support, and private WSS before and after a cold boot. The
 [schema-2 report](evidence/managed-update/2026-12-05-m02-skipped-span-arm64-containerd-schema2.json)
 and [bounded detail](evidence/managed-update/2026-12-05-m02-skipped-span-arm64-containerd-detail.json)
-have zero local `skipped_span` validator issues, proposing **39/100** subject
-to this case's PR and main CI. The M02 `major_actions` and
+have zero local `skipped_span` validator issues. [PR #1281](https://github.com/adamgreenwell/wayfindr/pull/1281)
+and its [five-check main run](https://github.com/adamgreenwell/wayfindr/actions/runs/47532280624)
+bring the accepted matrix to **39/100**. The M02 `major_actions` and
 `below_floor` cases still lack qualifying published managed-image spans.
 Visual browser acceptance and independent non-author human acceptance remain
 open. Managed updates remain **unqualified for production**.
@@ -1575,8 +1591,9 @@ plus the ARM64/containerd M09 network-loss, M08 long-jobs, M10 helper-restart,
 M11 VM-reboot, M12 interrupted-migration, all three M13 fault cases, and
 M14 authorization and protocol cases, **38/100** after [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280)
 and its [main run](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209).
-The ARM64/containerd M02 skipped-patch case above proposes **39/100** pending
-its PR and main CI.
+The ARM64/containerd M02 skipped-patch case above brings the accepted matrix
+to **39/100** after [PR #1281](https://github.com/adamgreenwell/wayfindr/pull/1281)
+and its [main run](https://github.com/adamgreenwell/wayfindr/actions/runs/47532280624).
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
