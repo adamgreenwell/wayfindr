@@ -1,6 +1,6 @@
 # Managed-update qualification evidence
 
-## December 5, 2026: ARM64 unsupported ownership — proposed fortieth case
+## December 5, 2026: ARM64 unsupported ownership — fortieth of 100
 
 Four separate fresh, mount-free Ubuntu ARM64 guests used public `v1.7.1`
 source. Three used Docker 29.1.3 with its containerd image store: one deployed
@@ -28,12 +28,13 @@ records the public facts and private receipt-archive hashes. All four owners
 passed populated-data, backup, erasure, and independent-restore checks on
 ARM64. The source build's `1.7.1-dev` version does not establish a release
 identity, though its public checkout and baked commit were checked separately.
-The [proposed schema-2 M04 report](2026-12-05-m04-ownership-arm64-containerd-schema2.json)
+The [schema-2 M04 report](2026-12-05-m04-ownership-arm64-containerd-schema2.json)
 has zero local M04 issues under the owner-specific validator contract. It
 records the helper-free refusal and host-PHP Docker absence without a fabricated
 operation. The public source/target chain comes from the earlier M02 report;
-unsupported owners did not pull or apply the target. Review and CI are still
-pending, so the accepted matrix remains **39/100**. The other three M04 lanes
+unsupported owners did not pull or apply the target. [PR #1286](https://github.com/adamgreenwell/wayfindr/pull/1286)
+and its [main CI run](https://github.com/adamgreenwell/wayfindr/actions/runs/47553692586)
+bring the accepted matrix to **40/100**. The other three M04 lanes
 and the full matrix remain open; managed updates are unqualified for production.
 
 ## December 5, 2026: ARM64/containerd skipped patch — thirty-ninth of 100
