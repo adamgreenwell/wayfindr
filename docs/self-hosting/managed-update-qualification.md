@@ -6,7 +6,53 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Fourteen accepted cases do not complete the matrix.
+separately. Fifteen accepted cases do not complete the matrix.
+
+## December 4 populated ARM64/classic helper restarts — fifteenth of 100
+
+A fresh published `v1.7.1` source with helper 0.11.1 exercised three distinct
+managed `v1.7.2` operations on the same disposable ARM64/classic guest. At
+`prepare_started`, a helper restart changed its executor generation and left
+the same operation in `reconciliation_required`. Explicit reconciliation
+settled it as `blocked / interrupted_prepare` before mutation; the source's
+nine checks remained intact.
+
+For the pre-migration checkpoint, a PostgreSQL relation lock held the real
+named assessment one-off after the protective archive was verified. The helper
+restarted at `data_protected` with no mutation, retained both holds and archive
+custody, and marked the same operation `recovery_required`. Releasing the lock
+let assessment finish without resuming the held journal. Explicit
+`recover-apply` settled it as `failed_safe / previous_serving_verified`;
+source data and support passed.
+
+For possible migration, a new operation reached durable `migration_intent`
+with `mutation_started` while the real named migration one-off waited on a
+PostgreSQL relation lock. Restarting the helper changed its generation and
+left the same operation in `recovery_required` with holds, archive custody
+and unverified migration. The one-off completed after the lock was released,
+but the journal remained held until an explicit `recover-apply` finished it
+at `succeeded / serving_verified`. The published target had zero pending
+schema migrations, so this exercised the migration command and recovery
+boundary rather than an interrupted DDL statement. Five pinned target roles,
+signed HTTPS origin, private WSS, support and nine data checks passed; a later
+erasure changed only the expected tombstone digest.
+
+A distinct fresh, unenrolled VM verified the exact retained source archive
+with the effective keys and restored `v1.7.1` without force. It replayed the
+post-archive erasure, matched nine source checks, and verified original TLS,
+surviving local and independent S3 binaries, five source-image roles, login,
+private WSS and support. Data, storage, TLS, WSS and support passed again after
+a cold boot. The two preparation setup attempts whose private controller lost
+a receipt were reconciled and are not counted as case evidence; two
+`systemctl kill` commands returned `1`, while generation and journal reads
+independently proved the restarts.
+
+The [schema-2 helper-restart report](evidence/managed-update/2026-12-04-m10-helper-restart-arm64-classic-schema2.json)
+and [bounded run detail](evidence/managed-update/2026-12-04-m10-helper-restart-arm64-classic-detail.json)
+record the run. The local `helper_restart` validator has no case issues,
+making **15/100** accepted cases. Browser session broadcast authorization,
+the remaining matrix cells and independent human acceptance remain open;
+managed updates remain **unqualified for production**.
 
 ## December 4 populated ARM64/classic interrupted migration — fourteenth of 100
 
@@ -826,8 +872,8 @@ The scenario identifiers below are the evidence contract identifiers. A grouped
 row requires separate observations for each identifier; one successful operation
 does not pass every scenario in the row. The four ARM64 M01 cases, two
 ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases, the
-two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M11
-and M12 above are the only accepted cases so far.
+two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M10,
+M11 and M12 above are the only accepted cases so far.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

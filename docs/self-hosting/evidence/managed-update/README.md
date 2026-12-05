@@ -1,5 +1,42 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic helper restarts — fifteenth of 100
+
+A fresh published `v1.7.1` source and helper 0.11.1 exercised three distinct
+`v1.7.2` operations. At `prepare_started`, a changed helper generation retained
+the same operation for explicit reconciliation; it settled `blocked /
+interrupted_prepare` without mutation. At `data_protected`, a real assessment
+one-off was held at a PostgreSQL relation lock. Restart retained both holds and
+the protective archive. After the one-off completed, explicit `recover-apply`
+settled the same operation `failed_safe / previous_serving_verified`, with
+source data and support verified.
+
+At `migration_intent`, a real migration one-off waited on a PostgreSQL lock
+with durable `mutation_started`. Restart left the same operation held in
+`recovery_required` with archive custody. The one-off completed after lock
+release, but the journal stayed held. Explicit `recover-apply` reached
+`succeeded / serving_verified`; target roles, origin, private WSS, support and
+nine data checks passed. The published target had zero pending DDL, limiting
+the claim to the migration command and recovery boundary.
+
+A separate fresh VM verified the exact source archive and restored `v1.7.1`
+without force using privately retained keys and the latest erasure ledger.
+Post-archive erasure replay, nine invariants, original TLS, surviving local and
+remote binaries, source roles, login, private WSS and support passed. The
+same checks passed after a cold boot. Earlier preparation attempts without a
+complete private controller receipt are excluded from the accepted case.
+
+The [sanitized schema-2 report](2026-12-04-m10-helper-restart-arm64-classic-schema2.json)
+and [bounded run detail](2026-12-04-m10-helper-restart-arm64-classic-detail.json)
+have SHA-256 hashes
+`4a44131a667382cd0d59b335a8e0cd0cf9469b991369a55740957798eed6c827`
+and `556bd66e29220650d223c5699daac3c64ee36466e024d22551d3a41f21849e3e`,
+respectively. The local `helper_restart` validator has no case issues, making
+**15/100** accepted cases. The full matrix, browser session broadcast
+authorization and independent human acceptance remain open. Managed updates
+remain unqualified for production. Private receipts, keys and VM disks stay
+outside this repository.
+
 ## December 4, 2026: populated ARM64/classic interrupted migration — fourteenth of 100
 
 After a fresh published `v1.7.1` source captured a protective archive, a

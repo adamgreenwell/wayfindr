@@ -1,0 +1,67 @@
+{
+  "helper_version": "0.11.1",
+  "image_store": "classic overlay2",
+  "independent_restore": {
+    "archive_bytes": 28529,
+    "cold_boot_changed_boot_id": true,
+    "exact_source_archive_sha256": "2a39620946ba1f659f80996b9188c99621d873bac7389bd07977765d55c157b9",
+    "five_source_image_roles_verified": true,
+    "fresh_distinct_unenrolled_vm": true,
+    "login_support_loop_and_private_wss_verified": true,
+    "nine_invariants_and_original_tls_matched": true,
+    "no_force_restore": true,
+    "post_archive_erasure_replayed": true,
+    "post_boot_data_storage_tls_wss_and_support_verified": true,
+    "private_keys_latest_erasure_ledger_and_tls_transferred": true,
+    "surviving_local_and_remote_binaries_read_back": true
+  },
+  "interruptions": {
+    "possible_migration": {
+      "archive_custody_preserved": true,
+      "checkpoint": "migration_intent",
+      "database_relation_lock_wait_observed": true,
+      "executor_generation_changed": true,
+      "explicit_recover_apply": true,
+      "journal_held_after_oneoff_settled": true,
+      "migration_oneoff_completed": true,
+      "migration_verified_at_interruption": false,
+      "mutation_started": true,
+      "same_operation_terminal_checkpoint": "serving_verified",
+      "same_operation_terminal_phase": "succeeded"
+    },
+    "pre_migration": {
+      "archive_custody_preserved": true,
+      "assessment_oneoff_completed_after_lock_release": true,
+      "checkpoint": "data_protected",
+      "database_relation_lock_wait_observed": true,
+      "executor_generation_changed": true,
+      "explicit_recover_apply": true,
+      "journal_held_after_oneoff_settled": true,
+      "mutation_started": false,
+      "same_operation_terminal_checkpoint": "previous_serving_verified",
+      "same_operation_terminal_phase": "failed_safe",
+      "source_nine_invariants_and_support_verified": true
+    },
+    "preparation": {
+      "checkpoint": "prepare_started",
+      "executor_generation_changed": true,
+      "explicit_reconcile": true,
+      "mutation_started": false,
+      "same_operation_terminal_error": "interrupted_prepare",
+      "same_operation_terminal_phase": "blocked",
+      "source_nine_invariants_verified": true
+    }
+  },
+  "limits": [
+    "The published target had zero pending schema migrations; the possible-migration interruption covered durable intent and the real migration command, not an interrupted DDL statement.",
+    "The two systemctl kill commands returned 1 while the helper generation and durable journal independently proved each restart; those command return values were not used as success evidence.",
+    "Two earlier preparation setup attempts were not counted: one timed out under an artificial network delay, and one controller lost its before receipt. Both were reconciled before the recorded run.",
+    "Browser session broadcast authorization and independent human acceptance remain outside this run.",
+    "Only the ARM64/classic helper_restart cell is accepted; the full matrix remains unqualified."
+  ],
+  "platform": "linux/arm64",
+  "scenario": "helper_restart",
+  "schema": 1,
+  "source_release": "v1.7.1",
+  "target_release": "v1.7.2"
+}
