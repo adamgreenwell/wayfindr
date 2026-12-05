@@ -1,22 +1,25 @@
 # Managed-update qualification evidence
 
-## December 5, 2026: ARM64/containerd unsupported ownership — two bounded observations, not counted
+## December 5, 2026: ARM64 unsupported ownership — three bounded observations, not counted
 
-Two separate fresh, mount-free Ubuntu ARM64 guests used Docker 29.1.3 with
-the containerd image store. One deployed the exact published `v1.7.1` image
-through the documented manual Docker Compose path. The other built a local
-image from the clean public `v1.7.1` checkout using the documented source
-overlay and verified the baked commit in the running web process. Both served
-signed HTTPS `/up` with seven runtime services running. Read-only plans for
-`v1.7.2` reported their actual external-Docker and source-build ownership,
-refused managed eligibility and execution, kept the helper unenrolled, and
-gave the corresponding manual guidance. Each before/after host snapshot
-matched, with updater paths absent. The source build also served `/up` after
-a cold restart.
+Three separate fresh, mount-free Ubuntu ARM64 guests used public `v1.7.1`
+source. Two used Docker 29.1.3 with its containerd image store: one deployed
+the exact published image through manual Compose, and the other built a local
+image from the clean checkout using the documented source overlay. The third
+ran host PHP-FPM 8.4 with PostgreSQL, Redis, and Caddy, with Docker absent.
+The Docker installations served signed HTTPS `/up` with seven runtime
+services running; the host-PHP site also served signed HTTPS after its
+migrations. The source build's baked commit was verified in the running web
+process and survived a cold restart.
 
-The [bounded observation](2026-12-05-m04-ownership-arm64-containerd-observation.json)
-records the public facts and private receipt-archive hashes. Host-PHP and
-deployment-managed installations, authenticated operator-console actions,
+Read-only `v1.7.2` plans reported the respective external-Docker,
+source-build, and host-PHP owners. All three refused managed eligibility and
+execution, kept the helper unenrolled, and gave matching manual guidance.
+Each before/after host snapshot matched, with updater paths absent.
+
+The [bounded observation](2026-12-05-m04-ownership-arm64-observation.json)
+records the public facts and private receipt-archive hashes. A
+deployment-managed installation, authenticated operator-console actions,
 populated-data checks, and an independent restore remain unverified. This
 adds **zero** M04 cells; the accepted matrix remains **39/100**. Managed
 updates remain unqualified for production.

@@ -9,18 +9,21 @@ stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Thirty-nine accepted bounded cases do not
 complete the matrix.
 
-## December 5 ARM64/containerd M04 unsupported ownership — partial, not counted
+## December 5 ARM64 M04 unsupported ownership — partial, not counted
 
-Two separate fresh ARM64/containerd guests exercised the documented manual
-Docker Compose and source-build Compose paths from public `v1.7.1` sources.
-Both served signed HTTPS, reported the corresponding external-Docker or
-source-build owner, refused managed eligibility and execution for a read-only
-`v1.7.2` plan, kept the helper unenrolled, and gave matching manual guidance.
-Container, volume, configuration-hash, and updater-path snapshots matched
-before and after each planner call. The source build's baked public commit
-was verified in the running image; it served `/up` after a cold restart.
-The [bounded observation](evidence/managed-update/2026-12-05-m04-ownership-arm64-containerd-observation.json)
-retains private receipt-archive hashes. Host PHP, deployment-managed ownership,
+Three separate fresh ARM64 guests exercised manual Docker Compose,
+source-build Compose, and host PHP-FPM from public `v1.7.1` sources. The two
+Docker guests used the containerd image store; the host-PHP guest used PHP
+8.4, PostgreSQL, Redis, and Caddy with Docker absent. All served signed HTTPS,
+reported their actual owner, refused managed eligibility and execution for a
+read-only `v1.7.2` plan, kept the helper unenrolled, and gave matching manual
+guidance. Container/volume/configuration snapshots on the Docker guests and
+config-hash/service-PID/migration-count snapshots on host PHP matched before
+and after each planner call. Updater paths remained absent. The source build's
+baked public commit was verified in the running image; it served `/up` after
+a cold restart.
+The [bounded observation](evidence/managed-update/2026-12-05-m04-ownership-arm64-observation.json)
+retains private receipt-archive hashes. Deployment-managed ownership,
 operator-console action refusal, populated-data checks, and independent
 restore remain open. This **does not add a matrix cell**.
 

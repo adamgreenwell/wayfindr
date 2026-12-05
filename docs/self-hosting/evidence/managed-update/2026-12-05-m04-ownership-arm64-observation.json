@@ -9,11 +9,17 @@
   "guests": {
     "architecture": "arm64",
     "os": "Ubuntu 24.04.5",
-    "docker_engine": "29.1.3",
-    "docker_compose": "5.8.1",
-    "image_store": "containerd",
     "separate_fresh_vms": true,
-    "no_developer_mounts": true
+    "no_developer_mounts": true,
+    "docker_guests": {
+      "docker_engine": "29.1.3",
+      "docker_compose": "5.8.1",
+      "image_store": "containerd"
+    },
+    "host_php_guest": {
+      "php_version": "8.4.28",
+      "docker_absent": true
+    }
   },
   "external_docker": {
     "deployment": "documented manual Docker Compose path",
@@ -54,9 +60,29 @@
     "cold_restart_health": 200,
     "private_receipt_archive_sha256": "d3e5027a29242467c7738b29a98eaa773404a5f941aa7a7e0e6d4a8256700efc"
   },
+  "host_php": {
+    "deployment": "public source on host PHP-FPM with PostgreSQL, Redis, and Caddy",
+    "php_version": "8.4.28",
+    "source_commit_verified": true,
+    "signed_https_health": 200,
+    "database_migrations_applied": true,
+    "docker_absent": true,
+    "plan_status": "blocked",
+    "planner_exit": 78,
+    "reported_ownership": "host-php",
+    "reported_runtime_profile": "host",
+    "helper_enrolled": false,
+    "managed_eligible": false,
+    "managed_execution_available": false,
+    "ownership_and_host_profile_blockers_present": true,
+    "manual_guidance_verified": true,
+    "before_after_host_snapshot_equal": true,
+    "updater_paths_absent": true,
+    "private_receipt_archive_sha256": "e83c63f3e575a0e083bffa106e91b1730639238709aeb75dc41f97bef1c6f1fe"
+  },
   "limits": [
-    "Host-PHP and deployment-managed installations were not exercised.",
-    "No authenticated operator-console action, populated-data invariant set, backup, erasure, or independent restore was run in these two refusal observations.",
+    "A deployment-managed installation was not exercised.",
+    "No authenticated operator-console action, populated-data invariant set, backup, erasure, or independent restore was run in these three refusal observations.",
     "The full M04 case is not accepted into the 100-cell matrix."
   ]
 }
