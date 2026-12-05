@@ -68,6 +68,16 @@ repeated against the public artifact.
 
 ## GitHub-Hosted Evidence Harness
 
+The manual [nested AMD64 VM capability workflow](https://github.com/adamgreenwell/wayfindr/actions/workflows/nested-amd64-vm-capability.yml)
+checks whether a GitHub-hosted AMD64 runner can boot two separate Ubuntu 24.04
+KVM guests in sequence. It starts each guest from a fresh disk overlay, verifies
+distinct machine IDs, and transfers a checksum-verified synthetic file from the
+source guest through the runner to the restore guest. This only tests whether
+that runner can support an independent guest handoff. It does not install
+Wayfindr, restore a Wayfindr archive, or qualify any managed-update matrix case.
+Nested virtualization on GitHub-hosted runners is experimental and can fail as
+the runner fleet changes; keep the result tied to the exact workflow run.
+
 The repository includes a manual workflow,
 [`Disposable VM evidence`](https://github.com/adamgreenwell/wayfindr/actions/workflows/disposable-vm-evidence.yml),
 that runs selected public-artifact scenarios on a fresh GitHub-hosted Ubuntu
