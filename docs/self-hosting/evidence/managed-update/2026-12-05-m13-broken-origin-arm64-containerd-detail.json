@@ -1,0 +1,68 @@
+{
+  "claim": "qualified_native_detail",
+  "fault": {
+    "cached_body_without_challenge_proof": true,
+    "cached_signed_up_status": 200,
+    "five_target_roles_running_under_hold": true,
+    "normal_target_up_status": 503,
+    "original_caddy_configuration_restored": true,
+    "scope": "only the signed target /up route returned cached 200 content without the challenge proof while normal target /up returned TLS-verified 503",
+    "source_signed_route_forwarded": true,
+    "target_signed_route_faulted": true
+  },
+  "independent_restore": {
+    "archive_sha256": "3d94fa4061a823373b8bc19caceaa2a0a4f3b4e8b48ba1e68c8e5521c78e76de",
+    "cold_boot_changed_boot_id": true,
+    "erasure_replayed": true,
+    "five_source_roles_pinned": true,
+    "handoff_file_count": 15,
+    "machine_id": "0451c6dc70124bf18dd5531fad21103c",
+    "nine_invariants_verified": true,
+    "ordinary_unforced_restore": true,
+    "original_tls_leaf_preserved": true,
+    "private_wss_verified_after_cold_boot": true,
+    "private_wss_verified_before_cold_boot": true,
+    "source_machine_distinct": true,
+    "support_flow_verified_after_cold_boot": true
+  },
+  "limits": [
+    "one ARM64/containerd case",
+    "100-case matrix incomplete",
+    "independent non-author human acceptance remains open"
+  ],
+  "operation": {
+    "app_hold_owned": true,
+    "archive_custody_verified": true,
+    "held_checkpoint": "apply_release_intent",
+    "held_error": "origin_verification_failed",
+    "held_phase": "recovery_required",
+    "held_revision": 18,
+    "holds_released": true,
+    "mutation_started": true,
+    "offsite_uploaded": true,
+    "operation_id": "1694c4e1-5b04-4c0f-bff5-4cb26a147b68",
+    "plan_id": "e41612ee25525f6ccc25800cc535b171ee2708dfa92c6fa977bbdaaa1f12d941",
+    "protection_hold_owned": true,
+    "recovery_checkpoint": "serving_verified",
+    "recovery_phase": "succeeded",
+    "recovery_revision": 29,
+    "recovery_same_operation": true,
+    "runtime_receipt_absent": true,
+    "single_start": true
+  },
+  "scenario": "broken_origin",
+  "schema": 1,
+  "schema2_report_sha256": "53dce20cec39304a7912f37020dd221123dc4b54f59181cdf5c299bc0772061c",
+  "updated_source": {
+    "five_target_roles_pinned": true,
+    "machine_id": "6f90f0edc31b43bab69ca300df191cb6",
+    "nine_invariants_verified": true,
+    "post_archive_erasure_committed": true,
+    "post_erasure_nine_invariants_verified": true,
+    "private_wss_verified": true,
+    "signed_target_origin_verified": true,
+    "support_flow_verified": true,
+    "unauthenticated_broadcast_auth_refused": true,
+    "user_session_broadcast_auth_verified": true
+  }
+}

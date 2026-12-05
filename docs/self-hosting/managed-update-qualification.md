@@ -6,9 +6,37 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirty-five proposed bounded cases do not complete the matrix.
+separately. Thirty-six bounded cases, including proposals awaiting CI, do not
+complete the matrix.
 
-## December 5 ARM64/containerd M13 stale service — proposed thirty-fifth of 100
+## December 5 ARM64/containerd M13 broken origin — proposed thirty-sixth of 100
+
+A fresh published `v1.7.1` source on Docker's containerd image store used
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. One authenticated Start targeted the exact
+published `v1.7.2` image. Only the signed target `/up` route returned cached
+HTTP `200` without the challenge proof; the normal origin returned
+TLS-verified HTTP `503`. Although all five target app roles were running, the
+helper refused success at `recovery_required / apply_release_intent` with
+`origin_verification_failed`. It retained both holds and the protected source
+archive. Restoring the exact original Caddy configuration and invoking one
+explicit `recover-apply` finished the same operation at `succeeded /
+serving_verified`. The complete migration receipt, five pinned roles, signed
+origin, private WSS, support flow, nine unchanged invariants, user-session
+broadcast authorization, and guest refusal passed.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the handoff
+and ordinarily restored the source archive without force. Remote attachment
+bytes, erasure replay, nine source-matched invariants, original TLS, five
+source roles, support, and private WSS survived a cold boot. The
+[schema-2 report](evidence/managed-update/2026-12-05-m13-broken-origin-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m13-broken-origin-arm64-containerd-detail.json)
+have zero local `broken_origin` validator issues, proposing **36/100** subject
+to this case's PR and main CI. The separate broken-realtime
+case, visual browser acceptance, and independent non-author human acceptance
+remain open. Managed updates remain **unqualified for production**.
+
+## December 5 ARM64/containerd M13 stale service — thirty-fifth of 100
 
 A fresh published `v1.7.1` source on Docker's containerd image store used
 helper 0.11.1, populated synthetic data, separate attachment and backup S3,
@@ -30,12 +58,15 @@ bytes, erasure replay, nine source-matched invariants, original TLS, five
 source roles, support, and private WSS survived a cold boot. The
 [schema-2 report](evidence/managed-update/2026-12-05-m13-stale-services-arm64-containerd-schema2.json)
 and [bounded detail](evidence/managed-update/2026-12-05-m13-stale-services-arm64-containerd-detail.json)
-have zero local `stale_services` validator issues, proposing **35/100** subject
-to M12 and M13 main CI. Broken-origin and broken-realtime fault cases, visual
-browser acceptance, and independent non-author human acceptance remain open.
+have zero local `stale_services` validator issues, raising the bounded matrix
+to **35/100** after [PR #1277](https://github.com/adamgreenwell/wayfindr/pull/1277)
+and [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47520585631).
+The broken-origin case above also awaits CI;
+broken-realtime, visual browser acceptance, and independent non-author human
+acceptance remain open.
 Managed updates remain **unqualified for production**.
 
-## December 5 ARM64/containerd M12 interrupted migration — proposed thirty-fourth of 100
+## December 5 ARM64/containerd M12 interrupted migration — thirty-fourth of 100
 
 A fresh published `v1.7.1` source on Docker's containerd image store used
 helper 0.11.1, populated synthetic data, separate attachment and backup S3,
@@ -56,8 +87,10 @@ bytes, erasure replay, nine source-matched invariants, original TLS, five
 source roles, support, and private WSS survived a cold boot. The
 [schema-2 report](evidence/managed-update/2026-12-05-m12-interrupted-migration-arm64-containerd-schema2.json)
 and [bounded detail](evidence/managed-update/2026-12-05-m12-interrupted-migration-arm64-containerd-detail.json)
-have zero local `interrupted_migration` validator issues, proposing
-**34/100** subject to PR and main CI. The published target had no pending
+have zero local `interrupted_migration` validator issues, raising the bounded
+matrix to **34/100** after [PR #1276](https://github.com/adamgreenwell/wayfindr/pull/1276)
+and [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47518719218).
+The published target had no pending
 DDL, so this observed the real migration command boundary. The report's
 held-operation fields are a documented projection of the captured checkpoint
 and terminal identity. Browser session broadcast authorization and independent
@@ -1451,8 +1484,8 @@ unverified identity cases, and the ARM64/containerd M05 metadata and pull
 failures, the ARM64/containerd M06 disk and backup failures, and the
 ARM64/containerd M07 conflicting-operations and duplicate-requests cases,
 plus the ARM64/containerd M09 network-loss, M08 long-jobs, M10 helper-restart,
-M11 VM-reboot, proposed M12 interrupted-migration, and proposed M13
-stale-service cases, **35/100** conditional on PR and main CI.
+M11 VM-reboot, M12 interrupted-migration, M13 stale-service, and the proposed
+M13 broken-origin case, **36/100** conditional on PR and main CI.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

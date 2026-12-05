@@ -1,6 +1,38 @@
 # Managed-update qualification evidence
 
-## December 5, 2026: ARM64/containerd stale service — proposed thirty-fifth of 100
+## December 5, 2026: ARM64/containerd broken origin — proposed thirty-sixth of 100
+
+A fresh published `v1.7.1` source used Docker's containerd image store,
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. One authenticated, reviewed Start targeted the
+exact published `v1.7.2` image. During origin verification, only the signed
+target `/up` route returned cached HTTP `200` content without the required
+challenge proof. The normal target origin returned TLS-verified HTTP `503`.
+All five target app roles were running, yet the helper refused success at
+`recovery_required / apply_release_intent` with
+`origin_verification_failed`. Both holds and the protected archive remained.
+
+The original Caddy configuration was restored, and one explicit
+`recover-apply` completed the same operation at `succeeded /
+serving_verified`. The complete migration receipt, five pinned target roles,
+signed origin, private WSS, support flow, authenticated user-session broadcast
+authorization with guest refusal, and nine unchanged invariants passed. After
+a synthetic visitor erasure, a distinct fresh VM validated the private
+handoff and ordinarily restored the source archive without force. It
+rehydrated remote bytes, replayed erasure, and passed nine source-matched
+invariants, original TLS, five source roles, support, and private WSS before
+and after a cold boot.
+
+The [schema-2 report](2026-12-05-m13-broken-origin-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m13-broken-origin-arm64-containerd-detail.json)
+have zero local `broken_origin` validator issues. This proposes **36/100**,
+subject to this case's PR and main CI. The separate
+broken-realtime case, visual browser acceptance, and independent non-author
+human acceptance remain open. Managed updates remain unqualified for
+production; private receipts, credentials, handoff, and VM disks stay
+outside this repo.
+
+## December 5, 2026: ARM64/containerd stale service — thirty-fifth of 100
 
 A fresh published `v1.7.1` source used Docker's containerd image store,
 helper 0.11.1, populated synthetic data, separate attachment and backup S3,
@@ -24,13 +56,15 @@ support, and private WSS before and after a cold boot.
 
 The [schema-2 report](2026-12-05-m13-stale-services-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m13-stale-services-arm64-containerd-detail.json)
-have zero local `stale_services` validator issues. This proposes **35/100**,
-subject to M12 and M13 main CI. The separate broken-origin and broken-realtime
-cases, visual browser acceptance, and independent non-author human acceptance
+have zero local `stale_services` validator issues, raising the bounded matrix
+to **35/100** after [PR #1277](https://github.com/adamgreenwell/wayfindr/pull/1277)
+and [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47520585631).
+The broken-origin case above also awaits CI;
+broken-realtime, visual browser acceptance, and independent non-author human acceptance
 remain open. Managed updates remain unqualified for production; private
 receipts, credentials, handoff, and VM disks stay outside this repo.
 
-## December 5, 2026: ARM64/containerd interrupted migration — proposed thirty-fourth of 100
+## December 5, 2026: ARM64/containerd interrupted migration — thirty-fourth of 100
 
 A fresh published `v1.7.1` source used Docker's containerd image store,
 helper 0.11.1, populated synthetic data, separate attachment and backup S3,
@@ -51,8 +85,10 @@ rehydrated remote bytes, replayed erasure, and passed nine source-matched
 invariants, original TLS, five source roles, support, and private WSS before
 and after a cold boot. The [schema-2 report](2026-12-05-m12-interrupted-migration-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m12-interrupted-migration-arm64-containerd-detail.json)
-have zero local `interrupted_migration` validator issues. This proposes
-**34/100**, subject to PR and main CI. The published target had zero pending
+have zero local `interrupted_migration` validator issues, raising the bounded
+matrix to **34/100** after [PR #1276](https://github.com/adamgreenwell/wayfindr/pull/1276)
+and [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47518719218).
+The published target had zero pending
 DDL, so this exercises the real migration command boundary rather than
 interrupted DDL. Browser session broadcast authorization and independent
 non-author human acceptance remain open. Managed updates remain unqualified
