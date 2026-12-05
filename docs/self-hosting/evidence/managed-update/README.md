@@ -1,6 +1,33 @@
 # Managed-update qualification evidence
 
-## December 5, 2026: ARM64/containerd skipped patch — proposed thirty-ninth of 100
+## December 5, 2026: ARM64 unsupported ownership — three bounded observations, not counted
+
+Three separate fresh, mount-free Ubuntu ARM64 guests used public `v1.7.1`
+source. Two used Docker 29.1.3 with its containerd image store: one deployed
+the exact published image through manual Compose, and the other built a local
+image from the clean checkout using the documented source overlay. The third
+ran host PHP-FPM 8.4 with PostgreSQL, Redis, and Caddy, with Docker absent.
+The Docker installations served signed HTTPS `/up` with seven runtime
+services running; the host-PHP site also served signed HTTPS after its
+migrations. The source build's baked commit was verified in the running web
+process and survived a cold restart.
+
+Read-only `v1.7.2` plans reported the respective external-Docker,
+source-build, and host-PHP owners. All three refused managed eligibility and
+execution, kept the helper unenrolled, and gave matching manual guidance.
+After normal synthetic operator setup and sign-in, each authenticated Plan
+also refused with HTTP `503 installation_ineligible` before helper dispatch.
+Each planner and operator before/after host snapshot matched, with updater
+paths absent.
+
+The [bounded observation](2026-12-05-m04-ownership-arm64-observation.json)
+records the public facts and private receipt-archive hashes. A
+deployment-managed installation, populated-data checks, and an independent
+restore remain unverified. This
+adds **zero** M04 cells; the accepted matrix remains **39/100**. Managed
+updates remain unqualified for production.
+
+## December 5, 2026: ARM64/containerd skipped patch — thirty-ninth of 100
 
 A fresh published `v1.7.0` source used Docker's containerd image store,
 populated synthetic data, separate attachment and backup S3, and nine verified
@@ -20,8 +47,9 @@ passed nine source-matched invariants, original TLS, five pinned source roles,
 support, and private WSS before and after a cold boot. The
 [schema-2 report](2026-12-05-m02-skipped-span-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m02-skipped-span-arm64-containerd-detail.json)
-have zero local `skipped_span` validator issues. This proposes **39/100**,
-subject to this case's PR and main CI. The `major_actions`
+have zero local `skipped_span` validator issues. [PR #1281](https://github.com/adamgreenwell/wayfindr/pull/1281)
+and its [five-check main run](https://github.com/adamgreenwell/wayfindr/actions/runs/47532280624)
+bring the accepted matrix to **39/100**. The `major_actions`
 and `below_floor` cases still lack qualifying published managed-image spans.
 Visual browser acceptance and independent non-author human acceptance remain
 open. Managed updates remain unqualified for production; private receipts,
