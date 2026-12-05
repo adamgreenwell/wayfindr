@@ -1,5 +1,33 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd helper restart — thirty-second of 100
+
+A fresh published `v1.7.1` source used Docker's containerd image store,
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. Three distinct reviewed operations interrupted
+the helper at preparation, after protected archive custody but before
+migration, and during the real migration one-off. The helper generation changed
+in each branch while the durable journal retained the same operation. Offline
+reconciliation blocked preparation without mutation. Explicit recovery of the
+pre-migration branch failed safely to the unchanged source. The migration
+branch held its archive and service fences until an explicit recovery completed
+the same operation on the pinned published `v1.7.2` image. Its migration one-off
+exited once without a container restart; the target's five roles, signed
+origin, private WSS, support flow, and nine invariants passed.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the private
+handoff and ordinarily restored the exact source archive without force. It
+rehydrated remote attachment bytes and passed nine source-matched invariants,
+five source roles, original TLS, support, and private WSS before and after a
+cold boot. The [schema-2 report](2026-12-05-m10-helper-restart-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m10-helper-restart-arm64-containerd-detail.json)
+have zero local `helper_restart` validator issues, raising the bounded matrix
+to **32/100**. The published target had no pending DDL, so the migration
+interruption covers the command boundary rather than interrupted DDL. Browser
+session broadcast authorization and independent human acceptance remain open.
+Managed updates remain unqualified for production; private receipts,
+credentials, handoff, and VM disks stay outside this repo.
+
 ## December 5, 2026: ARM64/containerd long jobs — thirty-first of 100
 
 A fresh published `v1.7.1` source used Docker's containerd image store,
