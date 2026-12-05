@@ -1,5 +1,37 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd authorization and protocol boundary — proposed thirty-seventh and thirty-eighth of 100
+
+A fresh published `v1.7.1` source on Docker's containerd image store ran
+helper 0.11.1 with populated synthetic data, separate attachment and backup
+S3, five pinned roles, signed HTTPS, private WSS, and nine verified invariants.
+One reviewed Plan remained `blocked / plan_reported` at revision 4 before Start.
+Operator HTTP probes refused missing and expired reauthentication, wrong
+password, missing CSRF, a non-operator role, required MFA enrollment, stale
+plan, cross-operation request-id reuse, and forbidden Plan and Start fields.
+Native socket probes refused protocol and installation mismatches, expired,
+malformed and replayed nonces, bad credentials or MACs, wrong peer UID, a
+root-only action from the client UID, and forbidden command, path and image
+fields. The operation stayed unchanged through these refusals.
+
+One authenticated Start for the reviewed published `v1.7.2` target then
+finished at `succeeded / serving_verified` revision 23. Five target roles,
+signed origin, private WSS, support flow, user-session broadcast authorization
+with guest refusal, the protected archive, and unchanged data invariants
+passed. After synthetic visitor erasure, a distinct fresh VM validated the
+private handoff and ordinarily restored the `v1.7.1` source without force.
+Remote attachment bytes, erasure replay, original TLS, five source roles,
+support, private WSS, and nine source-matched invariants survived a cold boot.
+
+The [schema-2 report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m14-authorization-protocol-arm64-containerd-detail.json)
+have zero local `authorization` and `protocol_boundary` validator issues.
+These propose **38/100**, subject to the broken-realtime main run and this
+case's PR and main CI. Visual browser acceptance and independent non-author
+human acceptance remain open. Managed updates remain unqualified for
+production; private receipts, credentials, handoff, and VM disks stay outside
+this repo.
+
 ## December 5, 2026: ARM64/containerd broken realtime — proposed thirty-seventh of 100
 
 A fresh published `v1.7.1` source used Docker's containerd image store,
@@ -26,7 +58,8 @@ invariants, original TLS, five source roles, support, and private WSS before
 and after a cold boot. The [schema-2 report](2026-12-05-m13-broken-realtime-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m13-broken-realtime-arm64-containerd-detail.json)
 have zero local `broken_realtime` validator issues. This proposes **37/100**,
-subject to M13 broken-origin main CI and this case's PR and main CI. Visual
+subject to this case's main CI after [PR #1279](https://github.com/adamgreenwell/wayfindr/pull/1279)
+passed all five PR checks and merged. Visual
 browser acceptance and independent non-author human acceptance remain open.
 Managed updates remain unqualified for production; private receipts,
 credentials, handoff, and VM disks stay outside this repo.
@@ -56,8 +89,10 @@ and after a cold boot.
 
 The [schema-2 report](2026-12-05-m13-broken-origin-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m13-broken-origin-arm64-containerd-detail.json)
-have zero local `broken_origin` validator issues. This proposes **36/100**,
-subject to this case's main CI. The broken-realtime case above also awaits CI;
+have zero local `broken_origin` validator issues, raising the bounded matrix
+to **36/100** after [PR #1278](https://github.com/adamgreenwell/wayfindr/pull/1278)
+and [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47524085352).
+The broken-realtime case above also awaits main CI;
 visual browser acceptance and independent non-author
 human acceptance remain open. Managed updates remain unqualified for
 production; private receipts, credentials, handoff, and VM disks stay

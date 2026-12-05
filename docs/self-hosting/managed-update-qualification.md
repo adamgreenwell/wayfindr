@@ -6,8 +6,38 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirty-seven bounded cases, including proposals awaiting CI, do not
+separately. Thirty-eight bounded cases, including proposals awaiting CI, do not
 complete the matrix.
+
+## December 5 ARM64/containerd M14 authorization and protocol boundary — proposed thirty-seventh and thirty-eighth of 100
+
+A fresh published `v1.7.1` source on Docker's containerd image store used
+helper 0.11.1, separate attachment and backup S3, five pinned source roles,
+signed HTTPS, private WSS, support, and nine synthetic-data invariants. One
+reviewed Plan was `blocked / plan_reported` at revision 4 before Start.
+Operator HTTP probes refused missing and naturally expired reauthentication,
+wrong password, missing CSRF, non-operator role, required MFA enrollment,
+stale plan, cross-operation request-id reuse, and forbidden Plan and Start
+fields. Native socket probes refused protocol and installation mismatches,
+expired, malformed and replayed nonces, wrong credential or MAC, wrong peer
+UID, a root-only action from the client UID, and forbidden command, path and
+image fields. The operation stayed unchanged through the refusals.
+
+One authenticated Start for the reviewed published `v1.7.2` target finished
+at `succeeded / serving_verified` revision 23. Five target roles, signed
+origin, private WSS, support, nine unchanged invariants, user-session
+broadcast authorization, and guest refusal passed. After synthetic visitor
+erasure, a distinct fresh VM validated the private handoff and ordinarily
+restored the source archive without force. Remote attachment bytes, erasure
+replay, nine source-matched invariants, original TLS, five source roles,
+support, and private WSS survived a cold boot. The
+[schema-2 report](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-detail.json)
+have zero local `authorization` and `protocol_boundary` validator issues,
+proposing **38/100** subject to the M13 broken-realtime main run and this
+case's PR and main CI. Visual browser acceptance and independent non-author
+human acceptance remain open. Managed updates remain **unqualified for
+production**.
 
 ## December 5 ARM64/containerd M13 broken realtime — proposed thirty-seventh of 100
 
@@ -33,7 +63,8 @@ source roles, support, and private WSS survived a cold boot. The
 [schema-2 report](evidence/managed-update/2026-12-05-m13-broken-realtime-arm64-containerd-schema2.json)
 and [bounded detail](evidence/managed-update/2026-12-05-m13-broken-realtime-arm64-containerd-detail.json)
 have zero local `broken_realtime` validator issues, proposing **37/100**
-subject to M13 broken-origin main CI and this case's PR and main CI. Visual
+subject to this case's main CI after [PR #1279](https://github.com/adamgreenwell/wayfindr/pull/1279)
+passed all five PR checks and merged. Visual
 browser acceptance and independent non-author human acceptance remain open.
 Managed updates remain **unqualified for production**.
 
@@ -59,8 +90,10 @@ bytes, erasure replay, nine source-matched invariants, original TLS, five
 source roles, support, and private WSS survived a cold boot. The
 [schema-2 report](evidence/managed-update/2026-12-05-m13-broken-origin-arm64-containerd-schema2.json)
 and [bounded detail](evidence/managed-update/2026-12-05-m13-broken-origin-arm64-containerd-detail.json)
-have zero local `broken_origin` validator issues, proposing **36/100** subject
-to this case's main CI. The broken-realtime case above also awaits CI;
+have zero local `broken_origin` validator issues, raising the bounded matrix
+to **36/100** after [PR #1278](https://github.com/adamgreenwell/wayfindr/pull/1278)
+and [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47524085352).
+The broken-realtime case above also awaits main CI;
 visual browser acceptance and independent non-author human acceptance
 remain open. Managed updates remain **unqualified for production**.
 
