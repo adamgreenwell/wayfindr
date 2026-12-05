@@ -1,0 +1,58 @@
+{
+  "case": "browser_network_loss",
+  "client_disconnect": {
+    "connection_closed_before_read": true,
+    "host_acceptance_phase": "downloading",
+    "host_acceptance_revision": 7,
+    "http_response_read": false,
+    "request_bytes_written": true,
+    "same_saved_operation": true,
+    "same_start_request": true
+  },
+  "environment": "native Ubuntu 24.04 arm64 / Docker containerd snapshotter",
+  "host_journal": {
+    "backup_verified_events": 1,
+    "five_new_target_roles": true,
+    "migration_intent_events": 1,
+    "nine_run_keyed_invariants_verified": true,
+    "operator_started_events": 1,
+    "protective_archive_sha256": "898b08feb223c2cc2383eb29a1c237a909e931d5f770a2dd7977d9cb094a9e61",
+    "support_loop_passed": true
+  },
+  "independent_restore": {
+    "erasure_replayed_before_maintenance_lift": true,
+    "exact_original_tls_leaf": true,
+    "external_s3_gateways_auto_started": true,
+    "five_source_image_roles": true,
+    "nine_source_matched_invariants": true,
+    "no_force": true,
+    "operator_login": true,
+    "private_wss": true,
+    "support_loop_after_cold_boot": true
+  },
+  "limitations": [
+    "one native architecture and image store",
+    "matrix incomplete",
+    "browser session broadcast authorization untested"
+  ],
+  "operation_id": "e8f94920-b0c9-4b9a-a5d4-fb583fa2b963",
+  "plan_id": "481df758d97b055babb5bbf7b2d3e12613bab0fb8d6c0d2c995553debe9106ba",
+  "private_observer_receipt_sha256": "c7a65ff7f00df38fb206cc2d41cbe5368106e681c223768db5c0404a9733a12c",
+  "read_only_reconnect": {
+    "console_http": 200,
+    "events_http": 200,
+    "events_seen": 4,
+    "history_http": 200,
+    "history_operations": 1,
+    "last_confirmed_revision": 23,
+    "mutation_replayed": false,
+    "same_operation": true,
+    "status_http": 200,
+    "terminal_checkpoint": "serving_verified",
+    "terminal_phase": "succeeded"
+  },
+  "schema": 1,
+  "source_release": "v1.7.0",
+  "start_request_id": "4bc9b968-e2db-422f-b1ba-b539425638e1",
+  "target_release": "v1.7.1"
+}
