@@ -30,12 +30,12 @@ support, and private WSS before and after a cold boot. The
 [schema-2 report](evidence/managed-update/2026-12-05-m02-skipped-span-arm64-containerd-schema2.json)
 and [bounded detail](evidence/managed-update/2026-12-05-m02-skipped-span-arm64-containerd-detail.json)
 have zero local `skipped_span` validator issues, proposing **39/100** subject
-to M14 main CI and this case's PR and main CI. The M02 `major_actions` and
+to this case's PR and main CI. The M02 `major_actions` and
 `below_floor` cases still lack qualifying published managed-image spans.
 Visual browser acceptance and independent non-author human acceptance remain
 open. Managed updates remain **unqualified for production**.
 
-## December 5 ARM64/containerd M14 authorization and protocol boundary — proposed thirty-seventh and thirty-eighth of 100
+## December 5 ARM64/containerd M14 authorization and protocol boundary — thirty-seventh and thirty-eighth of 100
 
 A fresh published `v1.7.1` source on Docker's containerd image store used
 helper 0.11.1, separate attachment and backup S3, five pinned source roles,
@@ -59,8 +59,10 @@ replay, nine source-matched invariants, original TLS, five source roles,
 support, and private WSS survived a cold boot. The
 [schema-2 report](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json)
 and [bounded detail](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-detail.json)
-have zero local `authorization` and `protocol_boundary` validator issues,
-proposing **38/100** subject to this case's PR and main CI. Visual browser
+have zero local `authorization` and `protocol_boundary` validator issues.
+[PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280) and its
+[five-check main run](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209)
+bring the accepted matrix to **38/100**. Visual browser
 acceptance and independent non-author
 human acceptance remain open. Managed updates remain **unqualified for
 production**.
@@ -1570,9 +1572,11 @@ unverified identity cases, and the ARM64/containerd M05 metadata and pull
 failures, the ARM64/containerd M06 disk and backup failures, and the
 ARM64/containerd M07 conflicting-operations and duplicate-requests cases,
 plus the ARM64/containerd M09 network-loss, M08 long-jobs, M10 helper-restart,
-M11 VM-reboot, M12 interrupted-migration, M13 stale-service, and the proposed
-M13 broken-origin and broken-realtime cases, **37/100** conditional on PR and
-main CI.
+M11 VM-reboot, M12 interrupted-migration, all three M13 fault cases, and
+M14 authorization and protocol cases, **38/100** after [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280)
+and its [main run](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209).
+The ARM64/containerd M02 skipped-patch case above proposes **39/100** pending
+its PR and main CI.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

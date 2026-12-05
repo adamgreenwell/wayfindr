@@ -21,13 +21,13 @@ support, and private WSS before and after a cold boot. The
 [schema-2 report](2026-12-05-m02-skipped-span-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m02-skipped-span-arm64-containerd-detail.json)
 have zero local `skipped_span` validator issues. This proposes **39/100**,
-subject to M14 main CI and this case's PR and main CI. The `major_actions`
+subject to this case's PR and main CI. The `major_actions`
 and `below_floor` cases still lack qualifying published managed-image spans.
 Visual browser acceptance and independent non-author human acceptance remain
 open. Managed updates remain unqualified for production; private receipts,
 credentials, handoff, and VM disks stay outside this repo.
 
-## December 5, 2026: ARM64/containerd authorization and protocol boundary — proposed thirty-seventh and thirty-eighth of 100
+## December 5, 2026: ARM64/containerd authorization and protocol boundary — thirty-seventh and thirty-eighth of 100
 
 A fresh published `v1.7.1` source on Docker's containerd image store ran
 helper 0.11.1 with populated synthetic data, separate attachment and backup
@@ -53,7 +53,8 @@ support, private WSS, and nine source-matched invariants survived a cold boot.
 The [schema-2 report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m14-authorization-protocol-arm64-containerd-detail.json)
 have zero local `authorization` and `protocol_boundary` validator issues.
-These propose **38/100**, subject to this case's PR and main CI. Visual
+These bring the accepted matrix to **38/100** after [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280)
+and its [five-check main run](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209). Visual
 browser acceptance and independent non-author
 human acceptance remain open. Managed updates remain unqualified for
 production; private receipts, credentials, handoff, and VM disks stay outside
