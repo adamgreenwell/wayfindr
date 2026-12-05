@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Adversarial U8 contract tests. All observations below are invented fixtures.
+"""Adversarial U8 contract tests with invented consistency fixtures.
 
-The complete fixture exercises consistency validation only. No VM, artifact,
-upgrade, reboot, backup or restore is executed or qualified by these tests.
+The M04 public-report test checks its bounded projection and linked public
+hashes. No VM, artifact, upgrade, reboot, backup or restore is executed by
+these tests.
 """
 
 import copy
@@ -177,6 +178,66 @@ def complete_fixture():
                 for key in ("index_digest", "platform_manifest_digest", "config_digest"):
                     item["operation"]["apply"][key] = target[key]
             result["scenarios"].append(item)
+    artifacts_by_id = {item["id"]: item for item in result["artifacts"]}
+    environments_by_id = {item["id"]: item for item in result["environments"]}
+    for case in result["scenarios"]:
+        if case["id"] != "unsupported_ownership":
+            continue
+        source = artifacts_by_id[case["source_artifact_id"]]
+        target = artifacts_by_id[case["target_artifact_id"]]
+        lane = environments_by_id[case["environment_id"]]
+        owners = []
+        for owner in ("external-docker", "source-build", "host-php", "deployment-platform"):
+            prefix = case["environment_id"] + owner
+            host_php = owner == "host-php"
+            def vm(stage):
+                return {"machine_id": digest(prefix + stage)[:32], "kind": "actual_vm", "os": "ubuntu_24_04",
+                        "architecture": lane["architecture"], "image_store": None if host_php else lane["image_store"],
+                        "fresh_os": True, "dedicated": True, "no_developer_mounts": True, "no_reused_data": True,
+                        "systemd": True, "docker_engine": not host_php,
+                        "boot_id_before": identifier(prefix + stage + "boot-before"),
+                        "boot_id_after": identifier(prefix + stage + ("boot-after" if stage == "restore" else "boot-before"))}
+            baked_version = source["tag"][1:] + ("-dev" if owner == "source-build" else "")
+            status, exit_code = ("identity_unknown", 78) if owner == "source-build" else ("blocked", 78) if host_php else ("update_available", 0)
+            proof = ({"manual_compose_install_verified": True} if owner == "external-docker" else
+                     {"clean_public_checkout_verified": True, "baked_commit_in_running_web_verified": True,
+                      "fresh_restore_checkout_rebuilt_with_baked_commit": True} if owner == "source-build" else
+                     {"runtime_profile": "host", "php_version": "8.4.28", "docker_absent_after_cold_boot": True,
+                      "php_fpm_postgres_redis_caddy_after_cold_boot": True} if host_php else
+                     {"portainer_stack_created_and_read_back": True, "portainer_stack_read_back_after_cold_boot": True})
+            owners.append({"owner": owner, "source_vm": vm("source"), "restore_vm": vm("restore"),
+                           "source": {"tag": source["tag"], "commit": source["commit"],
+                                      "provenance": "public_host_source" if host_php else "public_source_build" if owner == "source-build" else "published_image",
+                                      "baked_version": baked_version, "identity_verified": True},
+                           "owner_proof": proof,
+                           "plan": {"status": status, "planner_exit": exit_code, "reported_owner": owner,
+                                    "helper_enrolled": False, "managed_eligible": False, "managed_execution_available": False,
+                                    "ownership_blocker_present": True, "manual_guidance_verified": True,
+                                    "before_after_host_snapshot_equal": True, "updater_paths_absent": True,
+                                    "authenticated_http_status": 503, "authenticated_reason": "installation_ineligible",
+                                    "authenticated_host_snapshot_equal": True},
+                           "backup": {"ordinary_command_exit": 0, "archive_sha256": digest(prefix + "archive"),
+                                      "archive_bytes": 25000, "archive_version": baked_version,
+                                      "local_remote_bytes_equal": True},
+                           "restore": {"handoff_sha256": digest(prefix + "handoff"), "handoff_files_verified": 20,
+                                       "archive_sha256": digest(prefix + "archive"), "ordinary_completed": True,
+                                       "release_identity_verified": owner != "source-build", "erasure_reapplied": True,
+                                       "original_tls_proxy_match": True, "signed_https_status": 200,
+                                       "runtime_services_verified": True, "private_wss_verified": None if host_php else True},
+                           "synthetic": copy.deepcopy(result["synthetic"]),
+                           "observer_receipt_sha256": digest(prefix + "receipt")})
+        case.clear()
+        case.update({"id": "unsupported_ownership", "environment_id": lane["id"],
+                     "source_public": {key: source[key] for key in ("tag", "commit", "architecture", "index_digest",
+                                                                       "platform_manifest_digest", "config_digest")}
+                                      | {"image_store": lane["image_store"], "published_chain_verified": True},
+                     "target_public": {key: target[key] for key in ("tag", "commit", "architecture", "index_digest",
+                                                                       "platform_manifest_digest", "config_digest")}
+                                      | {"image_store": lane["image_store"], "published_chain_verified": True},
+                     "started_at": START, "finished_at": END, "execution": "actual_vm",
+                     "command_profile": "manual_owner_refusal_ordinary_restore_v1", "observer": "vm_probe_v1",
+                     "observer_receipt_sha256": digest(lane["id"] + "m04"),
+                     "artifact_chain_report_sha256": digest(lane["id"] + "artifact-chain"), "owners": owners})
     return result
 
 
@@ -204,6 +265,113 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(100, result["scenario_count"])
         self.assertEqual([], result["issues"])
         self.assertEqual([], result["missing_scenarios"])
+
+    def test_m04_public_report_is_a_bounded_local_case(self):
+        folder = ROOT / "docs/self-hosting/evidence/managed-update"
+        report = EVIDENCE.parse((folder / "2026-12-05-m04-ownership-arm64-containerd-schema2.json").read_bytes())
+        case = report["scenarios"][0]
+        self.assertEqual(hashlib.sha256((folder / "2026-12-05-m04-ownership-arm64-observation.json").read_bytes()).hexdigest(),
+                         case["observer_receipt_sha256"])
+        self.assertEqual(hashlib.sha256((folder / "2026-12-05-m02-skipped-span-arm64-containerd-schema2.json").read_bytes()).hexdigest(),
+                         case["artifact_chain_report_sha256"])
+        published = {item["tag"]: item for item in json.loads((folder / "2026-12-05-m02-skipped-span-arm64-containerd-schema2.json").read_text())["artifacts"]}
+        for selected in (case["source_public"], case["target_public"]):
+            self.assertTrue(selected["published_chain_verified"])
+            self.assertEqual({key: published[selected["tag"]][key] for key in
+                              ("tag", "commit", "architecture", "index_digest", "platform_manifest_digest", "config_digest")},
+                             {key: selected[key] for key in
+                              ("tag", "commit", "architecture", "index_digest", "platform_manifest_digest", "config_digest")})
+        bounded = json.loads((folder / "2026-12-05-m04-ownership-arm64-observation.json").read_text())
+        sections = {"external-docker": "external_docker_data_restore", "deployment-platform": "deployment_platform_data_restore",
+                    "source-build": "source_build_data_restore", "host-php": "host_php_data_restore"}
+        for owner in case["owners"]:
+            detail = bounded[sections[owner["owner"]]]
+            self.assertEqual(detail["private_receipt_archive_sha256"], owner["observer_receipt_sha256"])
+            self.assertEqual(detail["backup_archive_sha256"], owner["backup"]["archive_sha256"])
+            self.assertEqual(detail["backup_archive_bytes"], owner["backup"]["archive_bytes"])
+            self.assertEqual(detail["independent_handoff_sha256"], owner["restore"]["handoff_sha256"])
+            self.assertEqual(detail["source_vm_machine_id"], owner["source_vm"]["machine_id"])
+            self.assertEqual(detail["restore_vm_machine_id"], owner["restore_vm"]["machine_id"])
+            if owner["owner"] == "host-php":
+                self.assertEqual(bounded["host_php"]["reported_runtime_profile"], owner["owner_proof"]["runtime_profile"])
+                self.assertEqual(bounded["host_php"]["php_version"], owner["owner_proof"]["php_version"])
+                self.assertEqual(detail["restore_cold_boot_docker_absent"], owner["owner_proof"]["docker_absent_after_cold_boot"])
+            if owner["owner"] == "deployment-platform":
+                self.assertEqual(bounded["deployment_platform"]["platform_stack_created_and_read_back"],
+                                 owner["owner_proof"]["portainer_stack_created_and_read_back"])
+                self.assertEqual(detail["restore_cold_boot_portainer_stack_read_back"],
+                                 owner["owner_proof"]["portainer_stack_read_back_after_cold_boot"])
+        local_issues = set()
+        EVIDENCE.qualified_scenario(case, {}, {item["id"]: item for item in report["environments"]}, local_issues, None, 2)
+        self.assertEqual(set(), local_issues)
+        result = EVIDENCE.validate_report(report)
+        self.assertEqual("unqualified", result["status"])
+        self.assertEqual(1, result["scenario_count"])
+        self.assertEqual({"scenario_missing", "qualification_limited", "image_store_matrix_unverified", "reboot_unverified"},
+                         set(result["issues"]))
+
+    def test_m04_requires_all_four_independent_owners(self):
+        case = self.case("unsupported_ownership")
+        case["owners"].pop()
+        self.assert_refused("unsupported_ownership_unverified")
+        case["owners"].append(copy.deepcopy(case["owners"][0]))
+        self.assert_refused("unsupported_ownership_unverified")
+        self.assert_refused("vm_isolation_unverified")
+
+    def test_m04_refusal_cannot_claim_a_helper_operation_or_host_mutation(self):
+        case = self.case("unsupported_ownership")
+        case["operation"] = {"phase": "blocked"}
+        self.assert_refused("schema_invalid")
+        del case["operation"]
+        owner = case["owners"][0]
+        owner["plan"]["managed_execution_available"] = True
+        self.assert_refused("unsupported_ownership_unverified")
+        owner["plan"]["managed_execution_available"] = False
+        owner["plan"]["before_after_host_snapshot_equal"] = False
+        self.assert_refused("unsupported_ownership_unverified")
+
+    def test_m04_host_php_cannot_be_relabelled_as_docker(self):
+        case = self.case("unsupported_ownership")
+        host = next(item for item in case["owners"] if item["owner"] == "host-php")
+        host["source_vm"]["docker_engine"] = True
+        self.assert_refused("vm_isolation_unverified")
+        host["source_vm"]["docker_engine"] = False
+        host["restore_vm"]["image_store"] = "containerd"
+        self.assert_refused("vm_isolation_unverified")
+
+    def test_m04_requires_platform_and_host_runtime_proof(self):
+        case = self.case("unsupported_ownership")
+        platform = next(item for item in case["owners"] if item["owner"] == "deployment-platform")
+        platform["owner_proof"]["portainer_stack_read_back_after_cold_boot"] = False
+        self.assert_refused("unsupported_ownership_unverified")
+        platform["owner_proof"]["portainer_stack_read_back_after_cold_boot"] = True
+        host = next(item for item in case["owners"] if item["owner"] == "host-php")
+        host["owner_proof"]["runtime_profile"] = "docker"
+        self.assert_refused("schema_invalid")
+        host["owner_proof"]["runtime_profile"] = "host"
+        host["owner_proof"]["php_fpm_postgres_redis_caddy_after_cold_boot"] = "true"
+        self.assert_refused("schema_invalid")
+
+    def test_m04_restore_and_erasure_must_match_each_owner(self):
+        case = self.case("unsupported_ownership")
+        owner = next(item for item in case["owners"] if item["owner"] == "source-build")
+        owner["restore"]["release_identity_verified"] = True
+        self.assert_refused("restore_unverified")
+        owner["restore"]["release_identity_verified"] = False
+        owner["restore"]["archive_sha256"] = digest("different-archive")
+        self.assert_refused("restore_unverified")
+        owner["restore"]["archive_sha256"] = owner["backup"]["archive_sha256"]
+        owner["synthetic"]["invariants"]["erasure_tombstones"]["restored"] = digest("stale-erasure")
+        self.assert_refused("synthetic_invariants_unverified")
+
+    def test_m04_public_source_identity_and_vm_pair_are_bound(self):
+        case = self.case("unsupported_ownership")
+        owner = next(item for item in case["owners"] if item["owner"] == "source-build")
+        owner["source"]["commit"] = "f" * 40
+        self.assert_refused("identity_mismatch")
+        owner["source"]["commit"] = self.report["artifacts"][0]["commit"]
+        owner["restore_vm"]["machine_id"] = owner["source_vm"]["machine_id"]
+        self.assert_refused("vm_isolation_unverified")
 
     def test_scaffolds_never_count_as_execution(self):
         for claim in ("not_run", "blocked", "pre_publication", "qualification"):
@@ -267,6 +435,10 @@ class EvidenceTests(unittest.TestCase):
             del item["post_erasure"]
             item["restored"] = item["before"]
         self.report["scenarios"] = self.report["scenarios"][:25]
+        legacy_ownership = copy.deepcopy(next(item for item in self.report["scenarios"] if item["id"] == "below_floor"))
+        legacy_ownership["id"] = "unsupported_ownership"
+        self.report["scenarios"] = [legacy_ownership if item["id"] == "unsupported_ownership" else item
+                                    for item in self.report["scenarios"]]
         self.report["artifacts"] = self.report["artifacts"][:4]
         self.report["environments"] = self.report["environments"][:2]
         for item in self.report["artifacts"]:
@@ -370,6 +542,8 @@ class EvidenceTests(unittest.TestCase):
                 item["local_image_descriptor"] = {"mediaType": "application/vnd.oci.image.manifest.v1+json", "digest": item["platform_manifest_digest"], "size": 2000}
         artifacts = {item["id"]: item for item in self.report["artifacts"]}
         for case in self.report["scenarios"]:
+            if case["id"] == "unsupported_ownership":
+                continue
             if case["serving"]["artifact_id"] is not None:
                 for entry in case["serving"]["services"].values():
                     entry["image_digest"] = artifacts[case["serving"]["artifact_id"]]["local_image_id"]

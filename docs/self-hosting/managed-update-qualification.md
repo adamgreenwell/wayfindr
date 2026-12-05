@@ -9,7 +9,7 @@ stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Thirty-nine accepted bounded cases do not
 complete the matrix.
 
-## December 5 ARM64 M04 unsupported ownership — partial, not counted
+## December 5 ARM64 M04 unsupported ownership — candidate fortieth case
 
 Four separate fresh ARM64 guests exercised manual Docker Compose,
 source-build Compose, Portainer-managed Docker Standalone, and host PHP-FPM
@@ -90,11 +90,33 @@ configured origin. The allowlisted receipt archive has SHA-256
 `34edb07560f465b41b782a2c3d717316b2028d2dba02e6430814b04aa6483221`.
 
 The [bounded observation](evidence/managed-update/2026-12-05-m04-ownership-arm64-observation.json)
-retains those hashes. The current schema-2 validator requires a helper and
-managed operation for every case, and requires Docker on every VM. It cannot
-truthfully represent these helper-free refusals or the host-PHP owner. This
-schema-1 observation **does not add a matrix cell**; contract work and the
-remaining platform/store coverage are open.
+retains those hashes. The [proposed schema-2 M04 report](evidence/managed-update/2026-12-05-m04-ownership-arm64-containerd-schema2.json)
+binds all four owner refusals to separate source/restore VM identities, the
+ordinary backup and restore, four-stage run-keyed nine-invariant checks, and
+the exact public source/target chain verified in the earlier M02 report. The
+owner-specific fields also retain Portainer stack readback, the public source
+build's baked commit, and the host-PHP runtime after cold boot. Its
+M04 case has zero local validator issues. The target was not pulled or applied
+by an unsupported owner. The source-build restore's `1.7.1-dev` warning is
+recorded as release identity unverified. This is a proposed ARM64/containerd
+case, pending review and CI; the accepted matrix remains **39/100**. The
+other three platform/store lanes and independent non-author acceptance remain
+open. The full validator exits 2 for the missing matrix, not for this local
+M04 case.
+
+The report's `manual_owner_refusal_ordinary_restore_v1` profile uses each
+owner's documented installation route, then runs
+`php artisan wayfindr:update-plan --ref=v1.7.2 --json` in that application's
+normal CLI context and submits one authenticated Plan through the operator
+console. Record the owner, refusal, helper absence, and host snapshots on both
+sides of each read-only call. Populate synthetic data and separate attachment
+and backup S3, then run ordinary `php artisan wayfindr:backup` and verify local
+and remote archive bytes. After a real post-archive erasure, transfer the
+integrity-checked private handoff to a different fresh VM and run
+`php artisan wayfindr:restore <archive>` without `--force`. Compare all nine
+run-keyed digests with the post-erasure source, then cold boot the restore VM
+and repeat runtime, signed-origin, and owner checks. The archive, effective
+keys, S3 credentials, and raw receipts stay outside this repository.
 
 ## December 5 ARM64/containerd M02 skipped patch — thirty-ninth of 100
 
@@ -1647,6 +1669,15 @@ classic container observations may report null for `platform_manifest_digest`.
 Successful schema-2 cases require helper `0.5.0` or later; the application protocol stays
 `1`. Older schema-1 reports remain readable but cannot qualify this expanded
 image-binding matrix. Synthetic fixtures exercise report consistency only.
+The schema-2 `unsupported_ownership` case has a distinct shape: it records
+four source owners and four independent restore VMs, without inventing a
+helper operation or Docker on the host-PHP VMs. Each owner must prove the
+pre-dispatch refusal, unchanged host state, ordinary backup and restore,
+post-archive erasure, and matching run-keyed invariants. The host-PHP owner
+has no Docker image store; its result is associated with a native lane only
+to complete that lane's four-owner refusal set. The M04 case's public-chain
+reference may come from an independent exact published-artifact observation;
+it does not claim a target pull on an unsupported installation.
 
 The scenario identifiers below are the evidence contract identifiers. A grouped
 row requires separate observations for each identifier; one successful operation
