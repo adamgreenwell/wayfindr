@@ -1,5 +1,32 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd unverified identity — twenty-third of 100
+
+On a fresh published `v1.7.1` source with Docker's containerd image store and
+helper 0.11.1, a controlled recorded-commit conflict produced
+`identity_conflict`. The helper blocked at `plan_reported` with
+`identity_unverified` before mutation; authenticated Review and Start both
+returned `409 plan_not_ready`. All five original source roles, their selected
+ARM64 manifests, and the signed origin kept serving. An ordinary manual backup
+after the refusal passed archive and offsite byte checks; a later erasure
+committed.
+
+A separate fresh VM verified the 16-file handoff and ordinarily restored the
+source without force. Seven restore checks, nine invariants, original TLS,
+five roles with their selected ARM64 manifests, private WSS, and support passed
+before and after a cold boot. The
+[schema-2 report](2026-12-05-m03-legacy-identity-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m03-legacy-identity-arm64-containerd-detail.json)
+have SHA-256 hashes
+`64fdd5f3c76399228bfc8386393acf416065738f5e5cf54fad7e67f2997aec12`
+and `5e6b1ec060c32c04b8d636cb8dc2a32a4d3907304383faab2fcae99a02e299a7`,
+respectively. The local `legacy_identity` validator has no case issues,
+making **23/100** accepted cases. This exercises an unverified recorded
+identity, not a genuinely old running image. The full matrix and independent
+human acceptance remain open; managed updates remain unqualified for
+production. Private receipts, credentials, and VM disks stay outside this
+repository.
+
 ## December 5, 2026: ARM64/classic unverified identity — twenty-second of 100
 
 On a fresh published `v1.7.1` source with helper 0.11.1, a controlled
