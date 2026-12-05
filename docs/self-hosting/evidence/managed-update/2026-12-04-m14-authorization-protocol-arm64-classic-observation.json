@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "claim": "bounded_native_observation",
+  "matrix_cases_added": 0,
+  "source": {
+    "machine_id": "7e4c2ca1ff5e463aa3f3ecdc1aacf275",
+    "architecture": "arm64",
+    "image_store": "classic",
+    "published_tag": "v1.7.1",
+    "commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+    "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "config_digest": "sha256:0ff201f5575a8811b3a9fd14a1a87b790ebd61fc9956cbc11310818cb6cb2e03",
+    "helper_version": "0.11.1",
+    "native_before_nine_verified": true,
+    "native_after_nine_verified": true,
+    "native_post_erasure_nine_verified": true,
+    "target": {
+      "published_tag": "v1.7.2",
+      "commit": "91d020ec85091bf3269a70feea65f0bd0b625897",
+      "index_digest": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700",
+      "config_digest": "sha256:5ab73e12daeab4e359e005d377b9c1ec3db4d43bf1febf900a1463cc44e46eb7"
+    }
+  },
+  "operator_authorization": {
+    "guest_status": 401,
+    "operator_status": 200,
+    "plan_without_recent_reauthentication": 428,
+    "wrong_reauthentication_password": 422,
+    "missing_csrf": 419,
+    "valid_reauthentication": 200,
+    "forbidden_plan_fields": {
+      "actor": 422,
+      "command": 422,
+      "force": 422,
+      "image": 422,
+      "path": 422
+    },
+    "accepted_plan": {
+      "operation_id": "4fd7da34-a35c-4d8d-9b3f-d82d9123a0fe",
+      "checkpoint": "plan_reported",
+      "http_status": 202,
+      "reviewed": true
+    },
+    "stale_plan_start": 409,
+    "forbidden_start_fields": {
+      "command": 422,
+      "force": 422,
+      "image": 422,
+      "path": 422,
+      "release_tag": 422
+    },
+    "role_revoked_status": 403,
+    "role_revoked_plan": 403,
+    "mfa_required_status": 302,
+    "mfa_required_plan": 302,
+    "cross_operation_request_id": {
+      "http_status": 409,
+      "reason": "helper_refused:idempotency_conflict"
+    },
+    "naturally_expired_reauthentication": {
+      "http_status": 428,
+      "reason": "reauthentication_required"
+    }
+  },
+  "helper_protocol": {
+    "protocol_version": "protocol_unsupported",
+    "installation_identity": "installation_mismatch",
+    "expired_nonce": "request_expired",
+    "malformed_nonce": "request_invalid",
+    "replayed_nonce": "replay_detected",
+    "wrong_credential": "authentication_failed",
+    "invalid_mac": "authentication_failed",
+    "wrong_peer_uid": "authentication_failed",
+    "root_only_action_from_client_uid": "authentication_failed",
+    "forbidden_command": "request_invalid",
+    "forbidden_path": "request_invalid",
+    "forbidden_image": "request_invalid",
+    "operation_unchanged_during_protocol_probes": true
+  },
+  "journal_and_recovery": {
+    "historical_pre_start_event": {
+      "revision": 4,
+      "phase": "blocked",
+      "code": "operation_blocked"
+    },
+    "final_phase": "succeeded",
+    "final_checkpoint": "serving_verified",
+    "protective_archive_sha256": "6714a8d6a0e2007067375cbce2bd9777288a8d028a10797d05deac6bc7c9901f",
+    "target_five_roles_verified": true,
+    "target_signed_origin_verified": true,
+    "target_private_wss_verified": true,
+    "target_support_loop_verified": true,
+    "post_update_erasure_verified": true
+  },
+  "independent_restore": {
+    "machine_id": "58679c61224c463d845d6fc56931970d",
+    "source_archive_sha256": "6714a8d6a0e2007067375cbce2bd9777288a8d028a10797d05deac6bc7c9901f",
+    "ordinary_unforced_restore": true,
+    "erasure_replayed": true,
+    "cross_stage_nine_invariants_match": true,
+    "original_tls_leaf_sha256": "e17109ba6f7056627f2264b9993a645d4be0f63b90cc56fc5e40fa1239fb73f6",
+    "five_source_roles_verified": true,
+    "private_wss_verified": true,
+    "support_loop_verified": true,
+    "boot_id_before": "a08c4166-3e29-4a86-8ced-5bf6f1168fd9",
+    "boot_id_after": "894e147f-fcec-44f2-99b7-66239d159543",
+    "automatic_s3_gateways_after_second_cold_boot": true,
+    "post_boot_nine_invariants_verified": true,
+    "post_boot_private_wss_verified": true,
+    "post_boot_support_loop_verified": true
+  },
+  "unaccepted_gaps": [
+    "No complete immutable pre-Start blocked operation snapshot was retained; the final journal preserves its blocked event and Plan identity.",
+    "The HTTP probes retained status and reason, but not a bounded redaction audit of the public response body.",
+    "The MFA-required probe retained the raw 302 status, but not its redirect destination."
+  ]
+}
