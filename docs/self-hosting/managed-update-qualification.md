@@ -6,7 +6,37 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Twenty accepted cases do not complete the matrix.
+separately. Twenty-one accepted cases do not complete the matrix.
+
+## December 5 ARM64/classic M13 stale services — twenty-first of 100
+
+A fresh Ubuntu 24.04 ARM64/classic VM installed the exact published `v1.7.1`
+source, upgraded its enrolled helper from 0.11.0 to 0.11.1, populated the
+synthetic fixture, and reviewed one published `v1.7.2` Plan. A disposable
+fault watcher stopped **only the newly started target queue container** during
+runtime verification. One authorized Start protected the data and verified
+migrations, then held at `recovery_required / apply_release_intent` with
+`runtime_verification_failed`. The target queue was exited while the other
+four target roles ran; the normal `/up` returned `503`, the runtime receipt
+was absent, and both update holds remained owned.
+
+Restarting that same target queue and explicitly recovering the **same**
+operation reached `succeeded / serving_verified` with both holds released.
+All five original target container IDs ran with verified processes. The signed
+origin, private WSS, real browser-session broadcast authorization, support
+flow and nine data checks passed. A post-archive erasure committed.
+
+A separate fresh VM verified the 15-file private handoff and ordinarily
+restored the exact `v1.7.1` source archive without force. Seven restore checks,
+five source roles, private WSS, the original TLS leaf, support flow and all
+nine post-erasure invariants passed. Those checks passed again after a cold
+boot with a changed boot ID. The [schema-2 report](evidence/managed-update/2026-12-05-m13-stale-services-arm64-classic-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m13-stale-services-arm64-classic-detail.json)
+have zero local `stale_services` validator issues. This raises the accepted
+total to **21/100**. The full matrix, other platform/store combinations and
+independent human acceptance remain open; managed updates remain
+**unqualified for production**. The three M13 fault cases now have one
+ARM64/classic observation each.
 
 ## December 5 ARM64/classic M13 broken origin — twentieth of 100
 
