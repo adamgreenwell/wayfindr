@@ -24,10 +24,14 @@ Each planner and operator before/after host snapshot matched, with updater
 paths absent.
 
 The [bounded observation](2026-12-05-m04-ownership-arm64-observation.json)
-records the public facts and private receipt-archive hashes. Populated-data
-checks and an independent restore remain unverified. This
-adds **zero** M04 cells; the accepted matrix remains **39/100**. Managed
-updates remain unqualified for production.
+records the public facts and private receipt-archive hashes. All four owners
+passed populated-data, backup, erasure, and independent-restore checks on
+ARM64. The source build's `1.7.1-dev` version does not establish a release
+identity, though its public checkout and baked commit were checked separately.
+The current schema-2 validator requires a helper operation and Docker for
+every case, so it cannot truthfully count these helper-free refusals or the
+host-PHP owner. This adds **zero** M04 cells; the accepted matrix remains
+**39/100**. Managed updates remain unqualified for production.
 
 ## December 5, 2026: ARM64/containerd skipped patch — thirty-ninth of 100
 
