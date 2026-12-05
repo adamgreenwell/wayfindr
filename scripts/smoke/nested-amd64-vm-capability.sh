@@ -53,6 +53,9 @@ trap stop_guest EXIT
 start_guest() {
   local name=$1
   qemu-img create -q -f qcow2 -b "$workdir/$image" -F qcow2 "$workdir/$name.qcow2"
+  # Cloud-init grows the root filesystem on first boot. The overlay remains
+  # sparse on the runner, while the guest has room for published OCI images.
+  qemu-img resize -q "$workdir/$name.qcow2" 20G
   cat > "$workdir/$name-user-data" <<EOF
 #cloud-config
 hostname: $name
@@ -94,6 +97,46 @@ EOF
   fi
 }
 
+check_docker_guest() {
+  guest_ssh 'sudo bash -s' <<'GUEST'
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+test "$(df --output=avail -B1 /var/lib | tail -1)" -ge 8589934592
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends ca-certificates curl
+install -d -m 0755 /etc/apt/keyrings
+curl --proto '=https' --tlsv1.2 -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod 0644 /etc/apt/keyrings/docker.asc
+cat >/etc/apt/sources.list.d/docker.sources <<'EOF'
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: noble
+Components: stable
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+apt-get update -qq
+docker_version='5:29.1.3-1~ubuntu.24.04~noble'
+apt-cache madison docker-ce | awk '{print $3}' | grep -Fqx "$docker_version"
+apt-get install -y -qq --no-install-recommends "docker-ce=$docker_version" "docker-ce-cli=$docker_version" containerd.io docker-buildx-plugin docker-compose-plugin
+test "$(systemctl is-active docker)" = active
+test "$(docker info --format '{{.Driver}}')" = overlay2
+test -z "$(docker ps -aq)"
+python3 - <<'PY'
+import json
+import shutil
+import subprocess
+print(json.dumps({
+    'engine': subprocess.check_output(['docker', 'version', '--format', '{{.Server.Version}}'], text=True).strip(),
+    'compose': subprocess.check_output(['docker', 'compose', 'version', '--short'], text=True).strip(),
+    'store': 'classic overlay2',
+    'free_bytes': shutil.disk_usage('/var/lib').free,
+    'empty': True,
+}, sort_keys=True))
+PY
+GUEST
+}
+
 check_guest() {
   local name=$1
   local os arch virt machine_id
@@ -110,6 +153,7 @@ check_guest() {
 
 start_guest source
 source_id=$(check_guest source)
+source_docker=$(check_docker_guest | tail -1)
 source_sha=$(guest_ssh 'head -c 4096 /dev/urandom > handoff.bin && sha256sum handoff.bin' | awk '{print $1}')
 scp "${scp_options[@]}" evidence@127.0.0.1:handoff.bin "$workdir/handoff.bin"
 printf '%s  %s\n' "$source_sha" "$workdir/handoff.bin" | sha256sum --check --status
@@ -117,6 +161,7 @@ stop_guest
 
 start_guest restore
 restore_id=$(check_guest restore)
+restore_docker=$(check_docker_guest | tail -1)
 if [[ "$restore_id" == "$source_id" ]]; then
   echo 'The two guests unexpectedly shared a machine ID.' >&2
   exit 1
@@ -129,22 +174,29 @@ if [[ "$restore_sha" != "$source_sha" ]]; then
 fi
 stop_guest
 
-python3 - "$workdir/report.json" "$expected_sha" "$source_id" "$restore_id" "$source_sha" <<'PY'
+python3 - "$workdir/report.json" "$expected_sha" "$source_id" "$restore_id" "$source_sha" "$source_docker" "$restore_docker" <<'PY'
 import json
 import sys
 from pathlib import Path
+
+source_docker = json.loads(sys.argv[6])
+restore_docker = json.loads(sys.argv[7])
+for guest in (source_docker, restore_docker):
+    if (guest["engine"] != "29.1.3" or guest["store"] != "classic overlay2"
+            or not guest["empty"] or guest["free_bytes"] < 8 * 1024**3):
+        raise SystemExit("Guest Docker preflight did not meet the qualification baseline")
 
 report = {
     "schema": 1,
     "scope": "nested_amd64_vm_capability_only",
     "guest_image": "Ubuntu 24.04 noble-server-cloudimg-amd64.img",
     "guest_image_sha256": sys.argv[2],
-    "source_guest": {"kind": "kvm", "os": "ubuntu_24_04", "architecture": "amd64", "machine_id": sys.argv[3]},
-    "restore_guest": {"kind": "kvm", "os": "ubuntu_24_04", "architecture": "amd64", "machine_id": sys.argv[4]},
+    "source_guest": {"kind": "kvm", "os": "ubuntu_24_04", "architecture": "amd64", "machine_id": sys.argv[3], "docker": source_docker},
+    "restore_guest": {"kind": "kvm", "os": "ubuntu_24_04", "architecture": "amd64", "machine_id": sys.argv[4], "docker": restore_docker},
     "handoff_sha256": sys.argv[5],
     "verified": True,
     "managed_update_cases_added": 0,
 }
 Path(sys.argv[1]).write_text(json.dumps(report, indent=2) + "\n")
-print("Two distinct Ubuntu 24.04 AMD64 KVM guests booted; independent handoff matched. Zero matrix cases qualified.")
+print("Two distinct Ubuntu 24.04 AMD64 KVM guests booted with Docker; independent handoff matched. Zero matrix cases qualified.")
 PY

@@ -72,7 +72,10 @@ The manual [nested AMD64 VM capability workflow](https://github.com/adamgreenwel
 checks whether a GitHub-hosted AMD64 runner can boot two separate Ubuntu 24.04
 KVM guests in sequence. It starts each guest from a fresh disk overlay, verifies
 distinct machine IDs, and transfers a checksum-verified synthetic file from the
-source guest through the runner to the restore guest. This only tests whether
+source guest through the runner to the restore guest. The expanded probe also
+grows each sparse guest disk to 20 GiB, installs pinned Docker 29.1.3, and
+checks the classic `overlay2` store, empty container inventory, and at least
+8 GiB free after setup on both guests. This only tests whether
 that runner can support an independent guest handoff. It does not install
 Wayfindr, restore a Wayfindr archive, or qualify any managed-update matrix case.
 Nested virtualization on GitHub-hosted runners is experimental and can fail as
@@ -83,6 +86,11 @@ unusable `/dev/kvm` is a capability failure, not a Wayfindr restore result. On
 the December 5 Ubuntu 24.04 hosted runner, the device was present as
 `root:kvm` mode `660`, but the job user could not access it. The probe now
 grants that user ownership inside the disposable runner before launching QEMU.
+The [December 5 capability run](https://github.com/adamgreenwell/wayfindr/actions/runs/47576958340)
+on main `4bf3dcf7a23aa5448d0de0dfcb37cc8dc5740b4f` passed the original
+two-guest boot and checksum handoff. Its receipt records distinct machine IDs,
+but predates the Docker resource preflight. The expanded probe requires a new
+run before asserting guest Docker readiness.
 
 The repository includes a manual workflow,
 [`Disposable VM evidence`](https://github.com/adamgreenwell/wayfindr/actions/workflows/disposable-vm-evidence.yml),
