@@ -6,7 +6,38 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Twelve accepted cases do not complete the matrix.
+separately. Thirteen accepted cases do not complete the matrix.
+
+## December 4 populated ARM64/classic same-guest reboot — thirteenth of 100
+
+A fresh published `v1.7.1` source and helper 0.11.1 began one managed
+`v1.7.2` operation. After the protective archive and migration were verified,
+the guest's systemd controller requested an ordinary reboot at
+`target_restart_intent` while the helper owned the app and protection holds.
+The boot ID changed on the same persistent VM. On startup, the helper kept
+the operation and immutable migration receipt in `recovery_required`; it did
+not resume mutation automatically. Docker, Caddy and both S3 services started,
+the archive remained byte intact, and the app write fence stayed in place.
+
+After checking custody and the stopped one-off containers, an explicit
+`recover-apply` completed that same operation at `succeeded /
+serving_verified`. Five pinned target roles, the signed HTTPS origin, private
+WSS, the support loop and all nine synthetic data checks passed. A later
+erasure changed only the expected tombstone digest.
+
+A distinct fresh VM verified the exact retained source archive with the
+effective keys, restored `v1.7.1` without force and replayed that erasure
+from the latest ledger. The nine run-keyed checks matched across source,
+target, post-erasure and restored stages; the original TLS material, surviving
+local and independent S3 binaries, five source-image roles, private WSS and
+visitor-to-agent support flow passed. The restored guest also passed data,
+storage, TLS, WSS and support checks after a cold boot.
+
+The [schema-2 reboot report](evidence/managed-update/2026-12-04-m11-vm-reboot-arm64-classic-schema2.json)
+and [bounded run detail](evidence/managed-update/2026-12-04-m11-vm-reboot-arm64-classic-detail.json)
+record this run. The local `vm_reboot` validator has no case issues, making
+**13/100** accepted cases. The other matrix cells and independent human
+acceptance remain open; managed updates remain **unqualified for production**.
 
 ## December 4 populated ARM64/classic long writer — twelfth of 100
 
