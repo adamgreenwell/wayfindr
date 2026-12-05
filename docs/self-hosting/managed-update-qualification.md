@@ -45,9 +45,25 @@ restore checks. The credential-bearing handoff stays private; the separate
 allowlisted receipt archive has SHA-256
 `7d271cb3c95e6caae12017e72c708f457e6362f1cfe9d58f611ce1f3a9559361`.
 
+The external-Docker owner was then populated with the same bounded synthetic
+fixture. Both refusal surfaces again left host snapshots and all nine
+invariants unchanged. Its ordinary backup produced a 25,213-byte local and
+remote byte match (SHA-256
+`f1c2cb74dc488cf8326ca9c4b32a121cb620e5d13a8e99d705ee6483ab1f2f8d`).
+After erasure, a distinct fresh VM validated all 20 handoff files and restored
+the ordinary archive without force. Erasure replay, all nine source-matched
+invariants, original TLS leaf and proxy, and signed HTTPS passed. A cold boot
+changed the restore boot ID while seven application services, both S3 services,
+and authenticated private WebSocket delivery remained healthy. The separate
+credential-free receipt archive has SHA-256
+`c4ef82e3c54396e3dbde5ab8c2f1d858f49694ad4f768e474e621b145a65ed43`.
+The source handoff with keys, archive, and S3 data remains private. The restored
+lab needed a writable erasure-ledger directory and application CA trust for
+the private WebSocket probe before final verification.
+
 The [bounded observation](evidence/managed-update/2026-12-05-m04-ownership-arm64-observation.json)
 retains those hashes. Populated-data and independent-restore checks remain
-open for the other three owner types. This **does not add a matrix cell**.
+open for the source-build and host-PHP owner types. This **does not add a matrix cell**.
 
 ## December 5 ARM64/containerd M02 skipped patch — thirty-ninth of 100
 
