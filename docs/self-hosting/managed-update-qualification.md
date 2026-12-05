@@ -32,11 +32,11 @@ source roles, support, and private WSS survived a cold boot. The
 [schema-2 report](evidence/managed-update/2026-12-05-m13-broken-origin-arm64-containerd-schema2.json)
 and [bounded detail](evidence/managed-update/2026-12-05-m13-broken-origin-arm64-containerd-detail.json)
 have zero local `broken_origin` validator issues, proposing **36/100** subject
-to M13 main CI and this case's PR and main CI. The separate broken-realtime
+to this case's PR and main CI. The separate broken-realtime
 case, visual browser acceptance, and independent non-author human acceptance
 remain open. Managed updates remain **unqualified for production**.
 
-## December 5 ARM64/containerd M13 stale service — proposed thirty-fifth of 100
+## December 5 ARM64/containerd M13 stale service — thirty-fifth of 100
 
 A fresh published `v1.7.1` source on Docker's containerd image store used
 helper 0.11.1, populated synthetic data, separate attachment and backup S3,
@@ -58,8 +58,10 @@ bytes, erasure replay, nine source-matched invariants, original TLS, five
 source roles, support, and private WSS survived a cold boot. The
 [schema-2 report](evidence/managed-update/2026-12-05-m13-stale-services-arm64-containerd-schema2.json)
 and [bounded detail](evidence/managed-update/2026-12-05-m13-stale-services-arm64-containerd-detail.json)
-have zero local `stale_services` validator issues, proposing **35/100** subject
-to M13 main CI. The broken-origin case above also awaits CI;
+have zero local `stale_services` validator issues, raising the bounded matrix
+to **35/100** after [PR #1277](https://github.com/adamgreenwell/wayfindr/pull/1277)
+and [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47520585631).
+The broken-origin case above also awaits CI;
 broken-realtime, visual browser acceptance, and independent non-author human
 acceptance remain open.
 Managed updates remain **unqualified for production**.
@@ -1482,8 +1484,8 @@ unverified identity cases, and the ARM64/containerd M05 metadata and pull
 failures, the ARM64/containerd M06 disk and backup failures, and the
 ARM64/containerd M07 conflicting-operations and duplicate-requests cases,
 plus the ARM64/containerd M09 network-loss, M08 long-jobs, M10 helper-restart,
-M11 VM-reboot, M12 interrupted-migration, and proposed M13
-stale-service and broken-origin cases, **36/100** conditional on PR and main CI.
+M11 VM-reboot, M12 interrupted-migration, M13 stale-service, and the proposed
+M13 broken-origin case, **36/100** conditional on PR and main CI.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

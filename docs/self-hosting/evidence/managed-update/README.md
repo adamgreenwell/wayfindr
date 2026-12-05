@@ -26,13 +26,13 @@ and after a cold boot.
 The [schema-2 report](2026-12-05-m13-broken-origin-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m13-broken-origin-arm64-containerd-detail.json)
 have zero local `broken_origin` validator issues. This proposes **36/100**,
-subject to M13 main CI and this case's PR and main CI. The separate
+subject to this case's PR and main CI. The separate
 broken-realtime case, visual browser acceptance, and independent non-author
 human acceptance remain open. Managed updates remain unqualified for
 production; private receipts, credentials, handoff, and VM disks stay
 outside this repo.
 
-## December 5, 2026: ARM64/containerd stale service — proposed thirty-fifth of 100
+## December 5, 2026: ARM64/containerd stale service — thirty-fifth of 100
 
 A fresh published `v1.7.1` source used Docker's containerd image store,
 helper 0.11.1, populated synthetic data, separate attachment and backup S3,
@@ -56,8 +56,10 @@ support, and private WSS before and after a cold boot.
 
 The [schema-2 report](2026-12-05-m13-stale-services-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m13-stale-services-arm64-containerd-detail.json)
-have zero local `stale_services` validator issues. This proposes **35/100**,
-subject to M13 main CI. The broken-origin case above also awaits CI;
+have zero local `stale_services` validator issues, raising the bounded matrix
+to **35/100** after [PR #1277](https://github.com/adamgreenwell/wayfindr/pull/1277)
+and [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47520585631).
+The broken-origin case above also awaits CI;
 broken-realtime, visual browser acceptance, and independent non-author human acceptance
 remain open. Managed updates remain unqualified for production; private
 receipts, credentials, handoff, and VM disks stay outside this repo.
