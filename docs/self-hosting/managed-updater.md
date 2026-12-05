@@ -18,8 +18,8 @@ that deployment.
 
 Start with the [supported enrollment requirements](#supported-enrollment).
 Managed updates remain under disposable-VM qualification. The
-[current evidence ledger](managed-update-qualification.md) records **33/100**
-accepted matrix cases and proposed thirty-fourth and thirty-fifth cases
+[current evidence ledger](managed-update-qualification.md) records **34/100**
+accepted matrix cases and proposed thirty-fifth and thirty-sixth cases
 pending PR and main CI,
 including published ARM64 patch and minor updates,
 failure and recovery drills, and independent source-archive restores on Docker
