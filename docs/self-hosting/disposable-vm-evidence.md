@@ -91,6 +91,11 @@ on main `4bf3dcf7a23aa5448d0de0dfcb37cc8dc5740b4f` passed the original
 two-guest boot and checksum handoff. Its receipt records distinct machine IDs,
 but predates the Docker resource preflight. The expanded probe requires a new
 run before asserting guest Docker readiness.
+The first expanded [Docker preflight run](https://github.com/adamgreenwell/wayfindr/actions/runs/47579466599)
+failed during guest provisioning and produced no capability receipt. It
+did not attempt a Wayfindr installation or independent restore. The probe now
+selects the classic Docker store explicitly and reports a fixed failing stage
+if guest provisioning stops again.
 
 The repository includes a manual workflow,
 [`Disposable VM evidence`](https://github.com/adamgreenwell/wayfindr/actions/workflows/disposable-vm-evidence.yml),

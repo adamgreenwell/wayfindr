@@ -101,9 +101,13 @@ check_docker_guest() {
   guest_ssh 'sudo bash -s' <<'GUEST'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+stage=guest_disk
+trap 'printf "Docker guest preflight failed at %s.\n" "$stage" >&2' ERR
 test "$(df --output=avail -B1 /var/lib | tail -1)" -ge 8589934592
+stage=ubuntu_packages
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends ca-certificates curl
+stage=docker_repository
 install -d -m 0755 /etc/apt/keyrings
 curl --proto '=https' --tlsv1.2 -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 chmod 0644 /etc/apt/keyrings/docker.asc
@@ -117,11 +121,21 @@ Signed-By: /etc/apt/keyrings/docker.asc
 EOF
 apt-get update -qq
 docker_version='5:29.1.3-1~ubuntu.24.04~noble'
+stage=docker_version
 apt-cache madison docker-ce | awk '{print $3}' | grep -Fqx "$docker_version"
+stage=docker_install
+install -d -m 0755 /etc/docker
+printf '%s\n' '{"features":{"containerd-snapshotter":false},"storage-driver":"overlay2"}' >/etc/docker/daemon.json
 apt-get install -y -qq --no-install-recommends "docker-ce=$docker_version" "docker-ce-cli=$docker_version" containerd.io docker-buildx-plugin docker-compose-plugin
+stage=docker_service
+systemctl enable --now docker.service
+systemctl restart docker.service
 test "$(systemctl is-active docker)" = active
-test "$(docker info --format '{{.Driver}}')" = overlay2
+stage=classic_store
+docker info --format '{{json .}}' | python3 -c 'import json,sys; info=json.load(sys.stdin); status=dict(info["DriverStatus"] or ()); assert info["Driver"]=="overlay2" and "driver-type" not in status'
+stage=empty_inventory
 test -z "$(docker ps -aq)"
+stage=report
 python3 - <<'PY'
 import json
 import shutil
