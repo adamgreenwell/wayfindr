@@ -34,8 +34,17 @@ jobs:
             echo 'Nested KVM unavailable: /dev/kvm is missing on this runner.' >&2
             exit 1
           fi
+          if test ! -c /dev/kvm; then
+            echo 'Nested KVM unavailable: /dev/kvm is not a device.' >&2
+            exit 1
+          fi
           if test ! -r /dev/kvm || test ! -w /dev/kvm; then
-            echo 'Nested KVM unavailable: this runner user cannot access /dev/kvm.' >&2
+            # The hosted image exposes root:kvm mode 660, but runner is not in kvm.
+            # Change ownership only inside this disposable hosted VM.
+            sudo chown -- "$(id -un)" /dev/kvm
+          fi
+          if test ! -r /dev/kvm || test ! -w /dev/kvm; then
+            echo 'Nested KVM unavailable: the runner still cannot access /dev/kvm.' >&2
             stat -c 'device owner=%U group=%G mode=%a' /dev/kvm >&2
             exit 1
           fi
