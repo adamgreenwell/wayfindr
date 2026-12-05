@@ -79,7 +79,10 @@ Nested virtualization on GitHub-hosted runners is experimental and can fail as
 the runner fleet changes; keep the result tied to the exact workflow run. The
 workflow can check the GitHub-hosted Ubuntu 22.04, 24.04, or 26.04 AMD64 runner
 label while the disposable guest OS remains Ubuntu 24.04. A missing or
-inaccessible `/dev/kvm` is a capability failure, not a Wayfindr restore result.
+unusable `/dev/kvm` is a capability failure, not a Wayfindr restore result. On
+the December 5 Ubuntu 24.04 hosted runner, the device was present as
+`root:kvm` mode `660`, but the job user could not access it. The probe now
+grants that user ownership inside the disposable runner before launching QEMU.
 
 The repository includes a manual workflow,
 [`Disposable VM evidence`](https://github.com/adamgreenwell/wayfindr/actions/workflows/disposable-vm-evidence.yml),
