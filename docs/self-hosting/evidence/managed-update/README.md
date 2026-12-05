@@ -1,6 +1,33 @@
 # Managed-update qualification evidence
 
-## December 5, 2026: ARM64/containerd authorization and protocol boundary — proposed thirty-seventh and thirty-eighth of 100
+## December 5, 2026: ARM64/containerd skipped patch — proposed thirty-ninth of 100
+
+A fresh published `v1.7.0` source used Docker's containerd image store,
+populated synthetic data, separate attachment and backup S3, and nine verified
+invariants. The official 0.11.0 helper was enrolled and normally upgraded
+while idle to the published 0.11.1 bundle. The source, skipped `v1.7.1`
+intermediate, and direct `v1.7.2` target each had a fresh pinned ARM64 image
+pull and verified published source files. One authenticated, reviewed Plan for
+that direct span was followed by one Start. The operation reached `succeeded /
+serving_verified` revision 23 with a complete migration receipt, five fresh
+target roles, signed origin, private WSS, support flow, user-session broadcast
+authorization with guest refusal, and nine unchanged invariants.
+
+After synthetic visitor erasure, a distinct fresh VM validated all 15 private
+handoff file hashes and ordinarily restored the `v1.7.0` source archive
+without force. It rehydrated remote attachment bytes, replayed erasure, and
+passed nine source-matched invariants, original TLS, five pinned source roles,
+support, and private WSS before and after a cold boot. The
+[schema-2 report](2026-12-05-m02-skipped-span-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m02-skipped-span-arm64-containerd-detail.json)
+have zero local `skipped_span` validator issues. This proposes **39/100**,
+subject to this case's PR and main CI. The `major_actions`
+and `below_floor` cases still lack qualifying published managed-image spans.
+Visual browser acceptance and independent non-author human acceptance remain
+open. Managed updates remain unqualified for production; private receipts,
+credentials, handoff, and VM disks stay outside this repo.
+
+## December 5, 2026: ARM64/containerd authorization and protocol boundary — thirty-seventh and thirty-eighth of 100
 
 A fresh published `v1.7.1` source on Docker's containerd image store ran
 helper 0.11.1 with populated synthetic data, separate attachment and backup
@@ -26,7 +53,8 @@ support, private WSS, and nine source-matched invariants survived a cold boot.
 The [schema-2 report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m14-authorization-protocol-arm64-containerd-detail.json)
 have zero local `authorization` and `protocol_boundary` validator issues.
-These propose **38/100**, subject to this case's PR and main CI. Visual
+These bring the accepted matrix to **38/100** after [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280)
+and its [five-check main run](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209). Visual
 browser acceptance and independent non-author
 human acceptance remain open. Managed updates remain unqualified for
 production; private receipts, credentials, handoff, and VM disks stay outside
