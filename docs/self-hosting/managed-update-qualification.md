@@ -6,10 +6,10 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirty-nine accepted bounded cases do not
+separately. Forty accepted bounded cases do not
 complete the matrix.
 
-## December 5 ARM64 M04 unsupported ownership — candidate fortieth case
+## December 5 ARM64 M04 unsupported ownership — fortieth of 100
 
 Four separate fresh ARM64 guests exercised manual Docker Compose,
 source-build Compose, Portainer-managed Docker Standalone, and host PHP-FPM
@@ -90,7 +90,7 @@ configured origin. The allowlisted receipt archive has SHA-256
 `34edb07560f465b41b782a2c3d717316b2028d2dba02e6430814b04aa6483221`.
 
 The [bounded observation](evidence/managed-update/2026-12-05-m04-ownership-arm64-observation.json)
-retains those hashes. The [proposed schema-2 M04 report](evidence/managed-update/2026-12-05-m04-ownership-arm64-containerd-schema2.json)
+retains those hashes. The [schema-2 M04 report](evidence/managed-update/2026-12-05-m04-ownership-arm64-containerd-schema2.json)
 binds all four owner refusals to separate source/restore VM identities, the
 ordinary backup and restore, four-stage run-keyed nine-invariant checks, and
 the exact public source/target chain verified in the earlier M02 report. The
@@ -98,8 +98,9 @@ owner-specific fields also retain Portainer stack readback, the public source
 build's baked commit, and the host-PHP runtime after cold boot. Its
 M04 case has zero local validator issues. The target was not pulled or applied
 by an unsupported owner. The source-build restore's `1.7.1-dev` warning is
-recorded as release identity unverified. This is a proposed ARM64/containerd
-case, pending review and CI; the accepted matrix remains **39/100**. The
+recorded as release identity unverified. [PR #1286](https://github.com/adamgreenwell/wayfindr/pull/1286)
+and its [main CI run](https://github.com/adamgreenwell/wayfindr/actions/runs/47553692586)
+accept this ARM64/containerd case, bringing the matrix to **40/100**. The
 other three platform/store lanes and independent non-author acceptance remain
 open. The full validator exits 2 for the missing matrix, not for this local
 M04 case.
@@ -1697,6 +1698,9 @@ and its [main run](https://github.com/adamgreenwell/wayfindr/actions/runs/475293
 The ARM64/containerd M02 skipped-patch case above brings the accepted matrix
 to **39/100** after [PR #1281](https://github.com/adamgreenwell/wayfindr/pull/1281)
 and its [main run](https://github.com/adamgreenwell/wayfindr/actions/runs/47532280624).
+The four-owner ARM64/containerd M04 case above brings it to **40/100** after
+[PR #1286](https://github.com/adamgreenwell/wayfindr/pull/1286) and its
+[main run](https://github.com/adamgreenwell/wayfindr/actions/runs/47553692586).
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
