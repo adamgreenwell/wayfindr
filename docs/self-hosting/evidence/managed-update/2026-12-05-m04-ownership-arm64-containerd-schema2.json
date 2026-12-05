@@ -230,7 +230,10 @@
               }
             }
           },
-          "observer_receipt_sha256": "c4ef82e3c54396e3dbde5ab8c2f1d858f49694ad4f768e474e621b145a65ed43"
+          "observer_receipt_sha256": "c4ef82e3c54396e3dbde5ab8c2f1d858f49694ad4f768e474e621b145a65ed43",
+          "owner_proof": {
+            "manual_compose_install_verified": true
+          }
         },
         {
           "owner": "deployment-platform",
@@ -385,7 +388,11 @@
               }
             }
           },
-          "observer_receipt_sha256": "7d271cb3c95e6caae12017e72c708f457e6362f1cfe9d58f611ce1f3a9559361"
+          "observer_receipt_sha256": "7d271cb3c95e6caae12017e72c708f457e6362f1cfe9d58f611ce1f3a9559361",
+          "owner_proof": {
+            "portainer_stack_created_and_read_back": true,
+            "portainer_stack_read_back_after_cold_boot": true
+          }
         },
         {
           "owner": "source-build",
@@ -540,7 +547,12 @@
               }
             }
           },
-          "observer_receipt_sha256": "9babd03903b796be9d3552d2b6452f0de3bb69aef271096107a07631d1107596"
+          "observer_receipt_sha256": "9babd03903b796be9d3552d2b6452f0de3bb69aef271096107a07631d1107596",
+          "owner_proof": {
+            "clean_public_checkout_verified": true,
+            "baked_commit_in_running_web_verified": true,
+            "fresh_restore_checkout_rebuilt_with_baked_commit": true
+          }
         },
         {
           "owner": "host-php",
@@ -695,7 +707,13 @@
               }
             }
           },
-          "observer_receipt_sha256": "34edb07560f465b41b782a2c3d717316b2028d2dba02e6430814b04aa6483221"
+          "observer_receipt_sha256": "34edb07560f465b41b782a2c3d717316b2028d2dba02e6430814b04aa6483221",
+          "owner_proof": {
+            "runtime_profile": "host",
+            "php_version": "8.4.28",
+            "docker_absent_after_cold_boot": true,
+            "php_fpm_postgres_redis_caddy_after_cold_boot": true
+          }
         }
       ],
       "command_profile": "manual_owner_refusal_ordinary_restore_v1"

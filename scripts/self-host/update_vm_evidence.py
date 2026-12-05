@@ -442,9 +442,25 @@ def m04_vm(value):
 
 
 def m04_owner(value):
-    object_shape(value, {"owner", "source_vm", "restore_vm", "source", "plan", "backup", "restore", "synthetic",
+    object_shape(value, {"owner", "source_vm", "restore_vm", "source", "owner_proof", "plan", "backup", "restore", "synthetic",
                          "observer_receipt_sha256"})
     enum(value["owner"], M04_OWNERS)
+    proof = value["owner_proof"]
+    if value["owner"] == "external-docker":
+        proof_flags = {"manual_compose_install_verified"}
+    elif value["owner"] == "source-build":
+        proof_flags = {"clean_public_checkout_verified", "baked_commit_in_running_web_verified",
+                       "fresh_restore_checkout_rebuilt_with_baked_commit"}
+    elif value["owner"] == "host-php":
+        proof_flags = {"docker_absent_after_cold_boot", "php_fpm_postgres_redis_caddy_after_cold_boot"}
+    else:
+        proof_flags = {"portainer_stack_created_and_read_back", "portainer_stack_read_back_after_cold_boot"}
+    object_shape(proof, proof_flags | ({"runtime_profile", "php_version"} if value["owner"] == "host-php" else set()))
+    for key in proof_flags:
+        boolean(proof[key])
+    if value["owner"] == "host-php":
+        enum(proof["runtime_profile"], {"host"})
+        pattern(proof["php_version"], re.compile(r"8\.4\.[0-9]+\Z"))
     for key in ("source_vm", "restore_vm"):
         m04_vm(value[key])
     source = value["source"]
@@ -527,6 +543,9 @@ def qualified_m04(item, artifacts, environments, issues):
         if after["boot_id_before"] == after["boot_id_after"]:
             issues.add("reboot_unverified")
         identity = entry["source"]
+        proof = entry["owner_proof"]
+        if not all(fact for fact in proof.values() if type(fact) is bool):
+            issues.add("unsupported_ownership_unverified")
         expected_provenance = {"external-docker": "published_image", "deployment-platform": "published_image",
                                "source-build": "public_source_build", "host-php": "public_host_source"}[name]
         expected_version = source["tag"][1:] + ("-dev" if name == "source-build" else "")

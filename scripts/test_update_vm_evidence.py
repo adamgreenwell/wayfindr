@@ -199,10 +199,17 @@ def complete_fixture():
                         "boot_id_after": identifier(prefix + stage + ("boot-after" if stage == "restore" else "boot-before"))}
             baked_version = source["tag"][1:] + ("-dev" if owner == "source-build" else "")
             status, exit_code = ("identity_unknown", 78) if owner == "source-build" else ("blocked", 78) if host_php else ("update_available", 0)
+            proof = ({"manual_compose_install_verified": True} if owner == "external-docker" else
+                     {"clean_public_checkout_verified": True, "baked_commit_in_running_web_verified": True,
+                      "fresh_restore_checkout_rebuilt_with_baked_commit": True} if owner == "source-build" else
+                     {"runtime_profile": "host", "php_version": "8.4.28", "docker_absent_after_cold_boot": True,
+                      "php_fpm_postgres_redis_caddy_after_cold_boot": True} if host_php else
+                     {"portainer_stack_created_and_read_back": True, "portainer_stack_read_back_after_cold_boot": True})
             owners.append({"owner": owner, "source_vm": vm("source"), "restore_vm": vm("restore"),
                            "source": {"tag": source["tag"], "commit": source["commit"],
                                       "provenance": "public_host_source" if host_php else "public_source_build" if owner == "source-build" else "published_image",
                                       "baked_version": baked_version, "identity_verified": True},
+                           "owner_proof": proof,
                            "plan": {"status": status, "planner_exit": exit_code, "reported_owner": owner,
                                     "helper_enrolled": False, "managed_eligible": False, "managed_execution_available": False,
                                     "ownership_blocker_present": True, "manual_guidance_verified": True,
@@ -285,6 +292,15 @@ class EvidenceTests(unittest.TestCase):
             self.assertEqual(detail["independent_handoff_sha256"], owner["restore"]["handoff_sha256"])
             self.assertEqual(detail["source_vm_machine_id"], owner["source_vm"]["machine_id"])
             self.assertEqual(detail["restore_vm_machine_id"], owner["restore_vm"]["machine_id"])
+            if owner["owner"] == "host-php":
+                self.assertEqual(bounded["host_php"]["reported_runtime_profile"], owner["owner_proof"]["runtime_profile"])
+                self.assertEqual(bounded["host_php"]["php_version"], owner["owner_proof"]["php_version"])
+                self.assertEqual(detail["restore_cold_boot_docker_absent"], owner["owner_proof"]["docker_absent_after_cold_boot"])
+            if owner["owner"] == "deployment-platform":
+                self.assertEqual(bounded["deployment_platform"]["platform_stack_created_and_read_back"],
+                                 owner["owner_proof"]["portainer_stack_created_and_read_back"])
+                self.assertEqual(detail["restore_cold_boot_portainer_stack_read_back"],
+                                 owner["owner_proof"]["portainer_stack_read_back_after_cold_boot"])
         local_issues = set()
         EVIDENCE.qualified_scenario(case, {}, {item["id"]: item for item in report["environments"]}, local_issues, None, 2)
         self.assertEqual(set(), local_issues)
@@ -322,6 +338,19 @@ class EvidenceTests(unittest.TestCase):
         host["source_vm"]["docker_engine"] = False
         host["restore_vm"]["image_store"] = "containerd"
         self.assert_refused("vm_isolation_unverified")
+
+    def test_m04_requires_platform_and_host_runtime_proof(self):
+        case = self.case("unsupported_ownership")
+        platform = next(item for item in case["owners"] if item["owner"] == "deployment-platform")
+        platform["owner_proof"]["portainer_stack_read_back_after_cold_boot"] = False
+        self.assert_refused("unsupported_ownership_unverified")
+        platform["owner_proof"]["portainer_stack_read_back_after_cold_boot"] = True
+        host = next(item for item in case["owners"] if item["owner"] == "host-php")
+        host["owner_proof"]["runtime_profile"] = "docker"
+        self.assert_refused("schema_invalid")
+        host["owner_proof"]["runtime_profile"] = "host"
+        host["owner_proof"]["php_fpm_postgres_redis_caddy_after_cold_boot"] = "true"
+        self.assert_refused("schema_invalid")
 
     def test_m04_restore_and_erasure_must_match_each_owner(self):
         case = self.case("unsupported_ownership")

@@ -93,7 +93,9 @@ The [bounded observation](evidence/managed-update/2026-12-05-m04-ownership-arm64
 retains those hashes. The [proposed schema-2 M04 report](evidence/managed-update/2026-12-05-m04-ownership-arm64-containerd-schema2.json)
 binds all four owner refusals to separate source/restore VM identities, the
 ordinary backup and restore, four-stage run-keyed nine-invariant checks, and
-the exact public source/target chain verified in the earlier M02 report. Its
+the exact public source/target chain verified in the earlier M02 report. The
+owner-specific fields also retain Portainer stack readback, the public source
+build's baked commit, and the host-PHP runtime after cold boot. Its
 M04 case has zero local validator issues. The target was not pulled or applied
 by an unsupported owner. The source-build restore's `1.7.1-dev` warning is
 recorded as release identity unverified. This is a proposed ARM64/containerd
