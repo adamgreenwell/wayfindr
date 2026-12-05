@@ -1,5 +1,29 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/classic unverified identity — twenty-second of 100
+
+On a fresh published `v1.7.1` source with helper 0.11.1, a controlled
+recorded-commit conflict produced `identity_conflict`. The helper blocked at
+`plan_reported` with `identity_unverified` before mutation, and authenticated
+Review and Start both returned `409 plan_not_ready`. All five original source
+roles and the signed origin kept serving. An ordinary manual backup made after
+the refusal passed archive and offsite byte checks. A later erasure committed.
+
+A separate fresh VM verified the 16-file handoff and ordinarily restored the
+source without force. Seven restore checks, nine invariants, original TLS,
+five roles, private WSS, and support passed before and after a cold boot. The
+[schema-2 report](2026-12-05-m03-legacy-identity-arm64-classic-schema2.json)
+and [bounded detail](2026-12-05-m03-legacy-identity-arm64-classic-detail.json)
+have SHA-256 hashes
+`474888f2ea45bc2846e364683d1505adb6f2c686de8107cd2ffc7bae6d325e75`
+and `8592a31963294e8c55dce6e65e0c986541f9b2251e419ff619692aec35ec8df1`,
+respectively. The local `legacy_identity` validator has no case issues,
+making **22/100** accepted cases. This case exercises an unverified recorded
+identity, not a genuinely old running image. The full matrix and independent
+human acceptance remain open; managed updates remain unqualified for
+production. Private receipts, credentials, and VM disks stay outside this
+repository.
+
 ## December 5, 2026: ARM64/classic stale services — twenty-first of 100
 
 A fresh published `v1.7.1` source and helper 0.11.1 passed a reviewed
