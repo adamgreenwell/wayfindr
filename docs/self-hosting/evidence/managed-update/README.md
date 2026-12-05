@@ -1,5 +1,31 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd duplicate requests — twenty-ninth of 100
+
+A separate fresh published `v1.7.0` source used Docker's containerd image
+store, helper 0.11.0, populated local and S3 attachments, and a distinct
+offsite backup gateway. The authenticated operator replayed the same Plan
+request and received the same operation. One Start followed by the same Cancel
+request twice settled at `cancelled / previous_serving_verified` before
+mutation, with the five source role IDs and nine fixture checks unchanged.
+
+A new Plan request was replayed and again retained its operation and Plan.
+One Start updated to the pinned published `v1.7.1` target; replaying that Start
+after terminal success returned the same operation. The history contains just
+the cancelled and successful operations, and the success journal contains one
+start, backup, migration intent, and migration verification event each. Five
+fresh target roles, signed origin, private WSS, support, a retained offsite
+archive, and nine synthetic checks passed. After a synthetic visitor erasure,
+a distinct fresh VM validated the 15-file private handoff and ordinarily
+restored the source archive without force. Its original TLS, five source image
+roles, erasure replay, nine invariants, support, and private WSS survived a cold
+boot. The [schema-2 report](2026-12-05-m07-duplicate-requests-arm64-containerd-schema2.json)
+and [bounded replay detail](2026-12-05-m07-duplicate-requests-arm64-containerd-replay.json)
+have zero local `duplicate_requests` validator issues, raising the accepted
+total to **29/100**. The full matrix and independent human acceptance remain
+open; managed updates remain unqualified for production. Private receipts,
+credentials, handoff, and VM disks stay outside this repository.
+
 ## December 5, 2026: ARM64/containerd conflicting operations — twenty-eighth of 100
 
 A fresh published `v1.7.0` source with Docker's containerd image store,
