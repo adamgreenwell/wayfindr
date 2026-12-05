@@ -1,5 +1,34 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd metadata and pull failures — twenty-fourth and twenty-fifth of 100
+
+A fresh published `v1.7.0` source and helper 0.11.0 served the populated
+synthetic fixture. One authenticated `v1.7.1` Plan with `api.github.com`
+denied inside the web container blocked at `prepare_failed` before mutation.
+After clearing that fault, one separately reviewed Start with an uncached
+target and a refusing Docker-daemon HTTPS proxy ended `failed_safe /
+previous_serving_verified` before migration or protective archive capture.
+A direct pull confirmed the denial. The five source IDs, their selected ARM64
+manifest, signed origin, support, and nine data invariants survived. The
+operator status route briefly returned `503`; Start was not replayed.
+
+A new Plan and one Start after fault removal succeeded on the exact published
+target, retained its protective archive, and passed migrations, five target
+roles, origin, WSS, support, and data checks. A later erasure committed. A
+different fresh VM verified the private handoff and ordinarily restored that
+source archive without force. Seven checks, nine post-erasure invariants,
+original TLS, five source roles, private WSS, and support passed before and
+after a cold boot. The [schema-2 report](2026-12-05-m05-metadata-and-pull-failure-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m05-metadata-and-pull-failure-arm64-containerd-detail.json)
+have SHA-256 hashes
+`7e80b7f2067b376558a461a43e91cb203b13ec9ca3435e6737febfd2ffb5adf6`
+and `f3f31ab6c6cd351470e1e2bc87d7f40d9d7c84f3798729c03535c09c57f3ce66`,
+respectively. Both local M05 validator cases have no issues, making **25/100**
+accepted cells. The full matrix and independent human acceptance remain open;
+managed updates remain unqualified for production. The source had no offsite
+backup service; private receipts, the handoff, and VM disks stay outside this
+repository.
+
 ## December 5, 2026: ARM64/containerd unverified identity — twenty-third of 100
 
 On a fresh published `v1.7.1` source with Docker's containerd image store and

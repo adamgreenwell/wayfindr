@@ -6,7 +6,41 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Twenty-three accepted cases do not complete the matrix.
+separately. Twenty-five accepted cases do not complete the matrix.
+
+## December 5 ARM64/containerd M05 metadata and pull failures — twenty-fourth and twenty-fifth of 100
+
+On a fresh Ubuntu 24.04 ARM64 VM using Docker's containerd image store, the
+published `v1.7.0` source and helper 0.11.0 served a populated synthetic
+installation. Denying `api.github.com` **inside the web container**, where the
+Plan executes, made one authenticated `v1.7.1` Plan stop at `blocked /
+prepare_failed` before mutation. A host-only mapping was first tried as a
+control; it did not affect the web container and produced an ordinary Plan.
+That control was never started. After clearing the effective metadata fault,
+a different reviewed Plan led to one Start with an uncached target and a
+Docker-daemon-only refusing HTTPS proxy. A direct Docker pull confirmed the
+denial. The operation ended `failed_safe / previous_serving_verified` at
+artifact verification, before migration or protective archive capture. The
+operator status route briefly returned `503`; the Start was not replayed.
+
+The five original source container IDs, their selected ARM64 manifests,
+signed origin, nine synthetic invariants, and support flow remained intact.
+After clearing the proxy, a **new** ordinary Plan and one Start reached
+`succeeded / serving_verified` on the exact published target. Migrations,
+five target roles, signed origin, private WSS, support flow, and the retained
+protective archive passed. A later synthetic visitor erasure committed.
+
+A separate fresh VM verified the private handoff and ordinarily restored the
+exact `v1.7.0` source archive without force. Seven restore checks, original
+TLS, five source roles with the selected ARM64 manifest, private WSS, support
+flow, and all nine post-erasure invariants passed before and after a cold boot
+with a changed boot ID. The [schema-2 report](evidence/managed-update/2026-12-05-m05-metadata-and-pull-failure-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m05-metadata-and-pull-failure-arm64-containerd-detail.json)
+have zero local `metadata_failure` or `pull_failure` validator issues. These
+raise the accepted total to **25/100**. The source had no offsite backup
+service; the retained archive was copied through the verified private handoff
+to the independent restore VM. Other matrix cells and independent human
+acceptance remain open; managed updates remain **unqualified for production**.
 
 ## December 5 ARM64/containerd M03 unverified identity — twenty-third of 100
 
@@ -1155,8 +1189,9 @@ ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases, the
 two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M10,
 M11, M12 and the ARM64/classic M14 authorization and protocol cases above are
 the accepted cases so far, alongside all three ARM64/classic M13 fault cases,
-the M02 skipped patch case, and the ARM64/classic and ARM64/containerd M03
-unverified identity cases, **23/100** in total.
+the M02 skipped patch case, the ARM64/classic and ARM64/containerd M03
+unverified identity cases, and the ARM64/containerd M05 metadata and pull
+failures, **25/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
