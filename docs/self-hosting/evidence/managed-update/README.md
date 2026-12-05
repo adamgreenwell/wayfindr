@@ -1,5 +1,34 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd interrupted migration — proposed thirty-fourth of 100
+
+A fresh published `v1.7.1` source used Docker's containerd image store,
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. One authenticated, reviewed Start targeted the
+exact published `v1.7.2` image. After archive custody, a real PostgreSQL
+relation lock held the named migration command at durable `migration_intent`.
+The helper restarted while that migration container was running and waiting.
+Its generation changed, but the same operation remained `recovery_required`
+with both holds and the archive intact. The original migration container then
+exited zero without a restart; the journal stayed held. One explicit
+`recover-apply` finished the same operation at `succeeded / serving_verified`
+with a complete migration receipt. Five pinned target roles, signed origin,
+private WSS, support, and nine unchanged invariants passed.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the private
+handoff and ordinarily restored the source archive without force. It
+rehydrated remote bytes, replayed erasure, and passed nine source-matched
+invariants, original TLS, five source roles, support, and private WSS before
+and after a cold boot. The [schema-2 report](2026-12-05-m12-interrupted-migration-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m12-interrupted-migration-arm64-containerd-detail.json)
+have zero local `interrupted_migration` validator issues. This proposes
+**34/100**, subject to PR and main CI. The published target had zero pending
+DDL, so this exercises the real migration command boundary rather than
+interrupted DDL. Browser session broadcast authorization and independent
+non-author human acceptance remain open. Managed updates remain unqualified
+for production; private receipts, credentials, handoff, and VM disks stay
+outside this repo.
+
 ## December 5, 2026: ARM64/containerd VM reboot — thirty-third of 100
 
 A fresh published `v1.7.1` source used Docker's containerd image store,
