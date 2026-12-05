@@ -1089,8 +1089,8 @@ does not pass every scenario in the row. The four ARM64 M01 cases, two
 ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases, the
 two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M10,
 M11, M12 and the ARM64/classic M14 authorization and protocol cases above are
-the accepted cases so far, alongside the M13 broken realtime and M02 skipped
-patch cases, **19/100** in total.
+the accepted cases so far, alongside all three ARM64/classic M13 fault cases
+and the M02 skipped patch case, **21/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
