@@ -1,0 +1,63 @@
+{
+  "architecture": "arm64",
+  "conflict": {
+    "archive_retained": true,
+    "checkpoint": "serving_verified",
+    "conflicting_plan_http": 409,
+    "migrations_verified": true,
+    "offsite_uploaded": true,
+    "one_operation_in_history": true,
+    "operation_id": "1980fb82-8f09-402e-a8f1-76eefcf0803c",
+    "original_operation_preserved": true,
+    "phase": "succeeded",
+    "post_archive_erasure_committed": true,
+    "private_wss": true,
+    "reason": "helper_refused:operation_busy",
+    "start_http": 202,
+    "support_flow": true
+  },
+  "image_store": "containerd",
+  "independent_restore": {
+    "all_nine_invariants": true,
+    "cold_boot": true,
+    "distinct_machine": true,
+    "five_exact_source_roles": true,
+    "handoff_sha256": "2a80e20df86e2015a8b3ddd15c919c1f7191a06cf5127d1db7b4b3cdca1261ce",
+    "machine_id": "8d8c3884a7bf489595734375565533f3",
+    "original_tls_leaf": true,
+    "private_wss_postboot": true,
+    "private_wss_preboot": true,
+    "restore_receipts_sha256": "9498fa3a7dfb8ae3f6dbe846d939e7e4bbd63ba53c147f36e026bae2858351c9",
+    "seven_checks": true,
+    "source_receipts_sha256": "5c0745b6199ec7730a53f3ab0724b8501496db8bf24928a41ad0f8ebf08270af",
+    "support_flow_postboot": true,
+    "support_flow_preboot": true,
+    "unforced_archive_restore": true
+  },
+  "limits": [
+    "The 100-case published-artifact matrix remains incomplete.",
+    "Independent non-author human acceptance remains outstanding.",
+    "Managed updates remain unqualified for production."
+  ],
+  "local_validator_case_issues": [],
+  "run_id": "932d62be-4f0a-57ef-aae2-5b6f2a1f75fd",
+  "scenario_ids": [
+    "conflicting_operations"
+  ],
+  "schema": 1,
+  "schema2_report_sha256": "0b9bb8ed90ec992aa70f37821384a0af4cc5bbff99f24b006aefff6fb567ff58",
+  "source": {
+    "index_digest": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "local_image_id": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "machine_id": "d5ad322802164b839d401a73e5717c32",
+    "nine_invariants_before": true,
+    "tag": "v1.7.0"
+  },
+  "target": {
+    "five_roles_fresh": true,
+    "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "local_image_id": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "nine_invariants_after": true,
+    "tag": "v1.7.1"
+  }
+}

@@ -1,5 +1,28 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd conflicting operations — twenty-eighth of 100
+
+A fresh published `v1.7.0` source with Docker's containerd image store,
+helper 0.11.0, populated local and S3 attachments, and an offsite backup
+gateway accepted one authenticated `v1.7.1` Start. An overlapping, differently
+identified Plan returned `409 helper_refused:operation_busy` and left the
+original operation and Plan intact. The one accepted operation completed at
+`succeeded / serving_verified` on the pinned target, with verified migrations,
+five fresh roles, signed origin, a retained archive uploaded offsite, nine
+synthetic checks, private WSS, and visitor-to-agent support.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the 15-file
+private handoff and ordinarily restored the source archive without force.
+Seven restore checks, nine post-erasure invariants, original TLS, five source
+roles, private WSS, and support passed. A cold boot changed the boot ID and
+preserved those checks. The
+[schema-2 report](2026-12-05-m07-conflicting-operations-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m07-conflicting-operations-arm64-containerd-detail.json)
+have zero local `conflicting_operations` validator issues, raising the accepted
+total to **28/100**. The full matrix and independent human acceptance remain
+open; managed updates remain unqualified for production. Private receipts,
+credentials, handoff, and VM disks stay outside this repository.
+
 ## December 5, 2026: ARM64/containerd backup failure — twenty-seventh of 100
 
 A fresh published `v1.7.0` source with Docker's containerd image store,
