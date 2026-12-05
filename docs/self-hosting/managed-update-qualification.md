@@ -6,7 +6,43 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirteen accepted cases do not complete the matrix.
+separately. Fourteen accepted cases do not complete the matrix.
+
+## December 4 populated ARM64/classic interrupted migration — fourteenth of 100
+
+A fresh published `v1.7.1` source with helper 0.11.1 began one managed
+`v1.7.2` operation. After the protective archive and assessment completed, a
+disposable PostgreSQL relation lock held the real named migration one-off at
+its database boundary. The helper had durably recorded `migration_intent` and
+`mutation_started`; the migration container was running and waiting on the
+lock. Restarting the systemd helper changed its generation and left the same
+operation in `recovery_required`, with both app and protection holds owned,
+the archive in custody and migration unverified. Releasing the lock let the
+one-off exit successfully, but the journal stayed held. No automatic retry,
+fallback or serving claim followed that ambiguous interruption.
+
+The migration receipt showed the one-off completed with zero pending schema
+migrations in this published target. After checking that receipt, custody and
+the stopped one-offs, an explicit `recover-apply` finished the **same**
+operation at `succeeded / serving_verified`. Five pinned target roles, the
+signed origin, private WSS, support flow and nine data checks passed. A later
+erasure changed only the expected tombstone digest. This case tests the real
+migration command and recovery boundary, not an interrupted DDL statement.
+
+A distinct fresh VM verified the exact retained source archive with the
+effective keys, restored `v1.7.1` without force and replayed the erasure from
+the latest ledger. The nine run-keyed checks matched across source, target,
+post-erasure and restored stages. Original TLS, surviving local and remote
+S3 binaries, five source-image roles, private WSS and the visitor-to-agent
+support flow passed. The restored guest passed data, storage, TLS, WSS and
+support checks again after a cold boot.
+
+The [schema-2 interrupted-migration report](evidence/managed-update/2026-12-04-m12-interrupted-migration-arm64-classic-schema2.json)
+and [bounded run detail](evidence/managed-update/2026-12-04-m12-interrupted-migration-arm64-classic-detail.json)
+record this run. The local `interrupted_migration` validator has no case
+issues, making **14/100** accepted cases. The other matrix cells and
+independent human acceptance remain open; managed updates remain
+**unqualified for production**.
 
 ## December 4 populated ARM64/classic same-guest reboot — thirteenth of 100
 
@@ -790,8 +826,8 @@ The scenario identifiers below are the evidence contract identifiers. A grouped
 row requires separate observations for each identifier; one successful operation
 does not pass every scenario in the row. The four ARM64 M01 cases, two
 ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases, the
-two ARM64/classic M07 cases and one ARM64/classic M09 case above are the only
-accepted cases so far.
+two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M11
+and M12 above are the only accepted cases so far.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
