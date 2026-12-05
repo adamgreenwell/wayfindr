@@ -6,7 +6,40 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Seventeen accepted cases do not complete the matrix.
+separately. Eighteen accepted cases do not complete the matrix.
+
+## December 4 ARM64/classic M13 broken realtime — eighteenth of 100
+
+A fresh Ubuntu 24.04 ARM64/classic VM installed the exact published `v1.7.1`
+image and upgraded the enrolled helper from published 0.11.0 to 0.11.1. Its
+populated fixture and configured browser WSS path passed before a reviewed
+`v1.7.2` Plan. A disposable Caddy fault then returned `503` only on `/app/*`:
+the signed HTTPS `/up` route still returned `200`, while the actual private
+channel nonce probe failed with `managed_apply_realtime_unverified`.
+
+One authorized Start reached `recovery_required / apply_release_intent` at
+revision 18 with `runtime_verification_failed`, after archive custody and
+migration. The app and protection holds remained owned, the runtime receipt
+was absent, and the held `/up` route returned `503`. Restoring the original
+proxy configuration and explicitly recovering the **same** operation reached
+`succeeded / serving_verified` at revision 29. The updated source passed nine
+data checks, private WSS delivery, a visitor and agent support flow, and real
+user-session `/broadcasting/auth` on a private agent channel; an unauthenticated
+request was refused.
+
+After the protective archive, a synthetic erasure committed. A separate fresh,
+unenrolled VM checked all 15 handoff file hashes, performed an ordinary unforced
+`v1.7.1` source restore, and replayed that erasure. Its nine invariants, original
+TLS leaf, five source image roles, private WSS and support flow passed before and
+after a cold boot with a changed boot ID.
+
+The [sanitized schema-2 report](evidence/managed-update/2026-12-04-m13-broken-realtime-arm64-classic-schema2.json)
+and [bounded run detail](evidence/managed-update/2026-12-04-m13-broken-realtime-arm64-classic-detail.json)
+have zero local `broken_realtime` validator issues. The full validator still
+exits `2` for the remaining matrix cells, platform/store combinations and the
+update-reboot gate. This raises the accepted total to **18/100**. The M13
+`stale_services` and `broken_origin` cases remain open; managed updates remain
+**unqualified for production**.
 
 ## December 4 ARM64/classic M14 authorization and protocol — sixteenth and seventeenth of 100
 
@@ -976,7 +1009,7 @@ does not pass every scenario in the row. The four ARM64 M01 cases, two
 ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases, the
 two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M10,
 M11, M12 and the ARM64/classic M14 authorization and protocol cases above are
-the accepted cases so far, **17/100** in total.
+the accepted cases so far, alongside the M13 broken realtime case, **18/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

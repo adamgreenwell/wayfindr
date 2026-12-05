@@ -1,0 +1,65 @@
+{
+  "claim": "qualified_native_detail",
+  "fault": {
+    "pre_start_health_http_status": 200,
+    "pre_start_realtime_probe": "managed_apply_realtime_unverified",
+    "pre_start_source_wss_verified": true,
+    "proxy_hash_after_recovery_matches_before": true,
+    "proxy_restored_before_recovery": true,
+    "scope": "guest Caddy /app/* path returned HTTP 503"
+  },
+  "independent_restore": {
+    "archive_sha256": "5d390005ef09ea6a8809db428205a684f3b96175c5b06ed285b9afdf0b8ceff1",
+    "cold_boot_changed_boot_id": true,
+    "erasure_replayed": true,
+    "five_source_roles_pinned": true,
+    "handoff_file_count": 15,
+    "machine_id": "1d6791e9f6c646ddae2ee8140d37e917",
+    "nine_invariants_verified": true,
+    "ordinary_unforced_restore": true,
+    "original_tls_leaf_preserved": true,
+    "private_wss_verified_after_cold_boot": true,
+    "private_wss_verified_before_cold_boot": true,
+    "source_machine_distinct": true,
+    "support_flow_verified_after_cold_boot": true,
+    "support_flow_verified_before_cold_boot": true
+  },
+  "limits": [
+    "one ARM64/classic case",
+    "no claim for stale_services or broken_origin",
+    "100-case matrix incomplete"
+  ],
+  "operation": {
+    "app_hold_owned": true,
+    "archive_custody_verified": true,
+    "held_checkpoint": "apply_release_intent",
+    "held_error": "runtime_verification_failed",
+    "held_health_http_status": 503,
+    "held_phase": "recovery_required",
+    "held_revision": 18,
+    "holds_released": true,
+    "mutation_started": true,
+    "operation_id": "27084064-cad6-4078-b637-46c1114104e8",
+    "plan_id": "65a4f47d774894e8bc1fa074f754b706bf92a5d9066ef51c0f53033834c5f33b",
+    "protection_hold_owned": true,
+    "recovery_checkpoint": "serving_verified",
+    "recovery_phase": "succeeded",
+    "recovery_revision": 29,
+    "recovery_same_operation": true,
+    "runtime_receipt_absent": true,
+    "single_start": true
+  },
+  "scenario": "broken_realtime",
+  "schema": 1,
+  "schema2_report_sha256": "92bd611e29fca4f5cf7b8b388dc77a7bf83ed742bf298c7ab852119c84595160",
+  "updated_source": {
+    "machine_id": "41cda61f2d8245428e91831fbcca9c60",
+    "nine_invariants_verified": true,
+    "post_archive_erasure_committed": true,
+    "post_erasure_nine_invariants_verified": true,
+    "private_wss_verified": true,
+    "support_flow_verified": true,
+    "unauthenticated_broadcast_auth_refused": true,
+    "user_session_broadcast_auth_verified": true
+  }
+}
