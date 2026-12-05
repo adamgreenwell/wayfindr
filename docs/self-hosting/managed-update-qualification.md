@@ -6,8 +6,37 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Forty accepted bounded cases do not
+separately. Forty-one accepted bounded cases do not
 complete the matrix.
+
+## December 5 ARM64/classic M04 unsupported ownership — forty-first of 100
+
+Fresh Ubuntu 24.04 ARM64 guests with Docker 29.1.3 and classic `overlay2`
+exercised manual Compose, a clean public source build, and Portainer CE
+2.39.0. Each owner refused managed execution through both CLI and
+authenticated operator Plans without changing the populated synthetic
+fixture. The host-PHP owner has no Docker image store; its separately
+recorded ARM64/containerd M04 source and restore proof is reused here, with
+no second host-PHP run claimed.
+
+Each classic-store Docker owner produced a local/remote-matched ordinary
+backup, erased one synthetic visitor, and restored on a distinct fresh VM.
+All nine post-erasure invariants, original TLS/proxy identity, seven runtime
+services, separate attachment and backup S3, signed HTTPS, and authenticated
+private WebSocket delivery passed after a cold boot. The fresh Portainer
+restore's empty database password was aligned with its sealed source
+configuration before Portainer finished reconciling the stack and the
+published archive restore succeeded. The source build's `1.7.1-dev` version
+does not establish release identity; its clean public checkout and baked
+commit were checked separately.
+
+The [schema-2 ARM64/classic M04 report](evidence/managed-update/2026-12-05-m04-ownership-arm64-classic-schema2.json)
+has zero local M04 issues. [PR #1288](https://github.com/adamgreenwell/wayfindr/pull/1288)
+merged at `f68cbfa945362c4075b0fa780615be33df9fb169`, and its
+[five main CI checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47561681033)
+passed. This brings the accepted bounded matrix to **41/100**. The two
+native AMD64 M04 lanes, other missing cases, and independent non-author
+acceptance remain open. Managed updates remain unqualified for production.
 
 ## December 5 ARM64 M04 unsupported ownership — fortieth of 100
 
