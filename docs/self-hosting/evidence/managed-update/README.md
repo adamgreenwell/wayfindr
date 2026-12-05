@@ -1,5 +1,37 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd long jobs — thirty-first of 100
+
+A fresh published `v1.7.1` source used Docker's containerd image store,
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. A real PostgreSQL transaction remained open
+past the writer-drain deadline while one authenticated Start targeted the
+published `v1.7.2` image. The helper held the fence and reported
+`recovery_required / drained` with `writer_unverified`, no protective archive,
+no migration, and no changed source role IDs. After the writer committed, an
+explicit `recover-apply` returned to `failed_safe / previous_serving_verified`.
+The source data and support flow passed again.
+
+A separate 70-second writer was still active when a new reviewed Start began.
+It committed while the helper remained fenced, before any archive existed.
+The update then reached `succeeded / serving_verified` with a retained offsite
+source archive, verified migrations, five pinned `v1.7.2` roles, signed origin,
+private WSS, support, and nine unchanged fixture checks. The HTTP sampler saw
+`502` after app drain and no successful login sample; it did not establish a
+`503` response contract. A synthetic visitor was erased after the archive.
+
+A distinct fresh VM validated the 16-file private handoff and ordinarily
+restored the exact `v1.7.1` source archive without force. It replayed the
+erasure, read back surviving local and remote attachments, and passed nine
+source-matched invariants, five source roles, original TLS, login, support,
+and private WSS before and after a cold boot. The
+[schema-2 report](2026-12-05-m08-long-jobs-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m08-long-jobs-arm64-containerd-detail.json)
+have zero local `long_jobs` validator issues, raising the bounded matrix to
+**31/100**. Browser session broadcast authorization and independent human
+acceptance remain open. Managed updates remain unqualified for production;
+private receipts, credentials, handoff, and VM disks stay outside this repo.
+
 ## December 5, 2026: ARM64/containerd operator network loss — thirtieth of 100
 
 On a separate fresh published `v1.7.0` source with Docker's containerd image

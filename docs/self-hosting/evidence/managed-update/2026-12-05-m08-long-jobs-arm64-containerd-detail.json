@@ -1,0 +1,77 @@
+{
+  "helper_version": "0.11.1",
+  "image_store": "containerd snapshotter",
+  "independent_restore": {
+    "archive_bytes": 28382,
+    "cold_boot_and_post_boot_checks_passed": true,
+    "exact_source_archive_sha256": "eb19282c0c4ed4edb4a7ed56016e641175946e80c949efdd58f0c101e1bc9b7e",
+    "five_source_image_roles_verified": true,
+    "fresh_distinct_unenrolled_vm": true,
+    "login_support_loop_and_private_wss_verified": true,
+    "no_force_restore": true,
+    "original_tls_leaf_root_and_proxy_preserved": true,
+    "post_archive_erasure_replayed": true,
+    "private_keys_latest_erasure_ledger_and_tls_transferred": true,
+    "source_matching_eight_invariants_and_changed_tombstone": true,
+    "surviving_local_and_remote_binaries_read_back": true
+  },
+  "limits": [
+    "The HTTP sampler saw 502 after app drain, not a 503 maintenance response; no successful new write was sampled.",
+    "The timeout branch had no protective archive by design, so the independent restore used the later successful branch retained source archive.",
+    "The ordinary offsite receipt checked existence and size; the second VM independently verified archive bytes.",
+    "The restore cold boot is not the separate managed-update vm_reboot case.",
+    "Browser session broadcast authorization and independent non-author human acceptance remain outside this run."
+  ],
+  "platform": "linux/arm64",
+  "scenario": "long_jobs",
+  "schema": 1,
+  "settled_branch": {
+    "backup_exit_code": 0,
+    "fenced_at": "2026-12-05T10:15:26.964697148Z",
+    "force_kill_exit_137_observed": false,
+    "migration_exit_code": 0,
+    "operation_id": "17811e19-e13f-443c-b269-0b406eaaedd2",
+    "post_fence_health_status_counts": {
+      "200": 81,
+      "502": 169
+    },
+    "post_fence_login_status_counts": {
+      "419": 78,
+      "502": 172
+    },
+    "sampled_post_login_successes": 0,
+    "source_nine_invariants_preserved": true,
+    "target_five_roles_and_signed_origin_verified": true,
+    "target_private_wss_verified": true,
+    "terminal_at": "2026-12-05T10:16:34Z",
+    "terminal_checkpoint": "serving_verified",
+    "terminal_phase": "succeeded",
+    "writer": "external PostgreSQL transaction with a 70-second sleep before commit",
+    "writer_active_observed_at": "2026-12-05T10:15:17.013501729Z",
+    "writer_commit_observed_at": "2026-12-05T10:16:27.213160124Z",
+    "writer_committed_before_protection": true,
+    "writer_probe_committed_rows_after_both_branches": 2
+  },
+  "source_release": "v1.7.1",
+  "target_release": "v1.7.2",
+  "timeout_branch": {
+    "explicit_recover_apply_after_writer_settled": true,
+    "fenced_at": "2026-12-05T10:10:41.111878028Z",
+    "held_backup_exit_code": 79,
+    "held_error": "writer_unverified",
+    "held_maintenance_owned": true,
+    "held_mutation_started": false,
+    "held_protective_archive_created": false,
+    "migration_started": false,
+    "operation_id": "9ab4c7ca-306e-438c-91df-8174e84559de",
+    "original_five_container_ids_preserved": true,
+    "recovery_required_at": "2026-12-05T10:12:41Z",
+    "source_nine_invariants_verified": true,
+    "source_signed_origin_and_wss_verified": true,
+    "terminal_checkpoint": "previous_serving_verified",
+    "terminal_error": "writer_unverified",
+    "terminal_phase": "failed_safe",
+    "writer": "external PostgreSQL transaction with a 185-second sleep before commit",
+    "writer_active_observed_at": "2026-12-05T10:10:30.803732941Z"
+  }
+}
