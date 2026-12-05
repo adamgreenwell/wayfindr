@@ -1,0 +1,56 @@
+{
+  "claim": "qualified_native_detail",
+  "independent_restore": {
+    "cold_boot_changed_boot_id": true,
+    "distinct_machine": true,
+    "erasure_replayed": true,
+    "handoff_file_count": 15,
+    "machine_id": "da1fbaa32d0a48788a9b7f84e14a2c38",
+    "nine_invariants": true,
+    "ordinary_unforced_restore": true,
+    "private_wss_pre_and_post_cold_boot": true,
+    "seven_fixture_checks": true,
+    "source_five_roles_pinned": true,
+    "source_tls_leaf_preserved": true,
+    "support_flow_pre_and_post_cold_boot": true
+  },
+  "limits": [
+    "one ARM64/classic case",
+    "100-case matrix incomplete"
+  ],
+  "operation": {
+    "archive_sha256": "dd8ae3b12129e530ec84bac7503d0831bd8d10461b2680d9994566956d2cc392",
+    "checkpoint": "serving_verified",
+    "holds_released": true,
+    "migration_verified": true,
+    "offsite_verified": true,
+    "operation_id": "225b67e6-1efc-45a5-a684-d96775b4b343",
+    "phase": "succeeded",
+    "plan_id": "3882e05df0a1a580da544e44b28cabe45721c287de822c0ada85fd7ec492319b",
+    "revision": 23,
+    "runtime_verified": true,
+    "single_start": true
+  },
+  "published_chain": {
+    "skipped": "v1.7.1",
+    "skipped_index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "source": "v1.7.0",
+    "source_index_digest": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "target": "v1.7.2",
+    "target_index_digest": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700"
+  },
+  "scenario": "skipped_span",
+  "schema": 1,
+  "schema2_report_sha256": "5f66c4c650fc46a5f0fa8cec4a4733c1adb7c9d4b922e218606d4fd67d5ae9d6",
+  "source": {
+    "five_source_roles_pinned": true,
+    "machine_id": "ff29cd24530d44c992d8ec3ef450160e",
+    "nine_invariants_before_after_erasure": true,
+    "post_archive_erasure_committed": true,
+    "source_private_wss": true,
+    "source_support_after_plan": true,
+    "source_support_before_plan": true,
+    "target_private_wss": true,
+    "target_support": true
+  }
+}
