@@ -6,7 +6,29 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Twenty-seven accepted cases do not complete the matrix.
+separately. Twenty-eight accepted cases do not complete the matrix.
+
+## December 5 ARM64/containerd M07 conflicting operations — twenty-eighth of 100
+
+On a fresh Ubuntu 24.04 ARM64 VM using Docker's containerd image store, a
+published `v1.7.0` source with helper 0.11.0 served a populated synthetic
+installation. One reviewed `v1.7.1` Plan led to one accepted Start. A
+differently identified Plan submitted during that operation returned
+`409 helper_refused:operation_busy`; the original operation and Plan were
+preserved. That operation reached `succeeded / serving_verified` on the
+exact published target, with verified migrations, five fresh roles, signed
+origin, nine fixture checks, private WSS, support, and a retained source
+archive uploaded offsite. A later synthetic visitor erasure committed.
+
+A distinct fresh VM validated the 15-file private handoff and ordinarily
+restored the source archive without force. Seven restore checks, nine
+post-erasure invariants, original TLS, five source roles, private WSS, and
+support passed. A cold boot changed the boot ID and preserved those checks.
+The [schema-2 report](evidence/managed-update/2026-12-05-m07-conflicting-operations-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m07-conflicting-operations-arm64-containerd-detail.json)
+have zero local `conflicting_operations` validator issues, raising the
+accepted total to **28/100**. Other matrix cells and independent human
+acceptance remain open. Managed updates remain **unqualified for production**.
 
 ## December 5 ARM64/containerd M06 backup failure — twenty-seventh of 100
 
@@ -1244,8 +1266,8 @@ M11, M12 and the ARM64/classic M14 authorization and protocol cases above are
 the accepted cases so far, alongside all three ARM64/classic M13 fault cases,
 the M02 skipped patch case, the ARM64/classic and ARM64/containerd M03
 unverified identity cases, and the ARM64/containerd M05 metadata and pull
-failures, plus the ARM64/containerd M06 disk and backup failures, **27/100** in
-total.
+failures, the ARM64/containerd M06 disk and backup failures, and the
+ARM64/containerd M07 conflicting-operations case, **28/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
