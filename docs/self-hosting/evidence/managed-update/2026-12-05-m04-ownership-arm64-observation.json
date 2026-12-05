@@ -92,9 +92,32 @@
     "authenticated_plan_host_snapshot_equal": true,
     "private_operator_archive_sha256": "2627bf0d2a37df63484d45b777695b5e3a28d41f273cd67dae56228ca5f360f5"
   },
+  "deployment_platform": {
+    "deployment": "Portainer CE 2.39.0 Docker Standalone stack through authenticated Portainer API",
+    "platform_stack_created_and_read_back": true,
+    "platform_endpoint_id": 1,
+    "platform_stack_id": 1,
+    "source_image": "ghcr.io/adamgreenwell/wayfindr:1.7.1@sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "published_image_commit_verified": true,
+    "signed_https_health": 200,
+    "runtime_services_running": 7,
+    "plan_status": "update_available",
+    "planner_exit": 0,
+    "reported_ownership": "deployment-platform",
+    "helper_enrolled": false,
+    "managed_eligible": false,
+    "managed_execution_available": false,
+    "ownership_blocker_present": true,
+    "manual_guidance_verified": true,
+    "before_after_host_snapshot_equal": true,
+    "updater_paths_absent": true,
+    "authenticated_plan_http_status": 503,
+    "authenticated_plan_reason": "installation_ineligible",
+    "authenticated_plan_host_snapshot_equal": true,
+    "private_receipt_archive_sha256": "ffe11d79a0382e5583018a3dda95dd1d59a7b90b7523506e4c56371187397d45"
+  },
   "limits": [
-    "A deployment-managed installation was not exercised.",
-    "No populated-data invariant set, backup, erasure, or independent restore was run in these three refusal observations.",
+    "No populated-data invariant set, backup, erasure, or independent restore was run in these four refusal observations.",
     "The full M04 case is not accepted into the 100-cell matrix."
   ]
 }
