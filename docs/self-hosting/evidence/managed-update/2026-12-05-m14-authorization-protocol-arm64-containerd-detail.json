@@ -1,0 +1,213 @@
+{
+  "claim": "qualified_native_detail",
+  "independent_restore": {
+    "boot_id_after": "0a450d66-2551-4d6d-8d81-ad0bed970a21",
+    "boot_id_before": "364ea654-348c-4dc8-98bf-8f1d3403966c",
+    "five_source_roles_pinned": true,
+    "handoff_file_count": 15,
+    "machine_id": "e126a4d35fc5448da667f400f964d595",
+    "nine_invariants_verified": true,
+    "ordinary_unforced_restore": true,
+    "original_tls_leaf_preserved": true,
+    "post_cold_boot_private_wss_verified": true,
+    "post_cold_boot_support_verified": true,
+    "pre_cold_boot_support_verified": true,
+    "source_archive_sha256": "c3c647cdec723e29ba848386e332ea3e7986f5d7dcd4340e24163eaa7517dc3b"
+  },
+  "matrix_cases_added": 2,
+  "native_protocol_refusals": {
+    "expired_nonce": "request_expired",
+    "forbidden_command": "request_invalid",
+    "forbidden_image": "request_invalid",
+    "forbidden_path": "request_invalid",
+    "installation_identity": "installation_mismatch",
+    "invalid_mac": "authentication_failed",
+    "malformed_nonce": "request_invalid",
+    "operation_unchanged": true,
+    "protocol_version": "protocol_unsupported",
+    "replayed_nonce": "replay_detected",
+    "root_only_action_from_client_uid": "authentication_failed",
+    "wrong_credential": "authentication_failed",
+    "wrong_peer_uid": "authentication_failed"
+  },
+  "operation": {
+    "operation_id": "e5fac617-cc79-410a-8b52-16ee1922389a",
+    "plan_id": "45441db04a4d634d54becd07ce0b0344e9b2c8165a7e5880705270faa8e7ad0f",
+    "pre_start_checkpoint": "plan_reported",
+    "pre_start_error": "execution_not_available",
+    "pre_start_mutation_started": false,
+    "pre_start_phase": "blocked",
+    "pre_start_revision": 4,
+    "terminal_checkpoint": "serving_verified",
+    "terminal_mutation_started": true,
+    "terminal_phase": "succeeded",
+    "terminal_revision": 23
+  },
+  "operator_http_observations": {
+    "cross_operation_request_id": {
+      "public_body_redacted": true,
+      "public_body_sha256": "6f26dfcc5f2b36685cc8333997f9ba0a4834add73e2706edc605ee599f70fed3",
+      "reason": "helper_refused:idempotency_conflict",
+      "status": 409
+    },
+    "forbidden_actor": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+      "reason": null,
+      "status": 422
+    },
+    "forbidden_command": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+      "reason": null,
+      "status": 422
+    },
+    "forbidden_force": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+      "reason": null,
+      "status": 422
+    },
+    "forbidden_image": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+      "reason": null,
+      "status": 422
+    },
+    "forbidden_path": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+      "reason": null,
+      "status": 422
+    },
+    "forbidden_start_command": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+      "reason": null,
+      "status": 422
+    },
+    "forbidden_start_force": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+      "reason": null,
+      "status": 422
+    },
+    "forbidden_start_image": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+      "reason": null,
+      "status": 422
+    },
+    "forbidden_start_path": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+      "reason": null,
+      "status": 422
+    },
+    "forbidden_start_release_tag": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c658000446ace6f48a7118e0ac17fd931a7852254bd2bd4f9e4b35095ddda2de",
+      "reason": null,
+      "status": 422
+    },
+    "guest_status": {
+      "public_body_redacted": true,
+      "public_body_sha256": "8031180d4d982a471ca97ef5a04e8d013d003c5c19e80d0a5f45401c4463ec27",
+      "reason": null,
+      "status": 401
+    },
+    "mfa_refused_plan": {
+      "public_body_redacted": true,
+      "public_body_sha256": "74306456b500d8d4c36ff9791638739f4829dd04ffe2a5044c841f0ed6b0dd9d",
+      "reason": null,
+      "redirect_path": "/dashboard/profile",
+      "status": 302
+    },
+    "mfa_refused_status_redirected": {
+      "public_body_redacted": true,
+      "public_body_sha256": "74306456b500d8d4c36ff9791638739f4829dd04ffe2a5044c841f0ed6b0dd9d",
+      "reason": null,
+      "redirect_path": "/dashboard/profile",
+      "status": 302
+    },
+    "missing_csrf": {
+      "public_body_redacted": true,
+      "public_body_sha256": "bb434aa96fb54f3c2b11879dcf335d2597954065ced876919f2c66dc7c2e36e8",
+      "reason": null,
+      "status": 419
+    },
+    "naturally_expired_reauthentication": {
+      "public_body_redacted": true,
+      "public_body_sha256": "751b3df83ddd731a13f4f5960ec5a9af2ed0d5647492a93543e1482b9343f961",
+      "reason": "reauthentication_required",
+      "status": 428
+    },
+    "no_reauthentication": {
+      "public_body_redacted": true,
+      "public_body_sha256": "751b3df83ddd731a13f4f5960ec5a9af2ed0d5647492a93543e1482b9343f961",
+      "reason": "reauthentication_required",
+      "status": 428
+    },
+    "operator_status": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c551fa9e0e450a917adfa92b1739a32bef23d1c0853923aa523f4c511d97a1d6",
+      "reason": null,
+      "status": 200
+    },
+    "plan_accepted": {
+      "checkpoint": "plan_reported",
+      "reviewed": true,
+      "status": 202
+    },
+    "role_refused_plan": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c55f00e261c5b095715b8af0a7ff4c11055a4dbb0196a112167cbf3fec35f0cb",
+      "reason": null,
+      "status": 403
+    },
+    "role_refused_status": {
+      "public_body_redacted": true,
+      "public_body_sha256": "c55f00e261c5b095715b8af0a7ff4c11055a4dbb0196a112167cbf3fec35f0cb",
+      "reason": null,
+      "status": 403
+    },
+    "stale_plan": {
+      "public_body_redacted": true,
+      "public_body_sha256": "507afb387049212be8f4448a3b285d061fa905f94eaf71e9c6b668240e6e5918",
+      "reason": "stale_plan",
+      "status": 409
+    },
+    "valid_reauthentication": {
+      "public_body_redacted": true,
+      "public_body_sha256": "b0089e4cc0a4f7fcbfa218ade4e886633560337aaebb9b2a3a2db09d88f9496c",
+      "reason": null,
+      "status": 200
+    },
+    "wrong_password": {
+      "public_body_redacted": true,
+      "public_body_sha256": "77583503d8aff6193dcb2811440f2de3a6f17714dbd98e9ea263aea1eb59d352",
+      "reason": null,
+      "status": 422
+    }
+  },
+  "schema": 1,
+  "schema2_report_sha256": "6e4a32f853c79bca484687feb1776414b1f629ba072d08f291507540606dd64d",
+  "source_serving_before_start": {
+    "five_source_roles_pinned": true,
+    "machine_id": "0310ef82fe4441ce84244acfa68b8d86",
+    "nine_invariants_verified": true,
+    "snapshot_observed_at_utc": "2026-12-05T13:13:38Z",
+    "source_private_wss_verified": true,
+    "source_support_verified": true,
+    "support_before_start": true
+  },
+  "updated_source": {
+    "erasure_ledger_committed": true,
+    "five_target_roles_pinned": true,
+    "nine_invariants_verified": true,
+    "private_wss_verified": true,
+    "protective_archive_sha256": "c3c647cdec723e29ba848386e332ea3e7986f5d7dcd4340e24163eaa7517dc3b",
+    "signed_origin_verified": true,
+    "support_flow_verified": true
+  }
+}
