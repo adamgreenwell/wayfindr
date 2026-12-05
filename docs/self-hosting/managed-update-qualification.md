@@ -6,7 +6,55 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirty accepted cases do not complete the matrix.
+separately. Thirty-two bounded cases do not complete the matrix.
+
+## December 5 ARM64/containerd M10 helper restart — thirty-second of 100
+
+A fresh published `v1.7.1` source on Docker's containerd image store used
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. Three distinct reviewed operations restarted
+the helper at preparation, after protected archive custody but before
+migration, and during the named migration one-off. Each retained its operation
+identity through a changed helper generation. Explicit reconciliation blocked
+preparation without mutation; explicit recovery of the pre-migration branch
+returned to the unchanged source. The migration branch retained its fences
+and archive until explicit recovery verified the same operation on the exact
+published `v1.7.2` target. Five pinned roles, signed origin, private WSS,
+support, and all nine invariants passed.
+
+After a synthetic visitor erasure, a distinct fresh VM ordinarily restored
+the source archive without force. It rehydrated remote bytes and passed nine
+source-matched invariants, original TLS, five source roles, private WSS, and
+support before and after a cold boot. The
+[schema-2 report](evidence/managed-update/2026-12-05-m10-helper-restart-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m10-helper-restart-arm64-containerd-detail.json)
+have zero local `helper_restart` validator issues, raising the bounded total
+to **32/100**. The target had zero pending DDL, so this covered durable intent
+and the migration command boundary, not interrupted DDL. Browser session
+broadcast authorization and independent non-author human acceptance remain
+open. Managed updates remain **unqualified for production**.
+
+## December 5 ARM64/containerd M08 long jobs — thirty-first of 100
+
+On a separate fresh published `v1.7.1` source, a PostgreSQL writer held a
+transaction past the drain deadline during one authenticated Start. The
+helper retained its fence at `recovery_required / drained` without archive
+or mutation. After that writer committed, explicit recovery failed safely
+to the unchanged source. A new reviewed Start with a separate long writer
+waited for its commit, then completed on the exact published `v1.7.2` target
+with retained source archive, five pinned roles, signed origin, private WSS,
+support, and nine unchanged fixture checks. After a synthetic visitor erasure,
+a distinct fresh VM ordinarily restored the source archive without force;
+remote bytes, erasure replay, nine source-matched checks, TLS, five source
+roles, private WSS, and support survived a cold boot.
+
+The [schema-2 report](evidence/managed-update/2026-12-05-m08-long-jobs-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m08-long-jobs-arm64-containerd-detail.json)
+have zero local `long_jobs` validator issues, raising the bounded total to
+**31/100**. The HTTP sampler saw `502` after app drain; it did not establish
+a `503` response contract. Browser session broadcast authorization and
+independent non-author human acceptance remain open. Managed updates remain
+**unqualified for production**.
 
 ## December 5 ARM64/containerd M09 network loss — thirtieth of 100
 

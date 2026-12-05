@@ -1,0 +1,71 @@
+{
+  "helper_version": "0.11.1",
+  "image_store": "containerd snapshotter",
+  "independent_restore": {
+    "archive_bytes": 28608,
+    "cold_boot_changed_boot_id": true,
+    "exact_source_archive_sha256": "bc8e7d495e9bec262fbacf001738298b8c074f473086e329afba836388ec7284",
+    "five_source_image_roles_verified": true,
+    "fresh_distinct_unenrolled_vm": true,
+    "login_support_loop_and_private_wss_verified": true,
+    "nine_invariants_and_original_tls_matched": true,
+    "no_force_restore": true,
+    "post_archive_erasure_replayed": true,
+    "post_boot_data_storage_tls_wss_and_support_verified": true,
+    "private_keys_latest_erasure_ledger_and_tls_transferred": true,
+    "surviving_local_and_remote_binaries_read_back": true
+  },
+  "interruptions": {
+    "possible_migration": {
+      "archive_custody_preserved": true,
+      "checkpoint": "migration_intent",
+      "database_relation_lock_wait_observed": true,
+      "executor_generation_changed": true,
+      "explicit_recover_apply": true,
+      "journal_held_after_oneoff_settled": true,
+      "migration_oneoff_completed": true,
+      "migration_oneoff_container_restart_count": 0,
+      "migration_verified_at_interruption": false,
+      "mutation_started": true,
+      "operation_id": "6ead99a8-acd8-42e5-91ae-b45d88b2d6ab",
+      "same_operation_terminal_checkpoint": "serving_verified",
+      "same_operation_terminal_phase": "succeeded"
+    },
+    "pre_migration": {
+      "archive_custody_preserved": true,
+      "assessment_oneoff_completed_after_lock_release": true,
+      "checkpoint": "data_protected",
+      "database_relation_lock_wait_observed": true,
+      "executor_generation_changed": true,
+      "explicit_recover_apply": true,
+      "journal_held_after_oneoff_settled": true,
+      "mutation_started": false,
+      "operation_id": "e3434661-4045-4e91-bc08-eb4b9e825120",
+      "same_operation_terminal_checkpoint": "previous_serving_verified",
+      "same_operation_terminal_phase": "failed_safe",
+      "source_nine_invariants_and_support_verified": true
+    },
+    "preparation": {
+      "checkpoint": "prepare_started",
+      "executor_generation_changed": true,
+      "explicit_reconcile": true,
+      "mutation_started": false,
+      "operation_id": "d37e0f27-36a4-450d-b5ec-3706880b9266",
+      "same_operation_terminal_error": "interrupted_prepare",
+      "same_operation_terminal_phase": "blocked",
+      "source_nine_invariants_verified": true
+    }
+  },
+  "limits": [
+    "The published target had zero pending schema migrations; the possible-migration interruption covered durable intent and the real migration command, not an interrupted DDL statement.",
+    "Preparation needed an offline reconcile after stopping the helper service because the daemon held the exclusive host lock; the same operation settled blocked without mutation.",
+    "The independent restore cold boot is not a managed-update vm_reboot scenario.",
+    "Browser session broadcast authorization and independent non-author human acceptance remain outside this run.",
+    "Only the ARM64/containerd helper_restart cell is accepted; the full matrix remains unqualified."
+  ],
+  "platform": "linux/arm64",
+  "scenario": "helper_restart",
+  "schema": 1,
+  "source_release": "v1.7.1",
+  "target_release": "v1.7.2"
+}
