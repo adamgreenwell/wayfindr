@@ -37,7 +37,11 @@
     "manual_guidance_verified": true,
     "before_after_host_snapshot_equal": true,
     "updater_paths_absent": true,
-    "private_receipt_archive_sha256": "999b0d5f15b248b9426e90bd5346f68391067b4c7823215115073a0f5f0f000d"
+    "private_receipt_archive_sha256": "999b0d5f15b248b9426e90bd5346f68391067b4c7823215115073a0f5f0f000d",
+    "authenticated_plan_http_status": 503,
+    "authenticated_plan_reason": "installation_ineligible",
+    "authenticated_plan_host_snapshot_equal": true,
+    "private_operator_archive_sha256": "6581b6c078ea3c2786a5cc5fdefe03e6e63e7c6113125031d2fe6bdd040c11f3"
   },
   "source_build": {
     "deployment": "documented source-build Compose overlay from the clean public checkout",
@@ -58,7 +62,11 @@
     "before_after_host_snapshot_equal": true,
     "updater_paths_absent": true,
     "cold_restart_health": 200,
-    "private_receipt_archive_sha256": "d3e5027a29242467c7738b29a98eaa773404a5f941aa7a7e0e6d4a8256700efc"
+    "private_receipt_archive_sha256": "d3e5027a29242467c7738b29a98eaa773404a5f941aa7a7e0e6d4a8256700efc",
+    "authenticated_plan_http_status": 503,
+    "authenticated_plan_reason": "installation_ineligible",
+    "authenticated_plan_host_snapshot_equal": true,
+    "private_operator_archive_sha256": "ecd062167ded558641cea9ed0c57f5c4dd8b97401d0b3d4b4e55ed148353bc4b"
   },
   "host_php": {
     "deployment": "public source on host PHP-FPM with PostgreSQL, Redis, and Caddy",
@@ -78,11 +86,15 @@
     "manual_guidance_verified": true,
     "before_after_host_snapshot_equal": true,
     "updater_paths_absent": true,
-    "private_receipt_archive_sha256": "e83c63f3e575a0e083bffa106e91b1730639238709aeb75dc41f97bef1c6f1fe"
+    "private_receipt_archive_sha256": "e83c63f3e575a0e083bffa106e91b1730639238709aeb75dc41f97bef1c6f1fe",
+    "authenticated_plan_http_status": 503,
+    "authenticated_plan_reason": "installation_ineligible",
+    "authenticated_plan_host_snapshot_equal": true,
+    "private_operator_archive_sha256": "2627bf0d2a37df63484d45b777695b5e3a28d41f273cd67dae56228ca5f360f5"
   },
   "limits": [
     "A deployment-managed installation was not exercised.",
-    "No authenticated operator-console action, populated-data invariant set, backup, erasure, or independent restore was run in these three refusal observations.",
+    "No populated-data invariant set, backup, erasure, or independent restore was run in these three refusal observations.",
     "The full M04 case is not accepted into the 100-cell matrix."
   ]
 }

@@ -15,12 +15,15 @@ process and survived a cold restart.
 Read-only `v1.7.2` plans reported the respective external-Docker,
 source-build, and host-PHP owners. All three refused managed eligibility and
 execution, kept the helper unenrolled, and gave matching manual guidance.
-Each before/after host snapshot matched, with updater paths absent.
+After normal synthetic operator setup and sign-in, each authenticated Plan
+also refused with HTTP `503 installation_ineligible` before helper dispatch.
+Each planner and operator before/after host snapshot matched, with updater
+paths absent.
 
 The [bounded observation](2026-12-05-m04-ownership-arm64-observation.json)
 records the public facts and private receipt-archive hashes. A
-deployment-managed installation, authenticated operator-console actions,
-populated-data checks, and an independent restore remain unverified. This
+deployment-managed installation, populated-data checks, and an independent
+restore remain unverified. This
 adds **zero** M04 cells; the accepted matrix remains **39/100**. Managed
 updates remain unqualified for production.
 

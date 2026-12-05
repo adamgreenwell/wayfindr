@@ -17,14 +17,16 @@ Docker guests used the containerd image store; the host-PHP guest used PHP
 8.4, PostgreSQL, Redis, and Caddy with Docker absent. All served signed HTTPS,
 reported their actual owner, refused managed eligibility and execution for a
 read-only `v1.7.2` plan, kept the helper unenrolled, and gave matching manual
-guidance. Container/volume/configuration snapshots on the Docker guests and
+guidance. Authenticated synthetic operator Plans on all three refused with
+HTTP `503 installation_ineligible` before helper dispatch.
+Container/volume/configuration snapshots on the Docker guests and
 config-hash/service-PID/migration-count snapshots on host PHP matched before
-and after each planner call. Updater paths remained absent. The source build's
+and after each planner and operator call. Updater paths remained absent. The source build's
 baked public commit was verified in the running image; it served `/up` after
 a cold restart.
 The [bounded observation](evidence/managed-update/2026-12-05-m04-ownership-arm64-observation.json)
 retains private receipt-archive hashes. Deployment-managed ownership,
-operator-console action refusal, populated-data checks, and independent
+populated-data checks, and independent
 restore remain open. This **does not add a matrix cell**.
 
 ## December 5 ARM64/containerd M02 skipped patch — thirty-ninth of 100
