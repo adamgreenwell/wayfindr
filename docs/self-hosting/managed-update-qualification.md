@@ -6,7 +6,50 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Fifteen accepted cases do not complete the matrix.
+separately. Seventeen accepted cases do not complete the matrix.
+
+## December 4 ARM64/classic M14 authorization and protocol — sixteenth and seventeenth of 100
+
+A new, isolated Ubuntu 24.04 ARM64/classic source installed the exact
+published `v1.7.1` image, enrolled the published 0.11.0 host helper, then
+replaced it with the verified published 0.11.1 bundle. A populated synthetic
+fixture included current and previous keys, local and external attachments,
+two people, conversations and tickets. The source support flow passed before
+Plan.
+
+The operator probe exercised unauthenticated access, recent and naturally
+expired reauthentication, wrong password, missing CSRF, forbidden Plan and
+Start fields, stale Plan, revoked role, required MFA and a cross-operation
+request ID. It retained hashes and redaction checks for the HTTP refusal
+bodies and the required-MFA redirect path. A separate native-socket probe
+refused protocol and installation mismatches, expired, malformed and replayed
+nonces, wrong credential and MAC, wrong peer UID, a client-UID root action,
+and forbidden command, path and image fields. Both probes observed the same
+immutable `blocked / plan_reported` operation at revision 4, without mutation.
+They are two distinct M14 scenario observations, not two update Starts.
+
+**Before Start**, the same source VM passed its support flow again, a private
+WSS nonce, five pinned source roles, verified HTTPS origin, and nine run-keyed
+checks while the operation remained blocked. One subsequently authorized
+Start reached `succeeded / serving_verified` at revision 23 on published
+`v1.7.2`; five target roles, signed origin, private WSS, support flow and the
+nine checks passed. The protective archive was hashed and retained before a
+synthetic erasure committed its ledger.
+
+A different fresh, unenrolled VM verified the independent handoff's 15 file
+hashes, the three archive members and two effective key fingerprints. Its
+ordinary unforced source restore replayed the erasure and matched all nine
+post-erasure invariants. Original TLS, five source roles, private WSS and the
+support flow passed, then passed again after a cold boot with both S3
+gateways started automatically.
+
+The [sanitized schema-2 M14 report](evidence/managed-update/2026-12-04-m14-authorization-protocol-arm64-classic-schema2.json)
+and [bounded refusal detail](evidence/managed-update/2026-12-04-m14-authorization-protocol-arm64-classic-detail.json)
+retain separate observations for both identifiers. The report has **zero local
+issues** for `authorization` and `protocol_boundary`. The
+full validator exits `2` for the other missing scenarios, platform/store
+combinations, and update-reboot gate. This raises the accepted total to
+**17/100**. Managed updates remain **unqualified for production**.
 
 ## December 4 ARM64/classic M14 repeat — bounded, not counted
 
@@ -32,8 +75,8 @@ does **not** add either M14 case. We omitted a complete support-flow probe on
 the source VM after refusals and before Start. The later updated-source and
 independent restored-source support flows cannot establish that exact
 refusal-time serving posture. A repeat must retain that probe before the
-authorized Start. The accepted total remains **15/100**; managed updates
-remain **unqualified for production**.
+authorized Start. At that checkpoint the accepted total was **15/100**;
+managed updates remained **unqualified for production**.
 
 ## December 4 ARM64/classic M14 authorization and protocol observation — not counted
 
@@ -63,8 +106,9 @@ The [bounded native observation](evidence/managed-update/2026-12-04-m14-authoriz
 is **not an accepted M14 matrix case**. The probe did not retain a complete
 immutable blocked operation snapshot before Start, a public response-body
 redaction audit or the MFA redirect destination. Those gaps need a repeat
-with explicit receipts for each of M14's two identifiers. The accepted total
-remains **15/100**, and managed updates remain **unqualified for production**.
+with explicit receipts for each of M14's two identifiers. At that checkpoint
+the accepted total was **15/100**, and managed updates remained **unqualified
+for production**.
 
 ## December 4 populated ARM64/classic helper restarts — fifteenth of 100
 
@@ -931,7 +975,8 @@ row requires separate observations for each identifier; one successful operation
 does not pass every scenario in the row. The four ARM64 M01 cases, two
 ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases, the
 two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M10,
-M11 and M12 above are the only accepted cases so far.
+M11, M12 and the ARM64/classic M14 authorization and protocol cases above are
+the accepted cases so far, **17/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
