@@ -6,7 +6,33 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Twenty-eight accepted cases do not complete the matrix.
+separately. Twenty-nine accepted cases do not complete the matrix.
+
+## December 5 ARM64/containerd M07 duplicate requests — twenty-ninth of 100
+
+On a separate fresh Ubuntu 24.04 ARM64 VM using Docker's containerd image
+store, a published `v1.7.0` source served a populated synthetic installation
+with helper 0.11.0. An authenticated operator replayed the same Plan request
+and received the same operation. One Start followed by two requests with the
+same Cancel identity ended at `cancelled / previous_serving_verified` before
+mutation. The original five role IDs, nine fixture checks, private WSS, and
+support survived. A new Plan request was also replayed with stable operation
+and Plan identity. One Start succeeded on the exact published `v1.7.1` target;
+a replay after terminal success returned that same operation. The helper
+history contains exactly the cancelled and successful operations, with one
+start, backup, migration intent, and migration verification event in the
+successful journal. Five fresh target roles, retained offsite archive, signed
+origin, nine fixture checks, private WSS, and support passed.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the 15-file
+private handoff and ordinarily restored the source archive without force.
+Erasure replay, nine source-matched invariants, original TLS, five source image
+roles, support, and private WSS survived a cold boot. The
+[schema-2 report](evidence/managed-update/2026-12-05-m07-duplicate-requests-arm64-containerd-schema2.json)
+and [bounded replay detail](evidence/managed-update/2026-12-05-m07-duplicate-requests-arm64-containerd-replay.json)
+have zero local `duplicate_requests` validator issues, raising the accepted
+total to **29/100**. Other matrix cells and independent human acceptance
+remain open. Managed updates remain **unqualified for production**.
 
 ## December 5 ARM64/containerd M07 conflicting operations — twenty-eighth of 100
 
@@ -1267,7 +1293,8 @@ the accepted cases so far, alongside all three ARM64/classic M13 fault cases,
 the M02 skipped patch case, the ARM64/classic and ARM64/containerd M03
 unverified identity cases, and the ARM64/containerd M05 metadata and pull
 failures, the ARM64/containerd M06 disk and backup failures, and the
-ARM64/containerd M07 conflicting-operations case, **28/100** in total.
+ARM64/containerd M07 conflicting-operations and duplicate-requests cases,
+**29/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
