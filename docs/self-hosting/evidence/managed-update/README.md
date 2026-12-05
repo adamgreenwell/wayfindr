@@ -1,5 +1,36 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: populated ARM64/classic interrupted migration — fourteenth of 100
+
+After a fresh published `v1.7.1` source captured a protective archive, a
+disposable PostgreSQL relation lock stopped the real `v1.7.2` migration
+one-off at its database read. The helper had already recorded durable
+`migration_intent` and `mutation_started`. Restarting the helper changed its
+generation and held the same operation at `recovery_required`; app and
+protection holds, archive custody and an unverified migration remained.
+The one-off exited successfully after the lock was released, while the
+journal stayed held. Its receipt showed zero pending schema migrations.
+An explicit `recover-apply` then completed the same operation, with five
+pinned target roles, origin, private WSS, support and nine fixture checks.
+
+The exact source archive, effective keys, latest erasure ledger and original
+TLS material went to a distinct fresh VM. An ordinary no-force `v1.7.1`
+restore replayed the post-archive erasure, matched nine source checks and
+verified surviving local/S3 binaries, source roles, WSS and support. Those
+checks survived a cold boot.
+
+The [sanitized schema-2 report](2026-12-04-m12-interrupted-migration-arm64-classic-schema2.json)
+and [bounded run detail](2026-12-04-m12-interrupted-migration-arm64-classic-detail.json)
+have SHA-256 hashes
+`428d77ef7689502eff77a2e1eae5b0108728441859f5184b9d357c8d41c9730d`
+and `b3857e5bf5805865f09528f9a6a9793e54722ef4950470e13c08af71a35f1b96`,
+respectively. The local `interrupted_migration` validator has no case issues,
+making **14/100** accepted cases. The published target had no pending DDL;
+the case exercises the migration command and recovery boundary. The full
+matrix and independent human acceptance remain open. Managed updates remain
+unqualified for production. Private receipts, credentials and VM disks stay
+outside this repository.
+
 ## December 4, 2026: populated ARM64/classic long writer — twelfth of 100
 
 A real external PostgreSQL transaction remained active across drain on a fresh

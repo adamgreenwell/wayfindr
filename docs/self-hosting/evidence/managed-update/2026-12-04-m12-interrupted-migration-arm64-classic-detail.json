@@ -1,0 +1,50 @@
+{
+  "helper_version": "0.11.1",
+  "image_store": "classic overlay2",
+  "independent_restore": {
+    "archive_bytes": 27948,
+    "cold_boot_changed_boot_id": true,
+    "exact_source_archive_sha256": "800eae229305f612316aa5d6fa1b66ba1ac6d31557ad204cadb43aa08b2f8963",
+    "five_source_image_roles_verified": true,
+    "fresh_distinct_unenrolled_vm": true,
+    "login_support_loop_and_private_wss_verified": true,
+    "nine_invariants_and_original_tls_matched": true,
+    "no_force_restore": true,
+    "post_archive_erasure_replayed": true,
+    "post_boot_data_storage_tls_wss_and_support_verified": true,
+    "private_keys_latest_erasure_ledger_and_tls_transferred": true,
+    "surviving_local_and_remote_binaries_read_back": true
+  },
+  "interrupted_migration": {
+    "archive_custody_preserved": true,
+    "assessment_oneoff_exited_zero_before_migration": true,
+    "automatic_resume_refused": true,
+    "database_relation_lock_wait_observed": true,
+    "durable_checkpoint": "migration_intent",
+    "explicit_recover_apply": true,
+    "five_target_roles_origin_wss_support_verified_after_recovery": true,
+    "helper_generation_changed": true,
+    "maintenance_and_protection_holds_retained": true,
+    "migration_oneoff_exited_zero_after_lock_release": true,
+    "migration_receipt_phase": "complete",
+    "migration_verified_at_interruption": false,
+    "mutation_count": 1,
+    "nine_data_invariants_preserved": true,
+    "pending_schema_migrations": 0,
+    "recovery_phase_after_oneoff_settled": "recovery_required",
+    "same_operation_terminal_checkpoint": "serving_verified",
+    "same_operation_terminal_phase": "succeeded"
+  },
+  "limits": [
+    "The published target had no pending schema migrations; this exercised the real migration command and durable intent while its database relation read was blocked, not a DDL change.",
+    "The source backup gateway needed more capacity in this disposable setup; an earlier pre-mutation backup refusal preserved previous serving and was not counted as this case.",
+    "Browser session broadcast authorization and independent human acceptance remain outside this run.",
+    "Only the ARM64/classic interrupted_migration cell is accepted; the full matrix remains unqualified."
+  ],
+  "operation_id": "23d57ecd-7841-4aca-bec4-cc9afd1db2af",
+  "platform": "linux/arm64",
+  "scenario": "interrupted_migration",
+  "schema": 1,
+  "source_release": "v1.7.1",
+  "target_release": "v1.7.2"
+}
