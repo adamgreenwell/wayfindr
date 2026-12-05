@@ -1,0 +1,69 @@
+{
+  "architecture": "arm64",
+  "clean_recovery": {
+    "archive_bytes": 28370,
+    "archive_retained": true,
+    "archive_sha256": "404f168ce8aa49370c3c18638b4fbd439b85ba1183a60530fe5717f4b569a941",
+    "checkpoint": "serving_verified",
+    "migrations_verified": true,
+    "operation_id": "911abf5c-5115-4e3a-aef5-5c7cb347b3f0",
+    "phase": "succeeded",
+    "post_archive_erasure_committed": true,
+    "signed_origin": true,
+    "support_flow": true
+  },
+  "fault": {
+    "checkpoint": "previous_serving_verified",
+    "error": "custody_failed",
+    "migration_started": false,
+    "mutation_started": false,
+    "operation_id": "d66aa3dc-21b3-42b0-9d11-67df6a3f37bc",
+    "phase": "failed_safe",
+    "private_wss": true,
+    "quota": "16 MiB tmpfs on helper protection directory",
+    "source_serving_verified": true,
+    "support_flow": true
+  },
+  "image_store": "containerd",
+  "independent_restore": {
+    "all_nine_invariants": true,
+    "cold_boot": true,
+    "distinct_machine": true,
+    "five_exact_source_roles": true,
+    "handoff_sha256": "86adef6c8867fbfd7ccb26b9d2b2a6ef6b0d6d522f74a56aed4ba734bca540c2",
+    "machine_id": "28d9ed18c877406d875ee84fd1083319",
+    "original_tls_leaf": true,
+    "private_wss": true,
+    "restore_receipts_sha256": "ed7d16b4bd2429600ae126f3a30e8846d6c057e1bdc712ac19262b5338a48263",
+    "seven_checks": true,
+    "source_receipts_sha256": "39f2b94e73362eda00e1e202685899f986f283c8f90ca5b3b62310f2f9145d2f",
+    "support_flow": true,
+    "unforced_archive_restore": true
+  },
+  "limits": [
+    "The 100-case published-artifact matrix remains incomplete.",
+    "The source VM had no offsite backup service; a verified private handoff supplied independent archive custody.",
+    "Independent non-author human acceptance remains outstanding.",
+    "Managed updates remain unqualified for production."
+  ],
+  "local_validator_case_issues": [],
+  "run_id": "be1f961e-9e2b-53e8-b828-69c140cfa19b",
+  "scenario_ids": [
+    "disk_failure"
+  ],
+  "schema": 1,
+  "schema2_report_sha256": "e977b34603c3f5b2074515f5f99704f6d6acc163e99d66b384c15bf93dd2f41c",
+  "source": {
+    "five_role_ids_unchanged_after_fault": true,
+    "index_digest": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "local_image_id": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "machine_id": "4e8fe00e46ed44b7a3a3b79327b27914",
+    "nine_invariants_verified_after_fault": true,
+    "tag": "v1.7.0"
+  },
+  "target": {
+    "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "local_image_id": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "tag": "v1.7.1"
+  }
+}

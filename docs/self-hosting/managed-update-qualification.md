@@ -6,7 +6,35 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Twenty-five accepted cases do not complete the matrix.
+separately. Twenty-six accepted cases do not complete the matrix.
+
+## December 5 ARM64/containerd M06 disk failure — twenty-sixth of 100
+
+On a fresh Ubuntu 24.04 ARM64 VM using Docker's containerd image store, the
+published `v1.7.0` source and helper 0.11.0 served a populated synthetic
+installation. After one reviewed `v1.7.1` Plan, a dedicated **16 MiB tmpfs**
+constrained only the helper's protective-custody directory. One Start reached
+`failed_safe / previous_serving_verified` with `custody_failed` at the archive
+reservation. Migration and target service replacement never began. The
+original five source IDs, signed HTTPS origin, original TLS, nine fixture
+checks, private WSS, and visitor-to-agent support remained usable. A transient
+operator `502` during recovery did not prompt a Start replay.
+
+After removing the quota, a separate Plan and one Start succeeded on the
+exact published target. Its retained source archive, migrations, target roles,
+and signed origin passed. A later synthetic visitor erasure committed. A
+different fresh VM checked the 15-file private handoff, ordinarily restored
+that archive without force, and verified the original source image, five
+roles, TLS, seven restore checks, nine post-erasure invariants, private WSS,
+and support. A cold boot changed the boot ID and preserved those checks.
+
+The [schema-2 report](evidence/managed-update/2026-12-05-m06-disk-failure-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m06-disk-failure-arm64-containerd-detail.json)
+have zero local `disk_failure` validator issues, raising the accepted total
+to **26/100**. The source had no offsite backup service; a verified private
+handoff supplied independent archive custody. Other matrix cells and
+independent human acceptance remain open. Managed updates remain
+**unqualified for production**.
 
 ## December 5 ARM64/containerd M05 metadata and pull failures — twenty-fourth and twenty-fifth of 100
 
@@ -1191,7 +1219,7 @@ M11, M12 and the ARM64/classic M14 authorization and protocol cases above are
 the accepted cases so far, alongside all three ARM64/classic M13 fault cases,
 the M02 skipped patch case, the ARM64/classic and ARM64/containerd M03
 unverified identity cases, and the ARM64/containerd M05 metadata and pull
-failures, **25/100** in total.
+failures, plus the ARM64/containerd M06 disk failure, **26/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

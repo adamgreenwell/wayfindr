@@ -1,5 +1,37 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd disk failure — twenty-sixth of 100
+
+A fresh published `v1.7.0` source with Docker's containerd image store and
+helper 0.11.0 served the populated synthetic fixture. After one authenticated
+`v1.7.1` Plan, a dedicated 16 MiB tmpfs constrained only the helper's
+protective-custody directory. One Start reached `failed_safe /
+previous_serving_verified` with `custody_failed`: the archive reservation
+could not pass, migration never began, and no target service replaced the
+source. The exact five source container IDs, nine fixture checks, original
+HTTPS/TLS, private WSS, and visitor-to-agent support flow survived. The
+operator status route briefly returned `502` during the transition; Start was
+not replayed.
+
+After removing the quota, a separate Plan and one Start reached `succeeded /
+serving_verified` on the published target, with verified migrations, signed
+origin, five target roles, and a retained source archive. A later synthetic
+visitor erasure committed. A different fresh VM validated the 15-file private
+handoff and ordinarily restored that source archive without force. Seven
+restore checks, nine post-erasure invariants, original TLS, five source roles,
+private WSS, and support passed; a cold boot changed the boot ID and preserved
+the source state. The [schema-2 report](2026-12-05-m06-disk-failure-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m06-disk-failure-arm64-containerd-detail.json)
+have SHA-256 hashes
+`e977b34603c3f5b2074515f5f99704f6d6acc163e99d66b384c15bf93dd2f41c`
+and `c2c314ce4f9f20d6067cd8fe1bc4fbbc2e00f729dbead26fae7bc8c8bf2d663b`,
+respectively. The local `disk_failure` validator has no case issues, making
+**26/100** accepted cells. The source had no offsite backup service; the
+verified private handoff supplied independent archive custody. The full
+matrix and independent human acceptance remain open, and managed updates
+remain unqualified for production. Private receipts, credentials, handoff,
+and VM disks stay outside this repository.
+
 ## December 5, 2026: ARM64/containerd metadata and pull failures — twenty-fourth and twenty-fifth of 100
 
 A fresh published `v1.7.0` source and helper 0.11.0 served the populated
