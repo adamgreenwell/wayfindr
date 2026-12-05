@@ -6,8 +6,36 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirty-six bounded cases, including proposals awaiting CI, do not
+separately. Thirty-seven bounded cases, including proposals awaiting CI, do not
 complete the matrix.
+
+## December 5 ARM64/containerd M13 broken realtime — proposed thirty-seventh of 100
+
+A fresh published `v1.7.1` source on Docker's containerd image store used
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. Before one authenticated Start targeting the
+exact published `v1.7.2` image, a narrow Caddy fault returned TLS-verified
+HTTP `503` only on `/app/*`. Normal `/up` stayed `200`, but the private-channel
+nonce probe refused with `managed_apply_realtime_unverified`. The helper
+reached `recovery_required / apply_release_intent` at revision 18 with
+`runtime_verification_failed`, even though all five target roles were running.
+Both holds, the archive, and migration receipt remained. The held normal
+origin returned TLS-verified `503`.
+
+Restoring the exact original Caddy configuration and explicitly recovering
+the same operation reached `succeeded / serving_verified` at revision 29.
+Five pinned roles, signed origin, private WSS, support, nine unchanged
+invariants, user-session broadcast authorization, and guest refusal passed.
+After a synthetic visitor erasure, a distinct fresh VM validated the handoff
+and ordinarily restored the source archive without force. Remote attachment
+bytes, erasure replay, nine source-matched invariants, original TLS, five
+source roles, support, and private WSS survived a cold boot. The
+[schema-2 report](evidence/managed-update/2026-12-05-m13-broken-realtime-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m13-broken-realtime-arm64-containerd-detail.json)
+have zero local `broken_realtime` validator issues, proposing **37/100**
+subject to M13 broken-origin main CI and this case's PR and main CI. Visual
+browser acceptance and independent non-author human acceptance remain open.
+Managed updates remain **unqualified for production**.
 
 ## December 5 ARM64/containerd M13 broken origin — proposed thirty-sixth of 100
 
@@ -32,8 +60,8 @@ source roles, support, and private WSS survived a cold boot. The
 [schema-2 report](evidence/managed-update/2026-12-05-m13-broken-origin-arm64-containerd-schema2.json)
 and [bounded detail](evidence/managed-update/2026-12-05-m13-broken-origin-arm64-containerd-detail.json)
 have zero local `broken_origin` validator issues, proposing **36/100** subject
-to this case's PR and main CI. The separate broken-realtime
-case, visual browser acceptance, and independent non-author human acceptance
+to this case's main CI. The broken-realtime case above also awaits CI;
+visual browser acceptance and independent non-author human acceptance
 remain open. Managed updates remain **unqualified for production**.
 
 ## December 5 ARM64/containerd M13 stale service — thirty-fifth of 100
@@ -1485,7 +1513,8 @@ failures, the ARM64/containerd M06 disk and backup failures, and the
 ARM64/containerd M07 conflicting-operations and duplicate-requests cases,
 plus the ARM64/containerd M09 network-loss, M08 long-jobs, M10 helper-restart,
 M11 VM-reboot, M12 interrupted-migration, M13 stale-service, and the proposed
-M13 broken-origin case, **36/100** conditional on PR and main CI.
+M13 broken-origin and broken-realtime cases, **37/100** conditional on PR and
+main CI.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

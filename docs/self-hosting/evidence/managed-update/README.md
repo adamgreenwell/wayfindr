@@ -1,5 +1,36 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd broken realtime — proposed thirty-seventh of 100
+
+A fresh published `v1.7.1` source used Docker's containerd image store,
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. Before one authenticated, reviewed Start for the
+exact published `v1.7.2` image, a narrow Caddy fault returned TLS-verified
+HTTP `503` only on `/app/*`. Normal `/up` stayed at `200`, while the actual
+private-channel nonce probe refused with `managed_apply_realtime_unverified`.
+
+The helper reached `recovery_required / apply_release_intent` with
+`runtime_verification_failed` at revision 18. All five target roles were
+running, but neither the healthy `/up` nor those processes granted success.
+Both holds, the protected archive, and the migration receipt remained; the
+held normal origin returned TLS-verified `503`. Restoring the original Caddy
+configuration and explicitly invoking `recover-apply` completed the same
+operation at `succeeded / serving_verified` revision 29. Five pinned target
+roles, signed origin, private WSS, support flow, user-session broadcast
+authorization with guest refusal, and nine unchanged invariants passed.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the private
+handoff and ordinarily restored the source archive without force. It
+rehydrated remote bytes, replayed erasure, and passed nine source-matched
+invariants, original TLS, five source roles, support, and private WSS before
+and after a cold boot. The [schema-2 report](2026-12-05-m13-broken-realtime-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m13-broken-realtime-arm64-containerd-detail.json)
+have zero local `broken_realtime` validator issues. This proposes **37/100**,
+subject to M13 broken-origin main CI and this case's PR and main CI. Visual
+browser acceptance and independent non-author human acceptance remain open.
+Managed updates remain unqualified for production; private receipts,
+credentials, handoff, and VM disks stay outside this repo.
+
 ## December 5, 2026: ARM64/containerd broken origin — proposed thirty-sixth of 100
 
 A fresh published `v1.7.1` source used Docker's containerd image store,
@@ -26,8 +57,8 @@ and after a cold boot.
 The [schema-2 report](2026-12-05-m13-broken-origin-arm64-containerd-schema2.json)
 and [bounded detail](2026-12-05-m13-broken-origin-arm64-containerd-detail.json)
 have zero local `broken_origin` validator issues. This proposes **36/100**,
-subject to this case's PR and main CI. The separate
-broken-realtime case, visual browser acceptance, and independent non-author
+subject to this case's main CI. The broken-realtime case above also awaits CI;
+visual browser acceptance and independent non-author
 human acceptance remain open. Managed updates remain unqualified for
 production; private receipts, credentials, handoff, and VM disks stay
 outside this repo.
