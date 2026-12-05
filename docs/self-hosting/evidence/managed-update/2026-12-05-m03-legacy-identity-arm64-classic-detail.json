@@ -1,0 +1,93 @@
+{
+  "architecture": "arm64",
+  "fault": {
+    "kind": "recorded_source_commit_conflict",
+    "recorded_commit": "4b9c621da22c8528173fb585d324ba4afd958f19",
+    "recorded_release": "v1.7.1",
+    "running_commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+    "running_image_unchanged": true,
+    "running_release": "v1.7.1",
+    "scope": "unverified source identity; not a legacy running image",
+    "source_image_relabelled": false,
+    "source_version_relabelled": false
+  },
+  "image_store": "classic",
+  "independent_restore": {
+    "all_nine_invariants_verified": true,
+    "cold_boot_changed_boot_id": true,
+    "cold_boot_nine_invariants": true,
+    "cold_boot_private_wss": true,
+    "cold_boot_seven_checks": true,
+    "cold_boot_support_flow": true,
+    "different_machine": true,
+    "five_source_roles_verified": true,
+    "machine_id": "01564223d3984f81a86cbc6c48abfae4",
+    "original_tls_leaf_preserved": true,
+    "private_wss_verified": true,
+    "seven_restore_checks": true,
+    "support_flow_verified": true,
+    "unforced_restore": true
+  },
+  "limits": [
+    "This covers an unverified recorded source identity caused by a controlled commit conflict; it does not exercise a genuinely old unsupported running image.",
+    "The refused managed Plan produced no protective archive; the backup was an ordinary manual command after refusal.",
+    "Other matrix cells and independent human acceptance remain open."
+  ],
+  "local_validator_case_issues": [],
+  "operator_guidance": {
+    "blockers": [
+      "source_state_identity_mismatch",
+      "release_identity_conflict"
+    ],
+    "guidance": "Check the recorded deployment identity against the running published image. After resolving the mismatch, use the installation owner's terminal update path (install.sh --upgrade for this installer-managed source).",
+    "managed_eligible": false,
+    "manual_prerequisites_clear": false,
+    "plan_status": "identity_conflict"
+  },
+  "operator_refusal": {
+    "checkpoint": "plan_reported",
+    "error": "identity_unverified",
+    "mutation_started": false,
+    "operation_id": "4335eeed-2090-43e4-a964-85f829c2a6a1",
+    "phase": "blocked",
+    "reason": "plan_not_ready",
+    "review_http_status": 409,
+    "revision": 4,
+    "source_roles_unchanged": true,
+    "start_http_status": 409
+  },
+  "ordinary_backup": {
+    "archive_bytes": 26622,
+    "archive_sha256": "ee56b82cd1c13b632e4aba902be531b7e435ac2c2953544c5ebe99c913dddd30",
+    "kind": "ordinary_manual_backup",
+    "latest_erasure_ledger_handed_off": true,
+    "managed_protection_archive": false,
+    "offsite_exact_bytes_verified": true
+  },
+  "private_evidence": {
+    "handoff_tar_sha256": "d5c5245234429c71cd6c24b1ab5f75601ef9b6c0e5ab9413e422a5cf2bfd5d9c",
+    "restore_receipts_tar_sha256": "e6e737d29020e7d83daf1bae473b60bb869428172de193aa85c9517d55381820",
+    "source_receipts_tar_sha256": "80f4183fc52fde74c22a6228b0779d7cee7ce88679e2ba816edb30fa07477ef6"
+  },
+  "published_artifacts": {
+    "source_config_digest": "sha256:0ff201f5575a8811b3a9fd14a1a87b790ebd61fc9956cbc11310818cb6cb2e03",
+    "source_index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "target_config_digest": "sha256:5ab73e12daeab4e359e005d377b9c1ec3db4d43bf1febf900a1463cc44e46eb7",
+    "target_fresh_pull": true,
+    "target_index_digest": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700",
+    "target_pull_observed_at": "2026-12-05T06:48:37Z"
+  },
+  "run_id": "4bdee854-ed74-5dec-ae2b-01ef3ad70069",
+  "scenario": "legacy_identity",
+  "schema": 1,
+  "schema2_report_sha256": "474888f2ea45bc2846e364683d1505adb6f2c686de8107cd2ffc7bae6d325e75",
+  "source_serving": {
+    "all_nine_before_after_post_erasure": true,
+    "five_original_roles_verified": true,
+    "machine_id": "4aab92d0a336477dbaf4eb1c9a0ca0a0",
+    "post_archive_erasure_committed": true,
+    "private_wss_verified": true,
+    "signed_https_origin_verified": true,
+    "support_flow_after_refusal": true
+  }
+}

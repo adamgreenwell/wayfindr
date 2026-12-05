@@ -6,7 +6,42 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Twenty-one accepted cases do not complete the matrix.
+separately. Twenty-two accepted cases do not complete the matrix.
+
+## December 5 ARM64/classic M03 unverified identity — twenty-second of 100
+
+A fresh Ubuntu 24.04 ARM64/classic VM installed the exact published `v1.7.1`
+image, enrolled helper 0.11.1, and populated the synthetic fixture. The
+controlled fault changed only the recorded release commit to the published
+`v1.7.0` commit; the running `v1.7.1` image, version, and five source roles
+stayed intact. A published `v1.7.2` Plan reported `identity_conflict` with
+`source_state_identity_mismatch` and `release_identity_conflict`. Its helper
+operation blocked at `plan_reported` with `identity_unverified` before mutation.
+Authenticated Review and Start each returned `409 plan_not_ready`; no managed
+protection or target service replacement began. The operator must reconcile
+the recorded deployment identity with the running image before using this
+installer-managed installation's terminal update path. The manual path also
+reported that its prerequisites were not clear.
+
+The original source roles, signed HTTPS origin, private WSS, support flow, and
+nine synthetic invariants remained usable. An **ordinary manual backup after
+the refusal** was validated and read back from offsite storage. A later
+synthetic visitor erasure committed. A separate fresh VM checked the 16-file
+private handoff and ordinarily restored the exact source archive without
+force. Seven restore checks, the original TLS leaf, five source roles,
+private WSS, support flow, and all nine post-erasure invariants passed. They
+passed again after a cold boot with a changed boot ID. The exact published
+`v1.7.2` ARM64 image was also freshly pulled and checked without disturbing
+the source.
+
+The [schema-2 report](evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-classic-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-classic-detail.json)
+have zero local `legacy_identity` validator issues. This covers an **unverified
+recorded source identity**, not a genuinely old unsupported running image.
+It raises the accepted total to **22/100**. The full matrix, other
+platform/store combinations, and independent human acceptance remain open;
+managed updates remain **unqualified for production**. Private receipts,
+credentials, and VM disks stay outside this repository.
 
 ## December 5 ARM64/classic M13 stale services — twenty-first of 100
 
@@ -1089,8 +1124,9 @@ does not pass every scenario in the row. The four ARM64 M01 cases, two
 ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases, the
 two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M10,
 M11, M12 and the ARM64/classic M14 authorization and protocol cases above are
-the accepted cases so far, alongside all three ARM64/classic M13 fault cases
-and the M02 skipped patch case, **21/100** in total.
+the accepted cases so far, alongside all three ARM64/classic M13 fault cases,
+the M02 skipped patch case, and the ARM64/classic M03 unverified identity case,
+**22/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
