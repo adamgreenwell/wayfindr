@@ -1,0 +1,52 @@
+{
+  "helper_version": "0.11.1",
+  "image_store": "containerd snapshotter",
+  "independent_restore": {
+    "archive_bytes": 27376,
+    "cold_boot_changed_boot_id": true,
+    "exact_source_archive_sha256": "98967a0a35a6aefce4bd453080702931f3eff74496cf90761947714da9b6d1e9",
+    "five_source_image_roles_verified": true,
+    "fresh_distinct_unenrolled_vm": true,
+    "login_support_loop_and_private_wss_verified": true,
+    "nine_invariants_and_original_tls_matched": true,
+    "no_force_restore": true,
+    "post_archive_erasure_replayed": true,
+    "post_boot_data_storage_tls_wss_and_support_verified": true,
+    "private_keys_latest_erasure_ledger_and_tls_transferred": true,
+    "surviving_local_and_remote_binaries_read_back": true
+  },
+  "limits": [
+    "The ordinary offsite receipt checked existence and size; the distinct VM independently verified exact archive bytes.",
+    "The published target had zero pending DDL; this case rebooted after the migration command completed and its receipt was verified.",
+    "The independent restore cold boot is separate from the source operation reboot.",
+    "Browser session broadcast authorization and independent non-author human acceptance remain outside this run.",
+    "Only the ARM64/containerd vm_reboot cell is accepted; the full matrix remains unqualified."
+  ],
+  "operation_id": "4fb4dee6-567d-452f-870a-e1287a1b0449",
+  "platform": "linux/arm64",
+  "same_guest_reboot": {
+    "archive_custody_preserved": true,
+    "automatic_resume_refused": true,
+    "boot_id_changed": true,
+    "checkpoint_at_reboot": "target_restart_intent",
+    "explicit_recover_apply": true,
+    "five_target_roles_origin_wss_support_verified": true,
+    "maintenance_and_protection_holds_retained": true,
+    "migration_receipt_unchanged": true,
+    "migration_verified_before_reboot": true,
+    "mutation_count": 1,
+    "new_helper_generation": true,
+    "nine_data_invariants_preserved": true,
+    "one_migration_intent": true,
+    "reboot_observed_at": "2026-12-05T11:20:27Z",
+    "reboot_requested_at": "2026-12-05T11:19:26Z",
+    "recovery_phase": "recovery_required",
+    "same_operation_terminal_checkpoint": "serving_verified",
+    "same_operation_terminal_phase": "succeeded",
+    "source_machine_preserved": true
+  },
+  "scenario": "vm_reboot",
+  "schema": 1,
+  "source_release": "v1.7.1",
+  "target_release": "v1.7.2"
+}
