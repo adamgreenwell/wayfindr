@@ -18,7 +18,7 @@ that deployment.
 
 Start with the [supported enrollment requirements](#supported-enrollment).
 Managed updates remain under disposable-VM qualification. The
-[current evidence ledger](managed-update-qualification.md) records **36/100**
+[current evidence ledger](managed-update-qualification.md) records **37/100**
 accepted matrix cases and proposed thirty-sixth and thirty-seventh cases
 pending main CI and PR checks,
 including published ARM64 patch and minor updates,
