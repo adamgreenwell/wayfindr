@@ -1,0 +1,80 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+proof_dir=/var/tmp/wayfindr-m01-proof
+cd /opt/wayfindr
+compose=(docker --host unix:///var/run/docker.sock --config /etc/wayfindr-updater/docker compose --env-file .env -f compose.yml -f compose.updater.yml)
+source_config=sha256:4d5f2251fc39b699bef7e870aefeb4db7bee98d76e6693394d7df5a0a4606efb
+source_ref=ghcr.io/adamgreenwell/wayfindr:1.7.0@sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840
+guest_ca=/usr/local/share/ca-certificates/wayfindr-m01-lab.crt
+app_url="https://$(cat "$proof_dir/guest-ip"):8443"
+web_id=$("${compose[@]}" ps -q web)
+systemctl is-active --quiet wayfindr-updater.service
+/usr/local/bin/wayfindr-updater history --json | jq -e '(.operations | length) == 0 and .active_operation == null'
+"${compose[@]}" exec -T web php artisan wayfindr:updater-status --json </dev/null |
+    jq -e '.status | select(.active_operation==null and .operation==null and .helper_version=="0.11.0") | {helper_version, authenticated_status:true, active_operation, operation}' >"$proof_dir/application-helper-status.json"
+
+# Use the installed reviewed helper’s own isolated capture and origin verifier;
+# keep effective key bytes only in memory on this guest and emit only verdicts.
+/usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME=/nonexistent PYTHONDONTWRITEBYTECODE=1 \
+    /usr/bin/python3 - "$app_url" "$source_ref" "$source_config" "$web_id" <<'PY' >"$proof_dir/signed-origin.json"
+import json
+import sys
+from datetime import datetime, timezone
+
+sys.path.insert(0, "/usr/local/lib/wayfindr-updater")
+import update_apply
+import updater
+
+app_url, source_ref, source_config, expected_web = sys.argv[1:]
+config = updater.Configuration.load()
+assert config.value["image_reference"] == source_ref
+engine = update_apply.Engine(config, updater, updater.STATE_DIR)
+ids = engine.base.service_ids()
+assert ids["web"].startswith(expected_web)
+for container in ids.values():
+    record = engine.base.inspect(container)
+    assert record["image"] == source_config and record["state"]["Running"] is True
+engine.base.writers(set(ids.values()) | engine.base.dependencies())
+identity = engine.base.image_source(source_config)
+assert identity == {"version": "1.7.0", "commit": "4b9c621da22c8528173fb585d324ba4afd958f19"}
+assert engine.origin(ids["web"]) == app_url
+keys = engine.base.effective_keys(ids["web"])
+update_apply.origin_proof(app_url, keys, None, identity, False, updater)
+print(json.dumps({"utc": datetime.now(timezone.utc).isoformat(), "default_os_ca_store": True,
+                  "helper_origin_proof": True, "fresh_challenge": True, "signed_response_verified": True,
+                  "serving_status": 200, "signed_hold": False, "canonical_services_on_source": len(ids),
+                  "source": identity, "helper_version": updater.VERSION, "helper_protocol": updater.PROTOCOL}))
+PY
+
+read -r -d '' app_preflight <<'PHP' || :
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$config = App\Support\WidgetRealtimeConfig::public();
+$expected = parse_url($argv[1]);
+$bundle = "/app/apps/server/storage/wayfindr-lab-pki/ca-bundle.pem";
+if (config("wayfindr.updates.helper_enabled") !== true || !is_array($config) || $config["scheme"] !== "https"
+    || $config["host"] !== $expected["host"] || (int) $config["port"] !== $expected["port"]
+    || config("app.url") !== $argv[1] || ini_get("openssl.cafile") !== $bundle || ini_get("curl.cainfo") !== $bundle) {
+    throw new RuntimeException("Unexpected enrolled PHP endpoint or trust bundle");
+}
+if (App\Models\User::query()->count() !== 1 || (new App\Support\Updates\ManagedUpdateGate())->active()) {
+    throw new RuntimeException("Expected one synthetic operator on a serving source");
+}
+(new App\Support\Updates\ManagedRealtimeProbe())->verify();
+echo json_encode(["enrolled_https_trust_loaded" => true, "enrolled_wss_verified" => true, "setup_users" => 1,
+    "wss_user_session_broadcast_authorization_covered" => false], JSON_THROW_ON_ERROR), "\n";
+PHP
+"${compose[@]}" exec -T web php -r "$app_preflight" -- "$app_url" </dev/null >"$proof_dir/enrolled-wss.json"
+[[ $("curl" --noproxy '*' --fail --silent --show-error --max-time 12 --output /dev/null --write-out '%{http_code} %{ssl_verify_result}' "$app_url/up") == '200 0' ]]
+[[ $(systemctl is-enabled wayfindr-updater.service) == enabled ]]
+[[ -s $guest_ca ]]
+jq -n --arg ca "$guest_ca" --arg image "$source_ref" --slurpfile base "$proof_dir/preflight.json" \
+    --slurpfile proof "$proof_dir/signed-origin.json" --slurpfile wss "$proof_dir/enrolled-wss.json" \
+    --slurpfile helper "$proof_dir/application-helper-status.json" \
+    '($base[0] | del(.app_unchanged)) + {source_release_unchanged:true, helper_enrolled:true,helper_overlay_activated:true, helper:$helper[0],
+       signed_source_origin:$proof[0], enrolled_application:$wss[0],
+       host_public_ca_file:$ca, source_image_reference:$image, source_web_recreated_for_enrollment_overlay:true}' \
+    >"$proof_dir/final-preflight.json"
+cat "$proof_dir/final-preflight.json"

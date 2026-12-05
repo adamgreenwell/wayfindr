@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Build one bounded schema-2 stable-patch case from observed receipts."""
+import argparse
+import copy
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import uuid
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--evidence-dir', type=Path, required=True)
+parser.add_argument('--template', type=Path, required=True)
+parser.add_argument('--output', type=Path, required=True)
+args = parser.parse_args()
+root = args.evidence_dir
+old_path = args.template
+read = lambda name: json.loads((root / name).read_text())
+sha = lambda name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+sha_many = lambda *names: hashlib.sha256(b''.join((root / name).read_bytes() for name in names)).hexdigest()
+report = json.loads(old_path.read_text())
+assert report['scenarios'][0]['id'] == 'stable_patch'
+assert report['artifacts'][0]['tag'] == 'v1.7.0'
+assert report['artifacts'][1]['tag'] == 'v1.7.1'
+source = read('source-image.json')
+projected = read('source-projection.json')
+target = projected['target_image']
+restore_roles = read('restored-roles.json')['roles']
+before, after, erased, restored = (read('native-'+name+'.json') for name in
+                                    ('before','after','post_erasure','restored'))
+source_smoke = projected['support_loop']
+restore_smoke = read('support-loop-independent_restore.json')
+restored_wss = read('restored-wss.json')
+restored_boot = read('restore-post-restart-boot.json')
+op = projected['operation']
+assert source_smoke['passed'] and restore_smoke['passed']
+assert source_smoke['expected_version']=='v1.7.1'
+assert restore_smoke['expected_version']=='v1.7.0'
+assert restored_wss['stage']=='independent_restore'
+assert all(restored_wss[k] is True for k in
+           ('configured_wss','private_subscription_authenticated',
+            'published_nonce_received','peer_verification'))
+assert all(s['app_snapshot']['all_nine_verified'] for s in (before,after,erased,restored))
+assert before['machine_id']!=restored['machine_id']
+assert before['boot_id']!=restored['boot_id']
+assert op['phase']=='succeeded' and op['checkpoint']=='serving_verified'
+assert op['source']['version']=='1.7.0' and op['target']['version']=='1.7.1'
+assert op['release_tag']=='v1.7.1' and projected['active_operation'] is None
+assert projected['helper_version']=='0.11.0'
+assert source['index_digest']==report['artifacts'][0]['index_digest']
+assert source['revision']==report['artifacts'][0]['commit']
+assert source['platform']=='linux/amd64' and source['store']=='classic overlay2'
+assert source['local_image_id']==source['config_digest']
+assert target['index_digest']==report['artifacts'][1]['index_digest']
+assert target['revision']==report['artifacts'][1]['commit']
+assert target['platform']=='linux/amd64' and target['store']=='classic overlay2'
+
+started=before['app_snapshot']['observed_at_utc']
+source_finished=projected['support_loop_completed_at']
+finished=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+assert started < source_finished < finished
+report['run_id']=str(uuid.uuid5(uuid.NAMESPACE_URL,'wayfindr-m01-patch-'+op['operation_id']))
+report['started_at']=started
+report['finished_at']=finished
+
+source_artifact=copy.deepcopy(report['artifacts'][0])
+source_artifact['id']='artifact-1'
+source_artifact['resolved_at']=started
+source_artifact['architecture']='amd64'
+source_artifact['execution_platform']='linux/amd64'
+source_artifact['platform_manifest_digest']=source['platform_manifest_digest']
+source_artifact['config_digest']=source['config_digest']
+source_artifact['local_image_id']=source['local_image_id']
+source_artifact['local_image_descriptor']=None
+target_artifact=copy.deepcopy(source_artifact)
+target_artifact.update({
+    'id':'artifact-2', 'tag':'v1.7.1', 'commit':target['revision'],
+    'architecture':'amd64', 'execution_platform':'linux/amd64',
+    'index_digest':target['index_digest'],
+    'platform_manifest_digest':target['platform_manifest_digest'],
+    'config_digest':target['config_digest'],
+    'manifest_sha256':projected['target_artifact']['manifest_sha256'],
+    'history_sha256':projected['target_artifact']['history_sha256'],
+    'actions_sha256':projected['target_artifact']['actions_sha256'],
+    'local_image_id':target['local_image_id'],
+    'local_image_descriptor':None,
+    'execution_reference':'ghcr.io/adamgreenwell/wayfindr:1.7.1@'+target['index_digest'],
+})
+report['artifacts']=[source_artifact,target_artifact]
+
+env_source,env_restore=report['environments']
+env_source['architecture']=env_restore['architecture']='amd64'
+env_source['image_store']='classic'
+env_restore['image_store']='classic'
+env_source['boot_id_before']=env_source['boot_id_after']=before['boot_id']
+env_source['observer_receipt_sha256']=sha('native-before.json')
+env_restore['boot_id_before']=restored['boot_id']
+assert restored_boot['machine_id']==restored['machine_id']
+env_restore['boot_id_after']=restored_boot['boot_id']
+assert env_restore['boot_id_before']!=env_restore['boot_id_after']
+env_restore['observer_receipt_sha256']=sha_many('native-restored.json','restore-post-restart-boot.json')
+
+invariants={}
+for name, first in before['app_snapshot']['invariants'].items():
+    values={stage:record['app_snapshot']['invariants'][name] for stage,record in
+            (('before',before),('after',after),('post_erasure',erased),('restored',restored))}
+    hashes={stage:value['run_hmac'] for stage,value in values.items()}
+    assert all(value['verified'] is True for value in values.values())
+    if name=='erasure_tombstones':
+        assert hashes['before']==hashes['after']
+        assert hashes['post_erasure']==hashes['restored']
+        assert hashes['before']!=hashes['post_erasure']
+    else:
+        assert len(set(hashes.values()))==1, name
+    assert all(record['app_snapshot']['invariants'][name]['count'] == first['count']
+               for record in (after,erased,restored))
+    invariants[name]={**hashes,'count':first['count'],'verified':True}
+report['synthetic']['fixture_id']=str(uuid.uuid5(
+    uuid.NAMESPACE_URL,'wayfindr-m01-patch-fixture-'+before['app_snapshot']['run_id']))
+report['synthetic']['invariants']=invariants
+report['synthetic']['erased_content_absent']=True
+
+protection=op['protection']
+backup=report['backup']
+backup.update({
+    'source_artifact_id':'artifact-1',
+    'installation_identity_sha256':invariants['installation_identity']['before'],
+    'archive_sha256':protection['archive_sha256'],
+    'manifest_sha256':protection['manifest_sha256'],
+    'archive_bytes':protection['archive_bytes'],
+    'local_disks':protection['local_attachment_disks'],
+    'remote_disks':protection['external_attachment_disks'],
+    'observer_receipt_sha256':sha('native-post_erasure.json'),
+})
+assert protection['custody_verified'] is True
+assert backup['local_disks']==1 and backup['remote_disks']==1
+
+def serving(image, artifact_id, ids, before_ids=None, support_receipts=()):
+    result=copy.deepcopy(report['scenarios'][0]['serving'])
+    result['posture']='target' if artifact_id=='artifact-2' else 'previous'
+    result['artifact_id']=artifact_id
+    result['support_loop_verified']=True
+    result['observer_receipt_sha256']=sha_many(*support_receipts)
+    for role,entry in result['services'].items():
+        entry['before_id']=None if before_ids is None else before_ids[role]
+        entry['after_id']=ids[role]
+        entry['image_digest']=image['local_image_id']
+        entry['platform_manifest_digest']=None
+        entry['healthy']=True
+        entry['process_verified']=True
+    return result
+
+source_ids=projected['source_role_ids']
+target_ids=projected['target_role_ids']
+restored_ids={role:value['container_id'] for role,value in restore_roles.items()}
+assert set(source_ids)==set(target_ids)==set(restored_ids)==set(('web','queue','backup-queue','scheduler','reverb'))
+assert all(source_ids[role]!=target_ids[role] for role in source_ids)
+assert all(restored_ids[role]!=source_ids[role] for role in source_ids)
+assert all(value['process_verified'] and value['state']=='running' and
+           value['local_image_id']==source['local_image_id'] for value in restore_roles.values())
+
+restore=report['restore']
+restore.update({
+    'artifact_id':'artifact-1',
+    'installation_identity_sha256':invariants['installation_identity']['before'],
+    'archive_sha256':protection['archive_sha256'],
+    'observer_receipt_sha256':sha_many('native-restored.json','support-loop-independent_restore.json','restored-roles.json','restored-wss.json','restore-post-restart-boot.json'),
+    'serving':serving(source,'artifact-1',restored_ids,
+        support_receipts=('native-restored.json','support-loop-independent_restore.json','restored-roles.json','restored-wss.json','restore-post-restart-boot.json')),
+})
+
+scenario=report['scenarios'][0]
+scenario['id']='stable_patch'
+scenario['started_at']=started
+scenario['finished_at']=source_finished
+scenario['observer_receipt_sha256']=sha_many('native-after.json','source-projection.json')
+scenario['source_artifact_id']='artifact-1'
+scenario['target_artifact_id']='artifact-2'
+template_operation=copy.deepcopy(scenario['operation'])
+operation_keys=set(template_operation)
+scenario['operation']={key:op[key] for key in operation_keys if key not in ('requested_tag','apply','protection')}
+scenario['operation']['requested_tag']=op['release_tag']
+scenario['operation']['apply']={key:op['apply'][key] for key in template_operation['apply']}
+scenario['operation']['protection']={key:op['protection'][key] for key in template_operation['protection']}
+scenario['serving']=serving(target,'artifact-2',target_ids,before_ids=source_ids,
+    support_receipts=('native-after.json','source-projection.json'))
+scenario['synthetic_before']={name:value['before'] for name,value in invariants.items()}
+scenario['synthetic_after']={name:value['after'] for name,value in invariants.items()}
+scenario['executor_generation_before']=projected['generation']
+scenario['executor_generation_after']=op['executor_generation']
+
+out=args.output
+assert not out.exists()
+out.write_text(json.dumps(report,sort_keys=True,indent=2)+'\n')
+print(out)
