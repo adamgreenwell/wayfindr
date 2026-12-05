@@ -6,7 +6,37 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Twenty-two accepted cases do not complete the matrix.
+separately. Twenty-three accepted cases do not complete the matrix.
+
+## December 5 ARM64/containerd M03 unverified identity — twenty-third of 100
+
+A fresh Ubuntu 24.04 ARM64 VM with Docker's containerd image store installed
+the exact published `v1.7.1` source, enrolled helper 0.11.1, and populated the
+synthetic fixture. The selected ARM64 manifest and OCI index were checked for
+all five source roles. Changing only the recorded release commit to the
+published `v1.7.0` commit made the `v1.7.2` Plan report `identity_conflict`.
+The helper blocked at `plan_reported` with `identity_unverified` before
+mutation; authenticated Review and Start both returned `409 plan_not_ready`.
+The original roles, signed HTTPS origin, private WSS, support flow, and nine
+synthetic invariants remained usable.
+
+An ordinary manual backup made **after** the refusal passed archive and
+offsite byte checks. A later visitor erasure committed. A separate fresh VM
+verified the 16-file private handoff and ordinarily restored that exact source
+archive without force. Seven restore checks, original TLS, five source roles
+with the selected ARM64 manifest, private WSS, support flow, and all nine
+post-erasure invariants passed before and after a cold boot with a changed
+boot ID. The published `v1.7.2` target index was also pulled and inspected
+without replacing the source.
+
+The [schema-2 report](evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-containerd-detail.json)
+have zero local `legacy_identity` validator issues, raising the accepted total
+to **23/100**. This proves an **unverified recorded source identity**, not a
+genuinely old unsupported running image. The full matrix and independent
+human acceptance remain open; managed updates remain **unqualified for
+production**. Private receipts, credentials, and VM disks stay outside this
+repository.
 
 ## December 5 ARM64/classic M03 unverified identity — twenty-second of 100
 
@@ -1125,8 +1155,8 @@ ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases, the
 two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M10,
 M11, M12 and the ARM64/classic M14 authorization and protocol cases above are
 the accepted cases so far, alongside all three ARM64/classic M13 fault cases,
-the M02 skipped patch case, and the ARM64/classic M03 unverified identity case,
-**22/100** in total.
+the M02 skipped patch case, and the ARM64/classic and ARM64/containerd M03
+unverified identity cases, **23/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

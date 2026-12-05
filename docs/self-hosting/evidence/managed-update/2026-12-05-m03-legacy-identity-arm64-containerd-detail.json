@@ -1,0 +1,99 @@
+{
+  "architecture": "arm64",
+  "fault": {
+    "kind": "recorded_source_commit_conflict",
+    "recorded_commit": "4b9c621da22c8528173fb585d324ba4afd958f19",
+    "recorded_release": "v1.7.1",
+    "running_commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+    "running_image_unchanged": true,
+    "running_release": "v1.7.1",
+    "scope": "unverified source identity; not a legacy running image",
+    "source_image_relabelled": false,
+    "source_version_relabelled": false
+  },
+  "image_store": "containerd",
+  "independent_restore": {
+    "all_nine_invariants_verified": true,
+    "cold_boot_changed_boot_id": true,
+    "cold_boot_nine_invariants": true,
+    "cold_boot_private_wss": true,
+    "cold_boot_seven_checks": true,
+    "cold_boot_support_flow": true,
+    "different_machine": true,
+    "five_source_roles_verified": true,
+    "machine_id": "7cc9da9eab2d42f993d81a3d85cfb42d",
+    "original_tls_leaf_preserved": true,
+    "private_wss_verified": true,
+    "selected_platform_manifest_verified": true,
+    "seven_restore_checks": true,
+    "support_flow_verified": true,
+    "unforced_restore": true
+  },
+  "limits": [
+    "This covers an unverified recorded source identity caused by a controlled commit conflict; it does not exercise a genuinely old unsupported running image.",
+    "The refused managed Plan produced no protective archive; the backup was an ordinary manual command after refusal.",
+    "Other matrix cells and independent human acceptance remain open."
+  ],
+  "local_validator_case_issues": [],
+  "operator_guidance": {
+    "blockers": [
+      "source_state_identity_mismatch",
+      "release_identity_conflict"
+    ],
+    "guidance": "Check the recorded deployment identity against the running published image. After resolving the mismatch, use the installation owner's terminal update path (install.sh --upgrade for this installer-managed source).",
+    "managed_eligible": false,
+    "manual_prerequisites_clear": false,
+    "plan_status": "identity_conflict"
+  },
+  "operator_refusal": {
+    "checkpoint": "plan_reported",
+    "error": "identity_unverified",
+    "mutation_started": false,
+    "operation_id": "63e406ea-3bb1-4137-ba4c-2d453a2581ce",
+    "phase": "blocked",
+    "reason": "plan_not_ready",
+    "review_http_status": 409,
+    "revision": 4,
+    "source_roles_unchanged": true,
+    "start_http_status": 409
+  },
+  "ordinary_backup": {
+    "archive_bytes": 26605,
+    "archive_sha256": "71d083ac7e133961ac6a0cd6f8d5c7d2b666ab51c583236632305d2b3ea8dcbf",
+    "kind": "ordinary_manual_backup",
+    "latest_erasure_ledger_handed_off": true,
+    "managed_protection_archive": false,
+    "offsite_exact_bytes_verified": true
+  },
+  "private_evidence": {
+    "handoff_tar_sha256": "1f144160de121c30e31c1d97de4d273074030ceea004dab103f33307683eae21",
+    "restore_receipts_tar_sha256": "6d37f128b1b98751ee7ae64a4fa73941f56e7be91d42b58fae61f25850f5c88a",
+    "source_receipts_tar_sha256": "bbae3c6e2323bac3db84694c34453e159ecde724a8aac9009b30549fd5d44535"
+  },
+  "published_artifacts": {
+    "source_config_digest": "sha256:0ff201f5575a8811b3a9fd14a1a87b790ebd61fc9956cbc11310818cb6cb2e03",
+    "source_index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "source_local_image_id": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "source_platform_manifest_digest": "sha256:401dfa67afa16d26dc17c4605f8a1fd968efbd7550b49d31be7d445b859dc5cc",
+    "target_config_digest": "sha256:5ab73e12daeab4e359e005d377b9c1ec3db4d43bf1febf900a1463cc44e46eb7",
+    "target_fresh_pull": true,
+    "target_index_digest": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700",
+    "target_local_image_id": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700",
+    "target_platform_manifest_digest": "sha256:eed46dd5c1d9d8a28f09de9040f6a7182f01146801dca14ae820393136a9f6f9",
+    "target_pull_observed_at": "2026-12-05T07:21:38Z"
+  },
+  "run_id": "7bc1d861-db70-5161-84ef-ed4d28b046b3",
+  "scenario": "legacy_identity",
+  "schema": 1,
+  "schema2_report_sha256": "64fdd5f3c76399228bfc8386393acf416065738f5e5cf54fad7e67f2997aec12",
+  "source_serving": {
+    "all_nine_before_after_post_erasure": true,
+    "five_original_roles_verified": true,
+    "machine_id": "5a0abdd44914426dbef65b49377bbe10",
+    "post_archive_erasure_committed": true,
+    "private_wss_verified": true,
+    "selected_platform_manifest_verified": true,
+    "signed_https_origin_verified": true,
+    "support_flow_after_refusal": true
+  }
+}
