@@ -8,6 +8,37 @@ remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Fifteen accepted cases do not complete the matrix.
 
+## December 4 ARM64/classic M14 authorization and protocol observation — not counted
+
+A fresh published `v1.7.1` source with the public 0.11.1 helper exercised
+operator authorization through the configured HTTPS origin before a reviewed
+`v1.7.2` Plan and Start. Guest access, stale reauthentication, wrong password,
+missing CSRF, forbidden request fields, a stale Plan, a reused Plan request ID
+with a different target, an expired reauthentication window and a revoked role
+were refused. Enabling required MFA redirected both status and Plan requests;
+the probe retained the raw `302` status but not the destination. The native
+socket refused version and installation mismatches, expired/replayed/malformed
+nonces, invalid credentials/MAC, an untrusted peer UID, a client-UID request for
+a root-only action, and forbidden command/path/image fields. The helper journal
+preserved one `blocked` event at revision 4 before Start, and protocol probes
+did not change the operation.
+
+One subsequently authorized Start reached `succeeded / serving_verified` with
+five pinned target roles, signed HTTPS origin, private WSS, support flow and
+nine synthetic checks. A later erasure was verified. A different fresh VM
+validated and ordinarily restored the exact source archive with its effective
+keys and latest erasure ledger. Nine run-keyed invariants, original TLS, source
+roles, private WSS and support passed. A cold boot initially exposed that the
+disposable S3 gateway units had not been enabled. After enabling them, a second
+cold boot automatically started both gateways and all restored checks passed.
+
+The [bounded native observation](evidence/managed-update/2026-12-04-m14-authorization-protocol-arm64-classic-observation.json)
+is **not an accepted M14 matrix case**. The probe did not retain a complete
+immutable blocked operation snapshot before Start, a public response-body
+redaction audit or the MFA redirect destination. Those gaps need a repeat
+with explicit receipts for each of M14's two identifiers. The accepted total
+remains **15/100**, and managed updates remain **unqualified for production**.
+
 ## December 4 populated ARM64/classic helper restarts — fifteenth of 100
 
 A fresh published `v1.7.1` source with helper 0.11.1 exercised three distinct
