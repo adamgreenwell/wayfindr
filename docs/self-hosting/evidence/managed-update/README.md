@@ -1,5 +1,32 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: ARM64/classic broken realtime — eighteenth of 100
+
+A fresh published `v1.7.1` source with helper 0.11.1 passed its private WSS
+probe before Plan. A disposable proxy fault blocked only `/app/*`: HTTPS `/up`
+remained `200` while the actual private-channel nonce probe failed. One
+authorized `v1.7.2` Start then held the same operation at `recovery_required /
+apply_release_intent`, `runtime_verification_failed`, with migration started,
+archive custody verified, both holds owned and no runtime receipt. The held
+origin returned `503`. After restoring the proxy, explicit recovery of that
+operation reached `succeeded / serving_verified` with nine fixture checks,
+private WSS, support flow and user-session `/broadcasting/auth` passing.
+
+An erasure committed after the archive. A separate fresh VM verified the
+15-file handoff and ordinarily restored the original `v1.7.1` source. Erasure
+replay, nine invariants, original TLS, five source roles, private WSS and
+support passed before and after a cold boot. The
+[sanitized schema-2 report](2026-12-04-m13-broken-realtime-arm64-classic-schema2.json)
+and [bounded detail](2026-12-04-m13-broken-realtime-arm64-classic-detail.json)
+have SHA-256 hashes
+`92bd611e29fca4f5cf7b8b388dc77a7bf83ed742bf298c7ab852119c84595160`
+and `a724ff89b0031fd2c7f8c89297335fe72305dd8e2056cb7fba7090dfbf083cd0`,
+respectively. The local `broken_realtime` validator has no case issues, making
+**18/100** accepted cases. `stale_services`, `broken_origin`, the full matrix
+and independent human acceptance remain open. Managed updates remain
+unqualified for production. Private receipts, credentials and VM disks stay
+outside this repository.
+
 ## December 4, 2026: populated ARM64/classic helper restarts — fifteenth of 100
 
 A fresh published `v1.7.1` source and helper 0.11.1 exercised three distinct
