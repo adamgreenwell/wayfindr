@@ -6,8 +6,34 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirty-eight bounded cases, including proposals awaiting CI, do not
+separately. Thirty-nine bounded cases, including proposals awaiting CI, do not
 complete the matrix.
+
+## December 5 ARM64/containerd M02 skipped patch — proposed thirty-ninth of 100
+
+A fresh published `v1.7.0` source on Docker's containerd image store used
+populated synthetic data, separate attachment and backup S3, and nine verified
+invariants. Its official helper 0.11.0 was enrolled and normally upgraded
+while idle to the published 0.11.1 bundle. The source, skipped `v1.7.1`
+intermediate, and direct `v1.7.2` target each had a fresh pinned ARM64 image
+pull and verified published source files. One authenticated, reviewed direct
+Plan was followed by one Start. The operation reached `succeeded /
+serving_verified` revision 23 with its complete migration receipt, five fresh
+target roles, signed origin, private WSS, support flow, user-session broadcast
+authorization with guest refusal, and nine unchanged invariants.
+
+After synthetic visitor erasure, a distinct fresh VM validated all 15 private
+handoff file hashes and ordinarily restored the `v1.7.0` source archive
+without force. It rehydrated remote attachment bytes, replayed erasure, and
+passed nine source-matched invariants, original TLS, five pinned source roles,
+support, and private WSS before and after a cold boot. The
+[schema-2 report](evidence/managed-update/2026-12-05-m02-skipped-span-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m02-skipped-span-arm64-containerd-detail.json)
+have zero local `skipped_span` validator issues, proposing **39/100** subject
+to M14 main CI and this case's PR and main CI. The M02 `major_actions` and
+`below_floor` cases still lack qualifying published managed-image spans.
+Visual browser acceptance and independent non-author human acceptance remain
+open. Managed updates remain **unqualified for production**.
 
 ## December 5 ARM64/containerd M14 authorization and protocol boundary — proposed thirty-seventh and thirty-eighth of 100
 

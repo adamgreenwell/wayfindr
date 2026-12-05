@@ -1,0 +1,57 @@
+{
+  "claim": "qualified_native_detail",
+  "independent_restore": {
+    "cold_boot_changed_boot_id": true,
+    "distinct_machine": true,
+    "erasure_replayed": true,
+    "handoff_file_count": 15,
+    "machine_id": "4011c7db731448df8ed3593b0edd15b7",
+    "nine_invariants": true,
+    "ordinary_unforced_restore": true,
+    "private_wss_pre_and_post_cold_boot": true,
+    "seven_fixture_checks": true,
+    "source_five_roles_pinned": true,
+    "source_tls_leaf_preserved": true,
+    "support_flow_pre_and_post_cold_boot": true
+  },
+  "limits": [
+    "one ARM64/containerd case",
+    "100-case matrix incomplete"
+  ],
+  "operation": {
+    "archive_sha256": "1bdb0d1385fa8fd05099e24d1de0529ac6523ce590ac5d599d822617f78774d7",
+    "checkpoint": "serving_verified",
+    "holds_released": true,
+    "migration_verified": true,
+    "offsite_verified": true,
+    "operation_id": "20739dce-73e5-4a75-95a2-b5b78c3699ff",
+    "phase": "succeeded",
+    "plan_id": "3c4b9c80ee89a309d70d3126ca79c3f314f9f67e0139e8d1c295b3f0e7707f96",
+    "revision": 23,
+    "runtime_verified": true,
+    "single_start": true
+  },
+  "published_chain": {
+    "skipped": "v1.7.1",
+    "skipped_index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "skipped_pulled_on_source_vm": true,
+    "source": "v1.7.0",
+    "source_index_digest": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "target": "v1.7.2",
+    "target_index_digest": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700"
+  },
+  "scenario": "skipped_span",
+  "schema": 1,
+  "schema2_report_sha256": "f81097ecc75c940aebfda945a45d5f71fdff6cd31d9bd25cb7c980e8440aa81c",
+  "source": {
+    "five_source_roles_pinned": true,
+    "machine_id": "6b07368151ef4bc7960706d50da10961",
+    "nine_invariants_before_after_erasure": true,
+    "post_archive_erasure_committed": true,
+    "source_private_wss": true,
+    "source_support_after_plan": true,
+    "source_support_before_plan": true,
+    "target_private_wss": true,
+    "target_support": true
+  }
+}
