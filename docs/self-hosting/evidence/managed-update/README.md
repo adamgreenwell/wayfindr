@@ -1,5 +1,33 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/classic unsupported ownership — proposed forty-first of 100
+
+Fresh, mount-free Ubuntu ARM64 guests ran Docker 29.1.3 with the classic
+`overlay2` image store. Manual Compose, a clean public source build, and
+Portainer CE 2.39.0 each owned a separate `v1.7.1` installation. Each
+read-only plan and authenticated operator Plan refused managed execution,
+preserved the host snapshot, and provided the owner-specific manual path.
+The source build reported `identity_unknown`, as its `1.7.1-dev` version cannot
+establish a published release identity. Its baked public commit was checked
+separately. The host-PHP proof from the ARM64/containerd M04 case is reused
+here: that owner has no Docker installation or image store, and its independent
+restore and cold-boot checks were already recorded. No extra host-PHP VM run is
+claimed for this classic-store case.
+
+Each Docker owner preserved nine populated synthetic invariants through the
+refusals, made an ordinary local/remote-matched backup, erased the selected
+visitor, and restored on a distinct VM. The nine post-erasure invariants,
+original TLS and proxy identity, seven services, both S3 stores, signed HTTPS,
+and authenticated private WSS passed after a cold boot. The fresh Portainer
+restore needed its empty database password aligned with the sealed source
+configuration before the stack could finish reconciling. Portainer then
+reported the active restored stack; the published archive restore and all
+subsequent checks succeeded. The [schema-2 M04 report](2026-12-05-m04-ownership-arm64-classic-schema2.json)
+has zero local M04 issues. The full validator still exits `2` for missing
+matrix coverage. The accepted count stays at **40/100** until this report is
+merged with green main CI; then it becomes **41/100**. Managed updates remain
+unqualified for production.
+
 ## December 5, 2026: ARM64 unsupported ownership — fortieth of 100
 
 Four separate fresh, mount-free Ubuntu ARM64 guests used public `v1.7.1`
