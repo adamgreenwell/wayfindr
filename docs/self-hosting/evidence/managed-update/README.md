@@ -1,5 +1,32 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/classic stale services — twenty-first of 100
+
+A fresh published `v1.7.1` source and helper 0.11.1 passed a reviewed
+`v1.7.2` Plan. A fault watcher stopped only the newly started target queue
+container during runtime verification. One Start reached `recovery_required /
+apply_release_intent` with `runtime_verification_failed` after verified archive
+custody and migration. The queue was exited while the other four target roles
+ran. The normal origin returned `503`, both holds remained owned and no
+runtime receipt was issued. Restarting that same queue and explicitly
+recovering the same operation reached `succeeded / serving_verified` with all
+five original target container IDs. Signed origin, private WSS, browser
+authorization, support and nine synthetic invariants passed; a later erasure
+committed.
+
+A separate fresh VM verified the 15-file handoff and ordinarily restored the
+exact `v1.7.1` source archive without force. Seven restore checks, nine
+invariants, erasure replay, original TLS, five source roles, private WSS and
+support passed again after a cold boot. The [schema-2 report](2026-12-05-m13-stale-services-arm64-classic-schema2.json)
+and [bounded detail](2026-12-05-m13-stale-services-arm64-classic-detail.json)
+have SHA-256 hashes
+`1d28a3386156346496420de30618abd293f50354419417c9cf4a9ed53d6a683b`
+and `6dd832b45e9924f09a9b844f345ce9e9fd26d933c7d190632ae53024fdf3bef7`,
+respectively. The local `stale_services` validator has no case issues, making
+**21/100** accepted cases. The full matrix and independent human acceptance
+remain open. Managed updates remain unqualified for production. Private
+receipts, credentials and VM disks stay outside this repository.
+
 ## December 5, 2026: ARM64/classic broken origin — twentieth of 100
 
 A fresh published `v1.7.1` source and helper 0.11.1 passed a reviewed
