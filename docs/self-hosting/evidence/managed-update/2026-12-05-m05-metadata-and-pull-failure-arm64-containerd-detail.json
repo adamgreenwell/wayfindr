@@ -1,0 +1,104 @@
+{
+  "architecture": "arm64",
+  "clean_recovery": {
+    "archive_bytes": 28628,
+    "archive_retained": true,
+    "archive_sha256": "8854516c20d21a4fea7f647e1ffab42c4d53ecc5941436d5d6cbb6cba642ebc6",
+    "checkpoint": "serving_verified",
+    "five_exact_target_roles": true,
+    "migrations_verified": true,
+    "new_plan_and_one_start": true,
+    "operation_id": "0967a4e8-b194-48b4-a1ba-c8ef219e2a7e",
+    "phase": "succeeded",
+    "post_archive_erasure_committed": true,
+    "private_wss": true,
+    "signed_origin": true,
+    "support_flow": true
+  },
+  "fault_control": {
+    "control_operation_id": "b520bf2d-05b2-4766-b52b-753c7c8482bb",
+    "control_plan_reported": true,
+    "control_started": false,
+    "host_only_hosts_mapping_did_not_affect_web_container": true
+  },
+  "faults": {
+    "metadata": {
+      "checkpoint": "prepare_started",
+      "direct_denial_exit": 7,
+      "endpoint": "api.github.com",
+      "error": "prepare_failed",
+      "mutation_started": false,
+      "operation_id": "b9a72172-acd5-44d3-a0e4-a75ebd250068",
+      "phase": "blocked",
+      "scope": "web_container_api_github_com_to_127_0_0_1",
+      "transport_denial_observed": true
+    },
+    "pull": {
+      "checkpoint": "previous_serving_verified",
+      "direct_pull_denied": true,
+      "error": "artifact_verification_failed",
+      "mutation_started": false,
+      "operation_id": "cfd7db98-f0bb-4429-b4e3-a690773f7518",
+      "operator_status_temporarily_503": true,
+      "phase": "failed_safe",
+      "protection_phase": "resuming",
+      "protective_archive_created": false,
+      "scope": "docker_daemon_https_proxy_127_0_0_1_9",
+      "source_serving_verified": true,
+      "start_replayed": false,
+      "target_uncached": true
+    }
+  },
+  "image_store": "containerd",
+  "independent_restore": {
+    "all_nine_invariants": true,
+    "cold_boot": {
+      "all_nine_verified": true,
+      "distinct_boot": true,
+      "private_wss": true,
+      "seven_checks": true,
+      "support_flow": true
+    },
+    "distinct_machine": true,
+    "five_exact_source_roles": true,
+    "handoff_sha256": "18827da2bc97d61ae628725b845183871e1aa6e261cc26d06829b2d903e0f6f2",
+    "machine_id": "f3a9b73c88ed4dd48e237dd1d8c41b95",
+    "original_tls_leaf": true,
+    "private_wss": true,
+    "restore_receipts_sha256": "7722c95d7ae6663ccafcd5e89bc70fd5c3c6cc3d433782e758466bc905e214cb",
+    "seven_checks": true,
+    "source_receipts_sha256": "bceebe5dcd52de6f8069058eb06be6394093c7e966620f6ed73e39f8ea29fdc8",
+    "support_flow": true,
+    "unforced_archive_restore": true
+  },
+  "limits": [
+    "Only the ARM64/containerd M05 cells are added. Other platform/store combinations remain unverified.",
+    "The pull fault happened before a protective archive was captured; the later clean operation created the archive.",
+    "The clean protective archive was retained and copied for independent restore; no offsite backup service was configured on the source.",
+    "Independent non-author human acceptance and the full matrix remain open."
+  ],
+  "local_validator_case_issues": [],
+  "run_id": "0296664e-d229-5c1c-8c7d-bc8f91d167b1",
+  "scenario_ids": [
+    "metadata_failure",
+    "pull_failure"
+  ],
+  "schema": 1,
+  "schema2_report_sha256": "7e80b7f2067b376558a461a43e91cb203b13ec9ca3435e6737febfd2ffb5adf6",
+  "source": {
+    "five_role_ids_unchanged_through_both_faults": true,
+    "index_digest": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "local_image_id": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "machine_id": "a55f504cf4aa4f3793a864c439097fd8",
+    "nine_invariants_verified_through_both_faults": true,
+    "selected_manifest_digest": "sha256:5d7c5a2884552eb6d0f79d6bf52b166c9dd79131bd951b61f552b8e2413f4322",
+    "tag": "v1.7.0"
+  },
+  "target": {
+    "fresh_pull_after_fault_clearance": true,
+    "index_digest": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "local_image_id": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "selected_manifest_digest": "sha256:401dfa67afa16d26dc17c4605f8a1fd968efbd7550b49d31be7d445b859dc5cc",
+    "tag": "v1.7.1"
+  }
+}
