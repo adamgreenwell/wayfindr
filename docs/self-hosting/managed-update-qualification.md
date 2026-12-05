@@ -6,7 +6,33 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirty-two bounded cases do not complete the matrix.
+separately. Thirty-three bounded cases do not complete the matrix.
+
+## December 5 ARM64/containerd M11 VM reboot — thirty-third of 100
+
+A fresh published `v1.7.1` source on Docker's containerd image store used
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. One authenticated Start targeted the exact
+published `v1.7.2` image. After the migration command and its receipt were
+verified, the actual guest rebooted at `target_restart_intent` with both
+update holds owned. The boot ID and helper generation changed. Docker, Caddy,
+both S3 services, and the helper started, while the app roles stayed stopped.
+The same operation remained at `recovery_required`, retaining its archive and
+unchanged migration receipt; it did not resume automatically. An explicit
+`recover-apply` completed that operation at `succeeded / serving_verified`.
+Five pinned target roles, signed origin, private WSS, support, and nine
+source-matched invariants passed. The journal recorded one migration intent.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the private
+handoff and ordinarily restored the source archive without force. Remote
+attachment rehydration, erasure replay, nine invariants, original TLS, five
+source roles, private WSS, and support survived a cold boot. The
+[schema-2 report](evidence/managed-update/2026-12-05-m11-vm-reboot-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m11-vm-reboot-arm64-containerd-detail.json)
+have zero local `vm_reboot` validator issues, raising the bounded total to
+**33/100**. Browser session broadcast authorization and independent
+non-author human acceptance remain open. Managed updates remain
+**unqualified for production**.
 
 ## December 5 ARM64/containerd M10 helper restart — thirty-second of 100
 
@@ -1368,7 +1394,8 @@ the M02 skipped patch case, the ARM64/classic and ARM64/containerd M03
 unverified identity cases, and the ARM64/containerd M05 metadata and pull
 failures, the ARM64/containerd M06 disk and backup failures, and the
 ARM64/containerd M07 conflicting-operations and duplicate-requests cases,
-plus the ARM64/containerd M09 network-loss case, **30/100** in total.
+plus the ARM64/containerd M09 network-loss, M08 long-jobs, M10 helper-restart,
+and M11 VM-reboot cases, **33/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

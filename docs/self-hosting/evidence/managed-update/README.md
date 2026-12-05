@@ -1,5 +1,31 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd VM reboot — thirty-third of 100
+
+A fresh published `v1.7.1` source used Docker's containerd image store,
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. One authenticated, reviewed Start targeted the
+exact published `v1.7.2` image. After its migration command completed and the
+receipt was verified, the actual guest rebooted at `target_restart_intent`
+with the update and archive holds owned. On the new boot, Docker, Caddy,
+both S3 services, and the helper restarted, while app roles stayed stopped.
+The same operation remained `recovery_required` with its archive and migration
+receipt unchanged; it did not resume automatically. One explicit
+`recover-apply` finished that operation at `succeeded / serving_verified`.
+The five pinned target roles, signed origin, private WSS, support flow, and
+nine unchanged invariants passed.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the private
+handoff and ordinarily restored the source archive without force. It
+rehydrated remote bytes and passed nine source-matched invariants, original
+TLS, five source roles, support, and private WSS before and after a cold boot.
+The [schema-2 report](2026-12-05-m11-vm-reboot-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m11-vm-reboot-arm64-containerd-detail.json)
+have zero local `vm_reboot` validator issues, raising the bounded matrix to
+**33/100**. Browser session broadcast authorization and independent human
+acceptance remain open. Managed updates remain unqualified for production;
+private receipts, credentials, handoff, and VM disks stay outside this repo.
+
 ## December 5, 2026: ARM64/containerd helper restart — thirty-second of 100
 
 A fresh published `v1.7.1` source used Docker's containerd image store,
