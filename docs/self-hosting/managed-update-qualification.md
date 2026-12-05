@@ -6,7 +6,34 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirty-four proposed bounded cases do not complete the matrix.
+separately. Thirty-five proposed bounded cases do not complete the matrix.
+
+## December 5 ARM64/containerd M13 stale service — proposed thirty-fifth of 100
+
+A fresh published `v1.7.1` source on Docker's containerd image store used
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. One authenticated Start targeted the exact
+published `v1.7.2` image. A narrow watcher stopped only the newly started
+target queue during runtime verification. The other four target roles stayed
+running, yet the helper refused success at `recovery_required /
+apply_release_intent` with `runtime_verification_failed`, retaining both
+holds and the source archive. The configured origin returned verified TLS
+with HTTP `503`. The same target queue container was restarted, then one
+explicit `recover-apply` finished the same operation at `succeeded /
+serving_verified`. Its container ID and migration receipt were unchanged.
+Five pinned roles, signed origin, private WSS, support, nine invariants,
+user-session broadcast authorization, and guest refusal passed.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the handoff
+and ordinarily restored the source archive without force. Remote attachment
+bytes, erasure replay, nine source-matched invariants, original TLS, five
+source roles, support, and private WSS survived a cold boot. The
+[schema-2 report](evidence/managed-update/2026-12-05-m13-stale-services-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m13-stale-services-arm64-containerd-detail.json)
+have zero local `stale_services` validator issues, proposing **35/100** subject
+to M12 and M13 main CI. Broken-origin and broken-realtime fault cases, visual
+browser acceptance, and independent non-author human acceptance remain open.
+Managed updates remain **unqualified for production**.
 
 ## December 5 ARM64/containerd M12 interrupted migration — proposed thirty-fourth of 100
 
@@ -1424,8 +1451,8 @@ unverified identity cases, and the ARM64/containerd M05 metadata and pull
 failures, the ARM64/containerd M06 disk and backup failures, and the
 ARM64/containerd M07 conflicting-operations and duplicate-requests cases,
 plus the ARM64/containerd M09 network-loss, M08 long-jobs, M10 helper-restart,
-M11 VM-reboot, and proposed M12 interrupted-migration cases, **34/100**
-conditional on PR and main CI.
+M11 VM-reboot, proposed M12 interrupted-migration, and proposed M13
+stale-service cases, **35/100** conditional on PR and main CI.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

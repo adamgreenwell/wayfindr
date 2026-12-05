@@ -1,5 +1,35 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd stale service — proposed thirty-fifth of 100
+
+A fresh published `v1.7.1` source used Docker's containerd image store,
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. One authenticated, reviewed Start targeted the
+exact published `v1.7.2` image. A watcher stopped only the newly started target
+queue container during runtime verification. The other four target roles stayed
+running, but the helper refused success at `recovery_required /
+apply_release_intent` with `runtime_verification_failed`. It retained both
+holds and the protected archive; the normal TLS origin returned `503`.
+
+Restarting that exact target queue container and invoking one explicit
+`recover-apply` completed the same operation at `succeeded /
+serving_verified`. The queue kept its container ID. Five pinned target roles,
+the complete migration receipt, signed origin, private WSS, support flow,
+authenticated user-session broadcast authorization with guest refusal, and
+nine unchanged invariants passed. After a synthetic visitor erasure, a
+distinct fresh VM validated the private handoff and ordinarily restored the
+source archive without force. It rehydrated remote bytes, replayed erasure,
+and passed nine source-matched invariants, original TLS, five source roles,
+support, and private WSS before and after a cold boot.
+
+The [schema-2 report](2026-12-05-m13-stale-services-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m13-stale-services-arm64-containerd-detail.json)
+have zero local `stale_services` validator issues. This proposes **35/100**,
+subject to M12 and M13 main CI. The separate broken-origin and broken-realtime
+cases, visual browser acceptance, and independent non-author human acceptance
+remain open. Managed updates remain unqualified for production; private
+receipts, credentials, handoff, and VM disks stay outside this repo.
+
 ## December 5, 2026: ARM64/containerd interrupted migration — proposed thirty-fourth of 100
 
 A fresh published `v1.7.1` source used Docker's containerd image store,
