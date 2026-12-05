@@ -6,7 +6,30 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Eighteen accepted cases do not complete the matrix.
+separately. Nineteen accepted cases do not complete the matrix.
+
+## December 4 ARM64/classic M02 skipped patch — nineteenth of 100
+
+A fresh Ubuntu 24.04 ARM64/classic source installed the exact published
+`v1.7.0` image and enrolled helper 0.11.1. It reviewed a direct `v1.7.2`
+Plan, with published `v1.7.1` identified as the skipped intermediate artifact.
+One authorized Start reached `succeeded / serving_verified`; the target's five
+replacement roles, migration and runtime receipts, signed origin, private WSS,
+support flow and nine synthetic invariants passed. A protective archive had
+verified offsite custody, and a post-archive visitor erasure committed.
+
+A separate fresh VM verified all 15 handoff file hashes and ordinarily
+restored the exact `v1.7.0` source without force. Seven fixture checks, nine
+post-erasure invariants, the original TLS leaf, five source image roles, private
+WSS and support passed. After a cold boot changed the boot ID, the data,
+erasure, WSS and support checks passed again. The
+[sanitized schema-2 report](evidence/managed-update/2026-12-04-m02-skipped-span-arm64-classic-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-04-m02-skipped-span-arm64-classic-detail.json)
+have zero local `skipped_span` validator issues. This raises the accepted total
+to **19/100**. The full validator still exits `2` for the remaining cells,
+platform/store combinations and the update-reboot gate; managed updates remain
+**unqualified for production**. The M02 `major_actions` and `below_floor`
+cases lack a qualifying published managed-image artifact and remain open.
 
 ## December 4 ARM64/classic M13 broken realtime — eighteenth of 100
 
@@ -1009,7 +1032,8 @@ does not pass every scenario in the row. The four ARM64 M01 cases, two
 ARM64/classic M05 cases, two distinct ARM64/classic M06 failure cases, the
 two ARM64/classic M07 cases, and one each of ARM64/classic M08, M09, M10,
 M11, M12 and the ARM64/classic M14 authorization and protocol cases above are
-the accepted cases so far, alongside the M13 broken realtime case, **18/100** in total.
+the accepted cases so far, alongside the M13 broken realtime and M02 skipped
+patch cases, **19/100** in total.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |

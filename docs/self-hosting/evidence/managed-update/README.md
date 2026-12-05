@@ -1,5 +1,28 @@
 # Managed-update qualification evidence
 
+## December 4, 2026: ARM64/classic skipped patch — nineteenth of 100
+
+A fresh published `v1.7.0` source with helper 0.11.1 planned directly to the
+published `v1.7.2` target, skipping the published `v1.7.1` artifact. One
+reviewed Start reached `succeeded / serving_verified`. The protective archive
+was retained offsite; migrations, five replacement roles, the configured
+origin, private WSS, support flow and nine synthetic data checks passed. A
+post-archive visitor erasure committed and remained absent.
+
+A distinct fresh VM verified the 15-file handoff and ordinarily restored the
+original `v1.7.0` source without force. Seven fixture checks, nine invariants,
+original TLS, all five source roles, private WSS and support passed before and
+after a cold boot; the erasure replayed. The
+[sanitized schema-2 report](2026-12-04-m02-skipped-span-arm64-classic-schema2.json)
+and [bounded detail](2026-12-04-m02-skipped-span-arm64-classic-detail.json)
+have SHA-256 hashes
+`5f66c4c650fc46a5f0fa8cec4a4733c1adb7c9d4b922e218606d4fd67d5ae9d6`
+and `bd6201cf5896cb7b10ee0739d4bac9c7dca9b608b7c4db6aacd57fa733aee4a2`,
+respectively. The local `skipped_span` validator has no case issues, making
+**19/100** accepted cases. The full matrix and independent human acceptance
+remain open; managed updates remain unqualified for production. Private
+receipts, credentials and VM disks stay outside this repository.
+
 ## December 4, 2026: ARM64/classic broken realtime — eighteenth of 100
 
 A fresh published `v1.7.1` source with helper 0.11.1 passed its private WSS
