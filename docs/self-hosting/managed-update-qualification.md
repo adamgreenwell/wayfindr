@@ -6,7 +6,36 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Thirty-three bounded cases do not complete the matrix.
+separately. Thirty-four proposed bounded cases do not complete the matrix.
+
+## December 5 ARM64/containerd M12 interrupted migration — proposed thirty-fourth of 100
+
+A fresh published `v1.7.1` source on Docker's containerd image store used
+helper 0.11.1, populated synthetic data, separate attachment and backup S3,
+and nine verified invariants. One authenticated Start targeted the published
+`v1.7.2` image. After protected archive custody, a PostgreSQL relation lock
+held the actual named migration command at `migration_intent`. The helper
+restarted while that container was running; its generation changed, and the
+same operation remained `recovery_required` with both holds owned. Releasing
+the lock let the original migration container exit zero without a restart.
+The journal stayed held until explicit `recover-apply` completed the same
+operation at `succeeded / serving_verified`. The complete migration receipt,
+five pinned target roles, signed origin, private WSS, support, and nine data
+invariants passed.
+
+After a synthetic visitor erasure, a distinct fresh VM validated the handoff
+and ordinarily restored the source archive without force. Remote attachment
+bytes, erasure replay, nine source-matched invariants, original TLS, five
+source roles, support, and private WSS survived a cold boot. The
+[schema-2 report](evidence/managed-update/2026-12-05-m12-interrupted-migration-arm64-containerd-schema2.json)
+and [bounded detail](evidence/managed-update/2026-12-05-m12-interrupted-migration-arm64-containerd-detail.json)
+have zero local `interrupted_migration` validator issues, proposing
+**34/100** subject to PR and main CI. The published target had no pending
+DDL, so this observed the real migration command boundary. The report's
+held-operation fields are a documented projection of the captured checkpoint
+and terminal identity. Browser session broadcast authorization and independent
+non-author human acceptance remain open. Managed updates remain
+**unqualified for production**.
 
 ## December 5 ARM64/containerd M11 VM reboot — thirty-third of 100
 
@@ -1395,7 +1424,8 @@ unverified identity cases, and the ARM64/containerd M05 metadata and pull
 failures, the ARM64/containerd M06 disk and backup failures, and the
 ARM64/containerd M07 conflicting-operations and duplicate-requests cases,
 plus the ARM64/containerd M09 network-loss, M08 long-jobs, M10 helper-restart,
-and M11 VM-reboot cases, **33/100** in total.
+M11 VM-reboot, and proposed M12 interrupted-migration cases, **34/100**
+conditional on PR and main CI.
 
 | Group | Scenario identifiers | Procedure and required observation |
 | --- | --- | --- |
