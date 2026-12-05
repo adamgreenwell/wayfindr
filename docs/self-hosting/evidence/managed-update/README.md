@@ -1,5 +1,30 @@
 # Managed-update qualification evidence
 
+## December 5, 2026: ARM64/containerd backup failure — twenty-seventh of 100
+
+A fresh published `v1.7.0` source with Docker's containerd image store,
+helper 0.11.0, and separate attachment and offsite-backup S3 gateways served
+the populated synthetic fixture. Ordinary offsite backup succeeded before
+the fault. After one authenticated `v1.7.1` Plan, only the backup gateway was
+stopped. One Start reached `failed_safe / previous_serving_verified` with
+`backup_failed` before migration or service replacement. The same five source
+container IDs, nine fixture checks, HTTPS/TLS, private WSS, and support flow
+survived. Ordinary offsite backup succeeded again after the gateway restarted.
+
+A separate Plan and one Start then succeeded on the published target with
+verified migrations, signed origin, five target roles, and a retained archive
+uploaded offsite. A later synthetic visitor erasure committed. A different
+fresh VM validated the 15-file private handoff and ordinarily restored the
+source archive without force. Seven restore checks, nine post-erasure
+invariants, original TLS, five source roles, private WSS, and support passed.
+A cold boot changed the boot ID while preserving that state. The
+[schema-2 report](2026-12-05-m06-backup-failure-arm64-containerd-schema2.json)
+and [bounded detail](2026-12-05-m06-backup-failure-arm64-containerd-detail.json)
+have zero local `backup_failure` validator issues, raising the accepted total
+to **27/100**. The full matrix and independent human acceptance remain open;
+managed updates remain unqualified for production. Private receipts,
+credentials, handoff, and VM disks stay outside this repository.
+
 ## December 5, 2026: ARM64/containerd disk failure — twenty-sixth of 100
 
 A fresh published `v1.7.0` source with Docker's containerd image store and
