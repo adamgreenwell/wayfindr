@@ -47,6 +47,34 @@ def classify(message):
     return 'other'
 
 
+def permission_target(message):
+    """Map a denied executable to a fixed public category, never its path."""
+    saw_denial = False
+    for line in message.lower().splitlines():
+        if 'permission denied' not in line and 'operation not permitted' not in line:
+            continue
+        saw_denial = True
+        if 'wayfindr-entrypoint' in line:
+            return 'entrypoint'
+        if '/usr/bin/env' in line or 'env: bash' in line:
+            return 'env_interpreter'
+        if '/bin/bash' in line or 'bash:' in line:
+            return 'bash_interpreter'
+        if 'frankenphp' in line:
+            return 'web_binary'
+        if 'artisan' in line:
+            return 'artisan'
+        if 'php' in line:
+            return 'php_binary'
+    return 'other' if saw_denial else 'none'
+
+
+def probe_result(result):
+    if result is None:
+        return 'unavailable'
+    return 'passed' if result.returncode == 0 else 'failed'
+
+
 def inspect_one(target):
     result = run('docker', 'inspect', target)
     if result is None or result.returncode != 0:
@@ -68,7 +96,13 @@ def report():
         'image_architecture': 'unavailable',
         'state_error_class': 'unavailable',
         'reverb_log_class': 'unavailable',
+        'reverb_permission_target': 'unavailable',
+        'web_log_class': 'unavailable',
+        'web_permission_target': 'unavailable',
         'php_probe': 'unavailable',
+        'entrypoint_executable': 'unavailable',
+        'entrypoint_probe': 'unavailable',
+        'bash_probe': 'unavailable',
     }
     ids = run(
         'docker', 'ps', '-aq', '--no-trunc',
@@ -96,6 +130,25 @@ def report():
         receipt['php_probe'] = (
             'passed' if probe is not None and probe.returncode == 0 else 'failed'
         )
+        mode = run(
+            'docker', 'run', '--rm', '--pull', 'never', '--entrypoint', 'php',
+            IMAGE, '-r',
+            'exit(is_executable("/usr/local/bin/wayfindr-entrypoint") ? 0 : 1);',
+            timeout=20,
+        )
+        if mode is not None:
+            receipt['entrypoint_executable'] = (
+                'yes' if mode.returncode == 0 else
+                'no' if mode.returncode == 1 else 'unavailable'
+            )
+        receipt['entrypoint_probe'] = probe_result(run(
+            'docker', 'run', '--rm', '--pull', 'never', IMAGE, '/usr/bin/true',
+            timeout=20,
+        ))
+        receipt['bash_probe'] = probe_result(run(
+            'docker', 'run', '--rm', '--pull', 'never', '--entrypoint', 'bash',
+            IMAGE, '-c', 'exit 0', timeout=20,
+        ))
     if container is None:
         return receipt
 
@@ -111,7 +164,22 @@ def report():
     receipt['state_error_class'] = classify(str(state.get('Error') or ''))
     logs = run('docker', 'logs', '--tail', '100', candidates[0])
     if logs is not None:
-        receipt['reverb_log_class'] = classify(logs.stdout + logs.stderr)
+        output = logs.stdout + logs.stderr
+        receipt['reverb_log_class'] = classify(output)
+        receipt['reverb_permission_target'] = permission_target(output)
+    web = run(
+        'docker', 'ps', '-aq', '--no-trunc',
+        '--filter', 'label=com.docker.compose.project=wayfindr-self-hosting',
+        '--filter', 'label=com.docker.compose.service=web',
+    )
+    if web is not None and web.returncode == 0:
+        web_ids = web.stdout.splitlines()
+        if len(web_ids) == 1 and CONTAINER_ID.fullmatch(web_ids[0]):
+            web_logs = run('docker', 'logs', '--tail', '100', web_ids[0])
+            if web_logs is not None:
+                output = web_logs.stdout + web_logs.stderr
+                receipt['web_log_class'] = classify(output)
+                receipt['web_permission_target'] = permission_target(output)
     return receipt
 
 

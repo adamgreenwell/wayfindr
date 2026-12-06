@@ -30,9 +30,30 @@ class SourceBuildFailureTests(unittest.TestCase):
             'dependency',
         )
         self.assertEqual(MODULE.classify(''), 'empty')
+        self.assertEqual(
+            MODULE.permission_target(
+                'secret-token; exec wayfindr-entrypoint: permission denied'
+            ), 'entrypoint',
+        )
+        self.assertEqual(
+            MODULE.permission_target('private; env: bash: Permission denied'),
+            'env_interpreter',
+        )
+        self.assertEqual(
+            MODULE.permission_target('private; php artisan: Permission denied'),
+            'artisan',
+        )
+        self.assertEqual(
+            MODULE.permission_target(
+                'private path: Permission denied\n'
+                'exec wayfindr-entrypoint: Permission denied'
+            ), 'entrypoint',
+        )
+        self.assertEqual(MODULE.permission_target('private-value'), 'none')
 
     def test_report_binds_image_command_and_php_probe_without_raw_logs(self):
         container_id = 'a' * 64
+        web_id = 'c' * 64
         image_id = 'sha256:' + 'b' * 64
         image = [{'Id': image_id, 'Architecture': 'amd64'}]
         container = [{
@@ -46,14 +67,18 @@ class SourceBuildFailureTests(unittest.TestCase):
 
         def fake_run(*args, timeout=10):
             if args[1] == 'ps':
-                value = container_id + '\n'
+                value = (web_id if args[-1].endswith('service=web')
+                         else container_id) + '\n'
             elif args[1] == 'inspect':
                 value = json.dumps(image if args[2] == MODULE.IMAGE else container)
             elif args[1] == 'run':
                 value = 'PHP 8.4'
             elif args[1] == 'logs':
                 return SimpleNamespace(
-                    returncode=0, stdout='APP_KEY=private-value; fatal error',
+                    returncode=0,
+                    stdout=('APP_KEY=private-value; exec: wayfindr-entrypoint: '
+                            'permission denied' if args[-1] == web_id
+                            else 'APP_KEY=private-value; fatal error'),
                     stderr='',
                 )
             else:
@@ -68,8 +93,14 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertTrue(receipt['entrypoint_matches'])
         self.assertTrue(receipt['command_matches'])
         self.assertEqual(receipt['php_probe'], 'passed')
+        self.assertEqual(receipt['entrypoint_executable'], 'yes')
+        self.assertEqual(receipt['entrypoint_probe'], 'passed')
+        self.assertEqual(receipt['bash_probe'], 'passed')
         self.assertEqual(receipt['state_error_class'], 'exec_permission')
         self.assertEqual(receipt['reverb_log_class'], 'application_error')
+        self.assertEqual(receipt['reverb_permission_target'], 'none')
+        self.assertEqual(receipt['web_log_class'], 'exec_permission')
+        self.assertEqual(receipt['web_permission_target'], 'entrypoint')
         text = json.dumps(receipt)
         self.assertNotIn('private-value', text)
         self.assertNotIn('secret-path', text)
@@ -89,6 +120,49 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertEqual(receipt['container'], 'missing')
         self.assertEqual(receipt['php_probe'], 'unavailable')
         self.assertEqual(receipt['reverb_log_class'], 'unavailable')
+        self.assertEqual(receipt['entrypoint_probe'], 'unavailable')
+
+    def test_failed_probes_only_report_fixed_categories(self):
+        container_id = 'a' * 64
+        image_id = 'sha256:' + 'b' * 64
+        image = [{'Id': image_id, 'Architecture': 'amd64'}]
+        container = [{
+            'Image': image_id,
+            'Config': {'Entrypoint': ['wayfindr-entrypoint'],
+                       'Cmd': MODULE.EXPECTED_COMMAND},
+            'State': {'Error': ''},
+        }]
+
+        def fake_run(*args, timeout=10):
+            if args[1] == 'ps':
+                value = '' if args[-1].endswith('service=web') else container_id
+                return SimpleNamespace(returncode=0, stdout=value, stderr='')
+            if args[1] == 'inspect':
+                value = image if args[2] == MODULE.IMAGE else container
+                return SimpleNamespace(returncode=0, stdout=json.dumps(value), stderr='')
+            if args[1] == 'run':
+                if '-v' in args:
+                    return SimpleNamespace(returncode=0, stdout='PHP 8.4', stderr='')
+                return SimpleNamespace(
+                    returncode=126, stdout='',
+                    stderr='password=private-value; permission denied',
+                )
+            if args[1] == 'logs':
+                return SimpleNamespace(
+                    returncode=0, stdout='',
+                    stderr='APP_KEY=private-value; exec wayfindr-entrypoint: '
+                           'permission denied',
+                )
+            self.fail(f'unexpected Docker command: {args}')
+
+        with patch.object(MODULE, 'run', side_effect=fake_run):
+            receipt = MODULE.report()
+        self.assertEqual(receipt['entrypoint_executable'], 'unavailable')
+        self.assertEqual(receipt['entrypoint_probe'], 'failed')
+        self.assertEqual(receipt['bash_probe'], 'failed')
+        self.assertEqual(receipt['reverb_permission_target'], 'entrypoint')
+        self.assertEqual(receipt['web_log_class'], 'unavailable')
+        self.assertNotIn('private-value', json.dumps(receipt))
 
 
 if __name__ == '__main__':
