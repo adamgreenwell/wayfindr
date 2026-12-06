@@ -333,6 +333,8 @@ def early():
             terminal['operation']['plan_id'] == pre_migration['plan_id'] and
             terminal['operation']['mutation_started'] is False and
             terminal['active_operation'] is None, 'pre_migration_recovery_unverified')
+    require(oneoff('apply-assess', pre_id) == assessed,
+            'assessment_oneoff_replayed_after_recovery')
     safe_source()
     command(['bash', '/root/m01-amd64/run-support-loop-patch.sh', 'refused_source',
              str(PROOF / 'operator/password.txt'), 'v1.7.1'], timeout=90)
@@ -413,6 +415,8 @@ def migration():
             terminal['operation']['request_id'] == migrated['request_id'] and
             terminal['operation']['protection']['archive_sha256'] == migrated['archive_sha256'] and
             terminal['active_operation'] is None, 'migration_recovery_unverified')
+    require(oneoff('migration', operation) == one,
+            'migration_oneoff_replayed_after_recovery')
     migrated.update(schema=1, checkpoint_terminal='serving_verified', phase_terminal='succeeded',
                     revision_terminal=terminal['operation']['revision'], archive_preserved=True,
                     oneoff=one, oneoff_identity_preserved=True,
