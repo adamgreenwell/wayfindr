@@ -54,11 +54,23 @@ class SourceBuildFailureTests(unittest.TestCase):
                 'wayfindr-entrypoint: line 42: exec: php: Permission denied'
             ), 'php_binary',
         )
+        real_bash = (
+            'wayfindr-entrypoint: line 42: exec: php: '
+            'cannot execute: Permission denied'
+        )
+        self.assertEqual(MODULE.permission_target(real_bash), 'php_binary')
+        self.assertEqual(MODULE.classify(real_bash), 'exec_permission')
         self.assertEqual(
             MODULE.permission_target(
                 'wayfindr-entrypoint: line 12: '
                 '/app/apps/server/storage/framework/cache: Permission denied'
             ), 'storage',
+        )
+        self.assertEqual(
+            MODULE.classify(
+                'wayfindr-entrypoint: line 12: '
+                '/app/apps/server/storage/framework/cache: Permission denied'
+            ), 'storage_permission',
         )
         self.assertEqual(MODULE.permission_target('private-value'), 'none')
 
@@ -110,20 +122,32 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertTrue(receipt['command_matches'])
         self.assertEqual(receipt['php_probe'], 'passed')
         self.assertEqual(receipt['entrypoint_executable'], 'yes')
-        self.assertEqual(receipt['entrypoint_probe'], 'passed')
+        self.assertEqual(receipt['image_entrypoint_probe'], 'passed')
         self.assertEqual(receipt['bash_probe'], 'passed')
         self.assertEqual(receipt['mounted_storage_probe'], 'passed')
         compose_calls = [args for args in commands if args[:2] == ('docker', 'compose')]
-        self.assertEqual(len(compose_calls), 2)
+        self.assertEqual(len(compose_calls), 1)
         for args in compose_calls:
             self.assertIn('/opt/wayfindr/.env', args)
             self.assertIn('/opt/wayfindr/compose.yml', args)
             self.assertIn('--no-deps', args)
             self.assertIn('-T', args)
             self.assertIn('reverb', args)
-        self.assertIn('WAYFINDR_AUTO_MIGRATE=0', compose_calls[0])
-        self.assertIn('--entrypoint', compose_calls[1])
-        self.assertIn('storage/framework/cache', compose_calls[1][-1])
+        self.assertIn('--entrypoint', compose_calls[0])
+        self.assertIn('php', compose_calls[0])
+        self.assertIn('storage/framework/cache', compose_calls[0][-1])
+        self.assertIn('is_writable', compose_calls[0][-1])
+        self.assertNotIn('mkdir', compose_calls[0][-1])
+        self.assertNotIn('wayfindr-entrypoint', compose_calls[0])
+        image_entrypoint_calls = [
+            args for args in commands
+            if args[:2] == ('docker', 'run') and args[-1] == '/usr/bin/true'
+        ]
+        self.assertEqual(len(image_entrypoint_calls), 1)
+        self.assertIn('WAYFINDR_AUTO_MIGRATE=0', image_entrypoint_calls[0])
+        self.assertNotIn('--mount', image_entrypoint_calls[0])
+        self.assertNotIn('--volume', image_entrypoint_calls[0])
+        self.assertNotIn('--volumes-from', image_entrypoint_calls[0])
         self.assertEqual(receipt['state_error_class'], 'exec_permission')
         self.assertEqual(receipt['reverb_log_class'], 'application_error')
         self.assertEqual(receipt['reverb_permission_target'], 'none')
@@ -148,7 +172,7 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertEqual(receipt['container'], 'missing')
         self.assertEqual(receipt['php_probe'], 'unavailable')
         self.assertEqual(receipt['reverb_log_class'], 'unavailable')
-        self.assertEqual(receipt['entrypoint_probe'], 'unavailable')
+        self.assertEqual(receipt['image_entrypoint_probe'], 'unavailable')
         self.assertEqual(receipt['mounted_storage_probe'], 'unavailable')
 
     def test_failed_probes_only_report_fixed_categories(self):
@@ -192,7 +216,7 @@ class SourceBuildFailureTests(unittest.TestCase):
         with patch.object(MODULE, 'run', side_effect=fake_run):
             receipt = MODULE.report()
         self.assertEqual(receipt['entrypoint_executable'], 'unavailable')
-        self.assertEqual(receipt['entrypoint_probe'], 'failed')
+        self.assertEqual(receipt['image_entrypoint_probe'], 'failed')
         self.assertEqual(receipt['bash_probe'], 'failed')
         self.assertEqual(receipt['mounted_storage_probe'], 'failed')
         self.assertEqual(receipt['reverb_permission_target'], 'entrypoint')

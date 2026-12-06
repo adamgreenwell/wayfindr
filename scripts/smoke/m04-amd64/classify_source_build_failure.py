@@ -9,10 +9,7 @@ import sys
 IMAGE = 'wayfindr-local:m04-source'
 EXPECTED_COMMAND = ['php', 'artisan', 'reverb:start', '--host=0.0.0.0', '--port=8080']
 CONTAINER_ID = re.compile(r'[a-f0-9]{64}\Z')
-DENIED_OPERAND = re.compile(
-    r'([^:\r\n]+):\s*(?:permission denied|operation not permitted)\b',
-    re.IGNORECASE,
-)
+DENIAL = re.compile(r'(?:permission denied|operation not permitted)\b', re.IGNORECASE)
 COMPOSE = (
     'docker', 'compose', '--env-file', '/opt/wayfindr/.env',
     '-f', '/opt/wayfindr/compose.yml',
@@ -37,10 +34,12 @@ def classify(message):
     if 'exec format error' in value:
         return 'exec_format'
     if ('permission denied' in value or 'operation not permitted' in value):
-        if 'exec:' in value or 'entrypoint' in value:
-            return 'exec_permission'
-        if '/storage/' in value or '/bootstrap/cache' in value:
+        target = permission_target(message)
+        if target == 'storage':
             return 'storage_permission'
+        if (target in {'entrypoint', 'env_interpreter', 'bash_interpreter',
+                       'web_binary', 'php_binary', 'artisan'} or 'exec:' in value):
+            return 'exec_permission'
         return 'permission'
     if ('no such file or directory' in value or 'not found' in value):
         if 'entrypoint' in value or 'exec:' in value:
@@ -59,13 +58,22 @@ def permission_target(message):
     """Map the denied operand to a fixed public category, never its path."""
     saw_denial = False
     for line in message.splitlines():
-        match = DENIED_OPERAND.search(line)
+        match = DENIAL.search(line)
         if not match:
             continue
         saw_denial = True
-        # The shell prefixes errors with its own name and line number. Only the
-        # final operand before "Permission denied" names the denied target.
-        tokens = match.group(1).split()
+        # Bash may say "entrypoint: line N: exec: php: cannot execute:
+        # Permission denied". Strip the explanation, then use only the last
+        # colon-delimited operand, never the shell/entrypoint prefix.
+        prefix = line[:match.start()].rstrip()
+        if not prefix.endswith(':'):
+            continue
+        segments = [part.strip() for part in prefix[:-1].split(':') if part.strip()]
+        if segments and segments[-1].lower() == 'cannot execute':
+            segments.pop()
+        if not segments:
+            continue
+        tokens = segments[-1].split()
         if not tokens:
             continue
         operand = tokens[-1]
@@ -121,7 +129,7 @@ def report():
         'web_permission_target': 'unavailable',
         'php_probe': 'unavailable',
         'entrypoint_executable': 'unavailable',
-        'entrypoint_probe': 'unavailable',
+        'image_entrypoint_probe': 'unavailable',
         'bash_probe': 'unavailable',
         'mounted_storage_probe': 'unavailable',
     }
@@ -162,10 +170,12 @@ def report():
                 'yes' if mode.returncode == 0 else
                 'no' if mode.returncode == 1 else 'unavailable'
             )
-        receipt['entrypoint_probe'] = probe_result(run(
-            *COMPOSE, 'run', '--rm', '--no-deps', '-T',
-            '-e', 'WAYFINDR_AUTO_MIGRATE=0', 'reverb', '/usr/bin/true',
-            timeout=30,
+        # This uses only the image's disposable filesystem. The live Compose
+        # volume is never attached to an entrypoint that can mkdir in storage.
+        receipt['image_entrypoint_probe'] = probe_result(run(
+            'docker', 'run', '--rm', '--pull', 'never',
+            '--env', 'WAYFINDR_AUTO_MIGRATE=0', IMAGE, '/usr/bin/true',
+            timeout=20,
         ))
         receipt['bash_probe'] = probe_result(run(
             'docker', 'run', '--rm', '--pull', 'never', '--entrypoint', 'bash',
