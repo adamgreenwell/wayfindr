@@ -17,7 +17,7 @@ from urllib.request import build_opener, HTTPCookieProcessor, HTTPSHandler, Prox
 from uuid import uuid4
 
 span = Path('/root/m01-amd64/span').read_text().strip()
-assert span in {'patch', 'minor', 'skipped'}
+assert span in {'patch', 'minor', 'skipped', 'identity'}
 pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[span]
 
 
@@ -75,6 +75,7 @@ def call(path, body=None, csrf=None, form=False):
         raw = error.read()
         try:
             details = json.loads(raw)
+            error.refusal_reason = details.get("reason")
             print(path, error.code, details.get("reason"), flush=True)
         except (TypeError, ValueError):
             print(path, error.code, flush=True)
@@ -156,22 +157,50 @@ elif args.action == "plan":
     else:
         emit_plan_state(operation)
         raise RuntimeError("Plan did not settle")
-    if (operation["checkpoint"] != "plan_reported" or operation["phase"] != "blocked"
-            or operation["error"] != "execution_not_available"):
-        emit_plan_state(operation)
-        raise RuntimeError("Plan settled in an unexpected state")
-    _, raw = call("/operator/updates/" + operation_id + "/review")
-    reviewed = json.loads(raw)
-    review = reviewed["review"]
-    assert reviewed["execution_available"] is True
-    assert review["status"] == "update_available" and review["target"]["tag"] == pair['target_tag'] and review["source"]["recorded_version"] == pair['source_tag'].removeprefix('v')
-    assert review["plan_id"] == operation["plan_id"] and len(review["plan_id"]) == 64
-    assert review["release_requirements"]["migration_blocked"] is False
-    save("review.json", reviewed)
-    save("plan-id.txt", review["plan_id"])
-    print(json.dumps({"operation_id": operation_id, "plan_id": review["plan_id"],
-                      "phase": operation["phase"], "checkpoint": operation["checkpoint"],
-                      "target_status": review["status"]}, sort_keys=True))
+    if span == 'identity':
+        assert operation['phase'] == 'blocked' and operation['checkpoint'] == 'plan_reported'
+        assert operation['error'] == 'identity_unverified' and operation['mutation_started'] is False
+        assert operation['plan_id'] is not None and operation['operator']['start'] is None
+        save('identity-plan-terminal.json', operation)
+        refusals = {}
+        for name, path, body in (
+            ('review', '/operator/updates/' + operation_id + '/review', None),
+            ('start', '/operator/updates/' + operation_id + '/start',
+             {'request_id': str(uuid4()), 'plan_id': operation['plan_id']}),
+        ):
+            try:
+                call(path, body, token if body else None)
+            except HTTPError as error:
+                assert error.code == 409 and getattr(error, 'refusal_reason', None) == 'plan_not_ready'
+                refusals[name] = {'status': error.code, 'reason': error.refusal_reason}
+            else:
+                raise RuntimeError('Blocked identity unexpectedly admitted ' + name)
+        final = snapshot()
+        assert final['operation_id'] == operation_id and final['revision'] == operation['revision']
+        assert final['phase'] == 'blocked' and final['mutation_started'] is False
+        assert final['operator']['start'] is None
+        receipt = {key: final[key] for key in
+                   ('operation_id', 'phase', 'checkpoint', 'error', 'mutation_started', 'revision')}
+        receipt['review_and_start_refused'] = refusals
+        save('identity-refusal-receipt.json', receipt)
+        print(json.dumps(receipt, sort_keys=True))
+    else:
+        if (operation["checkpoint"] != "plan_reported" or operation["phase"] != "blocked"
+                or operation["error"] != "execution_not_available"):
+            emit_plan_state(operation)
+            raise RuntimeError("Plan settled in an unexpected state")
+        _, raw = call("/operator/updates/" + operation_id + "/review")
+        reviewed = json.loads(raw)
+        review = reviewed["review"]
+        assert reviewed["execution_available"] is True
+        assert review["status"] == "update_available" and review["target"]["tag"] == pair['target_tag'] and review["source"]["recorded_version"] == pair['source_tag'].removeprefix('v')
+        assert review["plan_id"] == operation["plan_id"] and len(review["plan_id"]) == 64
+        assert review["release_requirements"]["migration_blocked"] is False
+        save("review.json", reviewed)
+        save("plan-id.txt", review["plan_id"])
+        print(json.dumps({"operation_id": operation_id, "plan_id": review["plan_id"],
+                          "phase": operation["phase"], "checkpoint": operation["checkpoint"],
+                          "target_status": review["status"]}, sort_keys=True))
 
 elif args.action == "start":
     operation_id = (work / "operation-id.txt").read_text()

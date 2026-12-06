@@ -5,17 +5,20 @@ set -euo pipefail
 store=${WAYFINDR_M01_AMD64_STORE:-classic}
 [[ $store == classic || $store == containerd ]]
 span=${WAYFINDR_M01_AMD64_SPAN:-patch}
-[[ $span == patch || $span == minor || $span == skipped ]]
+[[ $span == patch || $span == minor || $span == skipped || $span == identity ]]
 scenario_id=stable_$span
 if [[ $span == skipped ]]; then scenario_id=skipped_span; fi
+if [[ $span == identity ]]; then scenario_id=legacy_identity; fi
 if [[ $store == classic ]]; then
   store_label='classic overlay2'
   if [[ $span == patch ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json
   elif [[ $span == minor ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-minor-arm64-classic-schema2.json
-  else
+  elif [[ $span == skipped ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m02-skipped-span-arm64-classic-schema2.json
+  else
+    template=docs/self-hosting/evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-classic-schema2.json
   fi
 else
   store_label='containerd'
@@ -23,13 +26,16 @@ else
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-containerd-schema2.json
   elif [[ $span == minor ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json
-  else
+  elif [[ $span == skipped ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m02-skipped-span-arm64-containerd-schema2.json
+  else
+    template=docs/self-hosting/evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-containerd-schema2.json
   fi
 fi
 case_file="m01-amd64-$store-schema2.json"
 if [[ $span == minor ]]; then case_file="m01-amd64-$store-minor-schema2.json"; fi
 if [[ $span == skipped ]]; then case_file="m02-amd64-$store-skipped-schema2.json"; fi
+if [[ $span == identity ]]; then case_file="m03-amd64-$store-identity-schema2.json"; fi
 
 if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -m)" != x86_64 ]]; then
   echo 'This probe requires a GitHub-hosted AMD64 Linux runner.' >&2
@@ -210,9 +216,15 @@ check_guest() {
 
 copy_harness() {
   scp "${scp_options[@]}" -r scripts/smoke/m01-amd64 evidence@127.0.0.1:m01-amd64
+  if [[ $span == identity ]]; then
+    scp "${scp_options[@]}" -r scripts/smoke/m03-amd64 evidence@127.0.0.1:m03-amd64
+  fi
   scp "${scp_options[@]}" scripts/smoke/support-loop.sh evidence@127.0.0.1:m01-amd64/support-loop.sh
   scp "${scp_options[@]}" scripts/self-host/update_vm_preflight.py evidence@127.0.0.1:m01-amd64/scoped-public-fetch.py
   guest_ssh 'sudo install -d -m 0700 /root/m01-amd64 && sudo cp -a /home/evidence/m01-amd64/. /root/m01-amd64/ && sudo chmod -R go-rwx /root/m01-amd64'
+  if [[ $span == identity ]]; then
+    guest_ssh 'sudo install -d -m 0700 /root/m03-amd64 && sudo cp -a /home/evidence/m03-amd64/. /root/m03-amd64/ && sudo chmod -R go-rwx /root/m03-amd64'
+  fi
   guest_ssh "sudo sh -c 'printf %s $store > /root/m01-amd64/store'"
   guest_ssh "sudo sh -c 'printf %s $span > /root/m01-amd64/span'"
 }
@@ -238,15 +250,29 @@ guest_ssh 'sudo test -s /root/m01-amd64/github-api-token'
 guest_ssh 'sudo bash /root/m01-amd64/run-source.sh'
 operation=$(guest_ssh 'sudo cat /var/tmp/wayfindr-m01-proof/operator/operation-id.txt')
 [[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
-for name in source-image.json source-projection.json native-before.json native-after.json native-post_erasure.json support-loop-updated_source.json; do
+source_receipts=(source-image.json source-projection.json native-before.json native-after.json native-post_erasure.json)
+if [[ $span == identity ]]; then
+  source_receipts+=(target-image.json identity-guidance.json release-state-conflict.json
+    source-roles-before.json source-roles-after.json manual-backup-public.json
+    offsite-backup-verified.json support-loop-refused_source.json refused-source-wss.json)
+else
+  source_receipts+=(support-loop-updated_source.json)
+fi
+for name in "${source_receipts[@]}"; do
   public_receipt "$name"
 done
+if [[ $span == identity ]]; then
+  guest_ssh 'sudo cat /var/tmp/wayfindr-m01-proof/operator/identity-refusal-receipt.json' >"$workdir/public/identity-refusal-receipt.json"
+  python3 -m json.tool "$workdir/public/identity-refusal-receipt.json" >/dev/null
+fi
 if [[ $span == skipped ]]; then
   public_receipt skipped-image.json
   public_receipt skipped-published.json
   public_receipt helper-upgrade.json
 fi
-guest_ssh "sudo sh -c 'cp /var/tmp/wayfindr-m01-patch-handoff-$operation.tar.gz /home/evidence/m01-handoff.tar.gz && sha256sum /home/evidence/m01-handoff.tar.gz | cut -d\" \" -f1 > /home/evidence/m01-handoff.sha256 && chown evidence:evidence /home/evidence/m01-handoff.tar.gz /home/evidence/m01-handoff.sha256'"
+handoff_source="/var/tmp/wayfindr-m01-patch-handoff-$operation.tar.gz"
+if [[ $span == identity ]]; then handoff_source="/var/tmp/wayfindr-m03-handoff-$operation.tar.gz"; fi
+guest_ssh "sudo sh -c 'cp $handoff_source /home/evidence/m01-handoff.tar.gz && sha256sum /home/evidence/m01-handoff.tar.gz | cut -d\" \" -f1 > /home/evidence/m01-handoff.sha256 && chown evidence:evidence /home/evidence/m01-handoff.tar.gz /home/evidence/m01-handoff.sha256'"
 scp "${scp_options[@]}" evidence@127.0.0.1:m01-handoff.tar.gz "$workdir/m01-handoff.tar.gz"
 scp "${scp_options[@]}" evidence@127.0.0.1:m01-handoff.sha256 "$workdir/m01-handoff.sha256"
 handoff_sha=$(cat "$workdir/m01-handoff.sha256")
@@ -261,8 +287,13 @@ restore_docker=$(check_docker_guest | tail -1)
 copy_harness
 scp "${scp_options[@]}" "$workdir/m01-handoff.tar.gz" evidence@127.0.0.1:m01-handoff.tar.gz
 scp "${scp_options[@]}" "$workdir/m01-handoff.sha256" evidence@127.0.0.1:m01-handoff.sha256
-guest_ssh 'sudo install -m 0600 /home/evidence/m01-handoff.tar.gz /var/tmp/wayfindr-m01-handoff.tar.gz && sudo install -m 0600 /home/evidence/m01-handoff.sha256 /var/tmp/wayfindr-m01-handoff.tar.gz.sha256'
-guest_ssh 'sudo bash /root/m01-amd64/run-restore.sh'
+if [[ $span == identity ]]; then
+  guest_ssh 'sudo install -m 0600 /home/evidence/m01-handoff.tar.gz /var/tmp/wayfindr-m03-handoff.tar.gz && sudo install -m 0600 /home/evidence/m01-handoff.sha256 /var/tmp/wayfindr-m03-handoff.tar.gz.sha256'
+  guest_ssh 'sudo bash /root/m03-amd64/run-restore.sh'
+else
+  guest_ssh 'sudo install -m 0600 /home/evidence/m01-handoff.tar.gz /var/tmp/wayfindr-m01-handoff.tar.gz && sudo install -m 0600 /home/evidence/m01-handoff.sha256 /var/tmp/wayfindr-m01-handoff.tar.gz.sha256'
+  guest_ssh 'sudo bash /root/m01-amd64/run-restore.sh'
+fi
 for name in native-restored.json support-loop-independent_restore.json restored-roles.json restored-wss.json compare-restored.json; do
   public_receipt "$name"
 done
@@ -299,7 +330,7 @@ done
 [[ $verified == true ]]
 echo 'M01 cold boot stage passed: restore_verification.'
 public_receipt restore-post-restart-boot.json
-if [[ $span == skipped ]]; then
+if [[ $span == skipped || $span == identity ]]; then
   python3 - "$workdir/public/restore-post-restart-boot.json" "$reboot_requested_at" "$reboot_observed_at" "$restore_boot_before" <<'PY'
 import json,sys
 from pathlib import Path
@@ -313,10 +344,16 @@ PY
 fi
 stop_guest
 
-python3 scripts/smoke/m01-amd64/build-schema2-patch.py \
-  --evidence-dir "$workdir/public" \
-  --template "$template" --store "$store" --span "$span" \
-  --output "$workdir/public/$case_file"
+if [[ $span == identity ]]; then
+  python3 scripts/smoke/m03-amd64/build-schema2.py \
+    --evidence-dir "$workdir/public" --template "$template" --store "$store" \
+    --output "$workdir/public/$case_file"
+else
+  python3 scripts/smoke/m01-amd64/build-schema2-patch.py \
+    --evidence-dir "$workdir/public" \
+    --template "$template" --store "$store" --span "$span" \
+    --output "$workdir/public/$case_file"
+fi
 set +e
 validation=$(python3 scripts/self-host/update_vm_evidence.py "$workdir/public/$case_file" 2>&1)
 validation_code=$?
@@ -340,7 +377,8 @@ report=Path(sys.argv[1]); case=Path(sys.argv[2])
 source=json.loads(sys.argv[6]); restore=json.loads(sys.argv[7])
 assert all(guest['engine']=='29.1.3' and guest['store']==sys.argv[8] and guest['empty']
            for guest in (source,restore))
-scope=('m02_skipped_span' if sys.argv[10]=='skipped' else 'm01_stable_'+sys.argv[10])
+scope=('m03_legacy_identity' if sys.argv[10]=='identity' else
+       'm02_skipped_span' if sys.argv[10]=='skipped' else 'm01_stable_'+sys.argv[10])
 result={'schema':1,'scope':scope+'_amd64_'+sys.argv[9],
         'source_machine_id':sys.argv[3], 'restore_machine_id':sys.argv[4],
         'private_handoff_sha256':sys.argv[5],

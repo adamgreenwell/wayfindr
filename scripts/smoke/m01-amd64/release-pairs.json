@@ -33,5 +33,18 @@
     "target_index": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700",
     "target_amd64_manifest": "sha256:7c365c59571767b6f7945b39e0ed14ef0824d6b6f83b63b97737512fb3998235",
     "target_amd64_config": "sha256:c682118c498f8b0a1980f0c20e26c14e2ac47bc76ee90c7a4710c93ce76c31eb"
+  },
+  "identity": {
+    "source_tag": "v1.7.1",
+    "source_commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+    "source_index": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "source_amd64_manifest": "sha256:601920d48a7eec7d16deca16ccaa8c994afcc686f6eef9c334801ba33e574213",
+    "source_amd64_config": "sha256:92acf6f4f4cc91c204c53d0f3a9201a8b7ee8d07af6578f0e0e1d68cabfd7590",
+    "recorded_conflict_commit": "4b9c621da22c8528173fb585d324ba4afd958f19",
+    "target_tag": "v1.7.2",
+    "target_commit": "91d020ec85091bf3269a70feea65f0bd0b625897",
+    "target_index": "sha256:36d7ebdc918666a09f1f58a3c22569730d6c354f909089838dacd49bfed40700",
+    "target_amd64_manifest": "sha256:7c365c59571767b6f7945b39e0ed14ef0824d6b6f83b63b97737512fb3998235",
+    "target_amd64_config": "sha256:c682118c498f8b0a1980f0c20e26c14e2ac47bc76ee90c7a4710c93ce76c31eb"
   }
 }

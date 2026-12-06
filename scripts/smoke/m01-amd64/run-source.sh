@@ -116,10 +116,13 @@ origin="https://$(cat "$proof/guest-ip"):8443"
 run_step source_install bash "$harness/setup-source-patch.sh"
 run_step s3_binary bash "$harness/download-s3.sh"
 run_step s3_start bash "$harness/configure-s3-patch.sh"
+if [[ $release_span == identity ]]; then
+    run_step backup_s3_start bash /root/m03-amd64/configure-backup-s3.sh
+fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped ]]; then
+if [[ $release_span == skipped || $release_span == identity ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -141,8 +144,32 @@ fi
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
     --source "$source_tag" --target "$target_tag" "${helper_args[@]}" --ack-disposable
+if [[ $release_span == identity ]]; then
+    run_step source_roles_before python3 /root/m03-amd64/collect-source-roles.py before
+    run_step copy_identity_fault docker cp /root/m03-amd64/record-identity-conflict.php "$web:/tmp/m03-record-conflict.php"
+    run_step identity_fault docker exec -u 0:0 -w /app/apps/server "$web" php /tmp/m03-record-conflict.php \
+        "$source_commit" "$recorded_conflict_commit"
+    # The bounded fault receipt is recorded separately from the step log.
+    cp "$proof/logs/identity_fault.log" "$proof/release-state-conflict.json"
+    run_step identity_guidance bash /root/m03-amd64/verify-plan-guidance.sh
+fi
 run_step operator_plan python3 "$harness/m01-patch-operator.py" plan --base "$origin" --work "$proof/operator"
 operation=$(cat "$proof/operator/operation-id.txt")
+if [[ $release_span == identity ]]; then
+    run_step source_roles_after python3 /root/m03-amd64/collect-source-roles.py after
+    run_step identity_source python3 /root/m03-amd64/verify-refused-source.py "$operation"
+    run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php after
+    run_step support_loop bash "$harness/run-support-loop-patch.sh" refused_source "$proof/operator/password.txt" "$source_tag"
+    run_step refused_wss bash "$harness/verify-restored-wss.sh" refused_source
+    run_step snapshot_after python3 "$harness/collect-stage.py" after
+    run_step ordinary_backup bash /root/m03-amd64/ordinary-backup.sh
+    run_step erase_victim docker exec -w /app/apps/server "$web" php /tmp/m01-erase.php after-snapshot
+    run_step fixture_post_erasure docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php post_erasure
+    run_step snapshot_post_erasure python3 "$harness/collect-stage.py" post_erasure
+    run_step private_handoff bash /root/m03-amd64/make-handoff.sh "$operation"
+    echo 'M03 refused source complete; ordinary backup handoff remains private.'
+    exit 0
+fi
 # The published observer requires a root-owned, non-writable ancestor chain;
 # /var/tmp is writable by others and the copied harness may retain its owner.
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
