@@ -97,7 +97,7 @@ assert metadata['kind'] == 'metadata_failure' and pull['kind'] == 'pull_failure'
 assert metadata['helper_version'] == pull['helper_version'] == projected['helper_version'] == '0.11.0'
 generations = (metadata['generation'], pull['generation'], projected['generation'])
 assert all(str(uuid.UUID(value)) == value for value in generations)
-assert len(set(generations)) == 3
+assert generations[0] == generations[1] == generations[2]
 assert metadata['source_role_ids'] == pull['source_role_ids'] == roles_before
 assert metadata['direct_denial_exit'] == 7 and metadata['transport_denial_observed'] is True
 assert pull['target_uncached'] is True and pull['direct_pull_denied'] is True
@@ -111,6 +111,10 @@ assert pull['start_replayed'] is False and pull['protective_archive_created'] is
 assert metadata['source_serving_verified'] is True and pull['source_serving_verified'] is True
 assert compare['all_nine_invariants_source_matched'] is True
 meta_op, pull_op, clean_op = metadata['operation'], pull['operation'], projected['operation']
+operation_ids = (meta_op['operation_id'], pull_op['operation_id'], clean_op['operation_id'])
+assert all(str(uuid.UUID(value)) == value for value in operation_ids)
+assert len(set(operation_ids)) == 3
+assert clean_op['executor_generation'] == generations[0]
 for op, template in ((meta_op, report['scenarios'][0]['operation']),
                      (pull_op, report['scenarios'][1]['operation'])):
     assert set(op) == set(template) and op['requested_tag'] == pair['target_tag']

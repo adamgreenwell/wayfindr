@@ -43,6 +43,7 @@ else:
 
 assert status['helper_version'] == '0.11.0'
 assert op['operation_id'] == operation_id and op['release_tag'] == pair['target_tag']
+assert op['executor_generation'] == status['generation']
 assert op['mutation_started'] is False
 keys = ('operation_id', 'request_id', 'plan_id', 'phase', 'checkpoint',
         'mutation_started', 'source', 'target', 'error', 'revision')
