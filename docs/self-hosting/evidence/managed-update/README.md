@@ -398,7 +398,8 @@ The main-only [M12 AMD64 workflow](../../../../.github/workflows/m12-amd64-inter
 proposes separate classic and containerd `interrupted_migration` cells using
 published `v1.7.1` and `v1.7.2` artifacts. A disposable source guest binds a
 root-owned wrapper over Docker's executable for the exact named migration
-one-off. The wrapper holds that call before container creation; a PostgreSQL
+one-off and its `--action=migrate` argv. The wrapper holds that call before
+container creation; a PostgreSQL
 relation lock is granted first, and then the original Docker binary launches
 the one-off once. Gate signals stay in the helper's shared `/run/wayfindr-updater`
 directory, while the executable original Docker copy lives in root-owned
@@ -411,6 +412,8 @@ event count before and after
 explicit recovery. Source archive custody, held maintenance, five source role
 IDs and nine fixture invariants are checked before a private handoff to a
 fresh restore guest and a cold boot.
+The source guest also checks the HTTPS origin's verified TLS and held 502/503
+response before and after helper interruption.
 
 The workflow has not been dispatched while shared Caddy restore diagnosis is
 open. Neither AMD64 store cell is counted. The published target has zero

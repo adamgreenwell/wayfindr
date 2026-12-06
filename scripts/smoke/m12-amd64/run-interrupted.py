@@ -97,10 +97,22 @@ def oneoff(operation):
         return None
     value = json.loads(result.stdout)
     labels = value['Config']['Labels']
+    state = read(Path('/var/lib/wayfindr-updater/apply') / operation / 'state.json')
+    expected_command = ['artisan', 'wayfindr:managed-apply', operation,
+                        '--action=migrate', '--plan-id=' + state['plan_id'],
+                        '--target-version=' + state['target']['version'],
+                        '--commit=' + state['target']['commit'],
+                        '--binding=' + state['source_context']['capture_binding_sha256'],
+                        '--json']
     require(value['Name'] == '/' + name and valid_uuid(operation)
             and labels['com.docker.compose.oneoff'].lower() == 'true'
             and labels['com.docker.compose.project'] == 'wayfindr-self-hosting'
             and labels['com.docker.compose.service'] == 'web'
+            and labels['io.wayfindr.managed-operation'] == operation
+            and value['Config']['Entrypoint'] == ['php']
+            and value['Config']['Cmd'] == expected_command
+            and value['Config']['Image'] == state['artifacts']['execution_reference']
+            and value['Image'] == state['artifacts']['local_image_id']
             and HEX.fullmatch(value['Id']), 'migration_oneoff_identity')
     return {'name': name, 'id': value['Id'], 'image_id': value['Image'],
             'running': value['State']['Running'], 'exit_code': value['State']['ExitCode'],
@@ -120,6 +132,16 @@ def sql(container, query):
                     'exec psql -X -q -A -t -v ON_ERROR_STOP=1 '
                     '-U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$1"',
                     'm12-sql', query], timeout=20).stdout.strip()
+
+
+def held_origin(origin):
+    result = command(['curl', '--noproxy', '*', '--silent', '--show-error',
+                      '--max-time', '12', '--output', '/dev/null',
+                      '--write-out', '%{http_code} %{ssl_verify_result}',
+                      origin + '/up'], timeout=15).stdout.split()
+    require(len(result) == 2 and result[0] in {'502', '503'} and result[1] == '0',
+            'held_origin_unverified')
+    return int(result[0])
 
 
 class RelationLock:
@@ -374,6 +396,7 @@ def main():
 
         running = wait_for(blocked_migration, seconds=90,
                            reason='migration_relation_wait_unverified')
+        origin_before = held_origin(origin)
         gate.restore_binary()
         observer_receipt = private / 'interruption.json'
         installation = Path('/opt/wayfindr/.updater-enrolled').read_text().strip()
@@ -410,6 +433,7 @@ def main():
         after_revision = after['operation']['revision']
         held = held_operation(after)
         source_roles = maintenance_source_roles(operation, source['local_image_id'])
+        origin_after = held_origin(origin)
     finally:
         try:
             gate.restore_binary()
@@ -473,6 +497,9 @@ def main():
         'held_operation': held, 'source_role_ids': source_roles,
         'postgres_and_redis_verified_in_maintenance': True,
         'five_source_roles_safely_stopped': True,
+        'held_origin_status_before': origin_before,
+        'held_origin_status_after': origin_after,
+        'held_origin_tls_verified': True,
         'mutation_started_at_interruption': True,
         'migration_verified_at_interruption': False,
         'maintenance_and_protection_holds_retained': True,

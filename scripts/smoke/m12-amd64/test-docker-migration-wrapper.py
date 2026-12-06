@@ -28,10 +28,14 @@ with tempfile.TemporaryDirectory(prefix='m12-docker-gate-') as temp:
     prefix = ['--host', 'unix:///var/run/docker.sock', '--config',
               '/etc/wayfindr-updater/docker', 'compose', '-f', '/tmp/target.yml']
     call = prefix + ['run', '--no-deps', '--pull=never', '--entrypoint', 'php',
-                     '--name', name, '-T', 'web', 'artisan', 'wayfindr:managed-apply', 'migrate']
+                     '--name', name, '-T', 'web', 'artisan', 'wayfindr:managed-apply',
+                     operation, '--action=migrate']
     for innocent in (['version'], prefix + ['run', '--entrypoint', 'php', '--name',
                                             'wayfindr-updater-apply-assess-' + operation],
-                     prefix + ['run', '--name', name]):
+                     prefix + ['run', '--name', name],
+                     prefix + ['run', '--entrypoint', 'php', '--name', name, '-T',
+                               'web', 'artisan', 'wayfindr:managed-apply', operation,
+                               '--action=verify']):
         result = subprocess.run([str(local), *innocent], text=True, capture_output=True,
                                 check=True, timeout=2)
         assert result.stdout.startswith('original: <')

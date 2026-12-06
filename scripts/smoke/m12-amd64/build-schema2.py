@@ -128,6 +128,9 @@ assert len(set(roles.values())) == 5 and all(hex64.fullmatch(value) for value in
 assert roles == projected['source_role_ids']
 assert receipt['postgres_and_redis_verified_in_maintenance'] is True
 assert receipt['five_source_roles_safely_stopped'] is True
+assert receipt['held_origin_status_before'] in {502, 503}
+assert receipt['held_origin_status_after'] in {502, 503}
+assert receipt['held_origin_tls_verified'] is True
 assert report['restore']['independent_vm'] is True and report['restore']['succeeded'] is True
 assert report['restore']['serving']['artifact_id'] == 'artifact-1'
 assert report['restore']['serving']['posture'] == 'previous'
