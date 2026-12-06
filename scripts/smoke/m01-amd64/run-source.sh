@@ -106,6 +106,9 @@ PY
             category=plan_unsettled
         fi
     fi
+    if [[ "$name" == identity_guidance ]]; then
+        grep -E '^M03_PLAN_DIAG (exit=[0-9]{1,3} status=(failed|identity_conflict|other|unreadable) reason=[a-z_]{1,60}|shape( status=(true|false) runtime=(true|false) recorded=(true|false) target=(true|false) managed=(true|false) blockers=(true|false) manual=(true|false)| unreadable))$' "$log" | tail -1 >&2 || true
+    fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"
 }
