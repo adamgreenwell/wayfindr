@@ -84,6 +84,8 @@ wiki-sync-dry-run: wiki-test
 # The installer is shipped code that operators curl into bash, and two of these
 # guard rules the artifact ALSO implements — see docs/development/testing.md.
 managed-update-qualification-test:
+	bash -n scripts/smoke/m01-amd64/run-source.sh
+	bash -n scripts/smoke/m01-amd64/run-two-vms.sh
 	python3 scripts/test_update_vm_preflight.py
 	python3 scripts/test_update_vm_evidence.py
 	python3 scripts/test_managed_update_vm.py
@@ -93,6 +95,7 @@ managed-update-qualification-test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m04-amd64/portainer -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m08-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m09-amd64 -p 'test_*.py'
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m11-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m10-amd64 -p 'test_*.py'
 
 host-updater-test: managed-update-qualification-test
