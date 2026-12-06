@@ -35,8 +35,8 @@ host_packages() {
     apt-get -qq update
     apt-get -qq -y install --no-install-recommends ca-certificates curl git jq openssl python3 \
         software-properties-common caddy postgresql postgresql-client redis-server composer
-    # Noble ships PHP 8.3. This public Ubuntu PHP repository supplies the 8.4
-    # runtime needed by the exact published v1.7.1 source.
+    # Ubuntu 24.04's default PHP series does not meet this release's Composer floor.
+    # The Ondrej PPA supplies PHP 8.4 packages for this host-PHP owner fixture.
     add-apt-repository -y ppa:ondrej/php >/dev/null
     apt-get -qq update
     apt-get -qq -y install --no-install-recommends php8.4-cli php8.4-fpm php8.4-curl \
