@@ -13,13 +13,14 @@ parser.add_argument('--evidence-dir', type=Path, required=True)
 parser.add_argument('--template', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--store', choices=('classic', 'containerd'), required=True)
-parser.add_argument('--span', choices=('patch', 'minor', 'skipped'), default='patch')
+parser.add_argument('--span', choices=('patch', 'minor', 'skipped', 'm14'), default='patch')
 args = parser.parse_args()
 store = args.store
 span = args.span
-pair = json.loads(Path(__file__).with_name('release-pairs.json').read_text())[span]
-scenario_id = 'skipped_span' if span == 'skipped' else 'stable_' + span
-run_namespace = 'wayfindr-m02-skipped' if span == 'skipped' else 'wayfindr-m01-' + span
+pair = json.loads(Path(__file__).with_name('release-pairs.json').read_text())[
+    'identity' if span == 'm14' else span]
+scenario_id = 'authorization' if span == 'm14' else 'skipped_span' if span == 'skipped' else 'stable_' + span
+run_namespace = 'wayfindr-m14' if span == 'm14' else 'wayfindr-m02-skipped' if span == 'skipped' else 'wayfindr-m01-' + span
 store_label = 'classic overlay2' if store == 'classic' else 'containerd'
 root = args.evidence_dir
 old_path = args.template
@@ -63,7 +64,7 @@ assert op['phase']=='succeeded' and op['checkpoint']=='serving_verified'
 assert op['source']['version']==pair['source_tag'].removeprefix('v')
 assert op['target']['version']==pair['target_tag'].removeprefix('v')
 assert op['release_tag']==pair['target_tag'] and projected['active_operation'] is None
-assert projected['helper_version']==('0.11.1' if span == 'skipped' else '0.11.0')
+assert projected['helper_version']==('0.11.1' if span in {'skipped', 'm14'} else '0.11.0')
 assert source['index_digest']==pair['source_index']==report['artifacts'][0]['index_digest']
 assert source['revision']==pair['source_commit']==report['artifacts'][0]['commit']
 assert source['platform']=='linux/amd64' and source['store']==store_label
@@ -239,28 +240,76 @@ restore.update({
 
 scenario=report['scenarios'][0]
 assert scenario['skipped_artifact_ids']==(['artifact-2'] if skipped is not None else [])
-assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if skipped is not None else '0.11.0')
-scenario['id']=scenario_id
-scenario['started_at']=started
-scenario['finished_at']=source_finished
-scenario_receipts=('native-after.json','source-projection.json')
-if skipped is not None:
-    scenario_receipts+=('skipped-image.json','skipped-published.json','helper-upgrade.json')
-scenario['observer_receipt_sha256']=sha_many(*scenario_receipts)
-scenario['source_artifact_id']='artifact-1'
-scenario['target_artifact_id']='artifact-3' if skipped is not None else 'artifact-2'
-template_operation=copy.deepcopy(scenario['operation'])
-operation_keys=set(template_operation)
-scenario['operation']={key:op[key] for key in operation_keys if key not in ('requested_tag','apply','protection')}
-scenario['operation']['requested_tag']=op['release_tag']
-scenario['operation']['apply']={key:op['apply'][key] for key in template_operation['apply']}
-scenario['operation']['protection']={key:op['protection'][key] for key in template_operation['protection']}
-scenario['serving']=serving(target,scenario['target_artifact_id'],target_ids,before_ids=source_ids,
-    support_receipts=('native-after.json','source-projection.json'))
-scenario['synthetic_before']={name:value['before'] for name,value in invariants.items()}
-scenario['synthetic_after']={name:value['after'] for name,value in invariants.items()}
-scenario['executor_generation_before']=projected['generation']
-scenario['executor_generation_after']=op['executor_generation']
+assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if span in {'skipped', 'm14'} else '0.11.0')
+if span == 'm14':
+    import importlib.util
+    module_path=Path(__file__).parent.parent/'m14-amd64/verify_refusals.py'
+    spec=importlib.util.spec_from_file_location('m14_verify_refusals',module_path)
+    m14=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m14)
+    verified=m14.verify(root,pair,source,projected)
+    refusal=verified['operation']
+    fault=verified['fault']
+    assert all(fault['app_snapshot']['invariants'][name]['run_hmac']==value['after']
+               for name,value in invariants.items())
+    assert len(report['scenarios'])==2 and report['scenarios'][1]['id']=='protocol_boundary'
+    report['environments'][0]['observer_receipt_sha256']=sha_many(
+        'native-before.json','native-after_fault.json','native-after.json')
+    refusal_finished=datetime.fromtimestamp(
+        (root/'m14-browser-auth-before_start.json').stat().st_mtime,
+        timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    assert started < fault['app_snapshot']['observed_at_utc'] <= refusal_finished < source_finished
+    common_receipts=('native-after_fault.json','source-roles-before.json',
+        'source-roles-after_fault.json','support-loop-refused_source.json',
+        'refused-source-wss.json','m14-browser-auth-before_start.json',
+        'm14-browser-auth-updated_source.json','helper-upgrade.json','m14-final.json')
+    for cell in report['scenarios']:
+        assert cell['id'] in {'authorization','protocol_boundary'}
+        assert cell['operation']['phase']=='blocked' and cell['operation']['apply'] is None
+        cell['started_at'],cell['finished_at']=started,refusal_finished
+        cell['source_artifact_id'],cell['target_artifact_id']='artifact-1','artifact-2'
+        cell['operation']={key:refusal[key] for key in cell['operation']
+                           if key not in ('requested_tag','apply','protection')}
+        cell['operation'].update({'requested_tag':refusal['release_tag'],
+                                  'apply':None,'protection':None})
+        cell['serving']=serving(source,'artifact-1',source_ids,before_ids=source_ids,
+            support_receipts=('native-after_fault.json','support-loop-refused_source.json',
+                              'refused-source-wss.json'))
+        cell['synthetic_before']={name:value['before'] for name,value in invariants.items()}
+        cell['synthetic_after']={name:fault['app_snapshot']['invariants'][name]['run_hmac']
+                                 for name in invariants}
+        cell['executor_generation_before']=projected['generation']
+        cell['executor_generation_after']=op['executor_generation']
+        cell['mutation_count']=0
+        cell['conflicting_mutation_count']=0
+        names=(('m14-operator-pre.json','m14-operator-refusals.json')
+               if cell['id']=='authorization' else ('m14-socket-refusals.json',))
+        cell['observer_receipt_sha256']=sha_many(*(names+common_receipts))
+        cell['request_attempt_count']=(verified['http_request_count']
+            if cell['id']=='authorization' else verified['socket_request_count'])
+        assert all(cell['checks'].values())
+else:
+    scenario['id']=scenario_id
+    scenario['started_at']=started
+    scenario['finished_at']=source_finished
+    scenario_receipts=('native-after.json','source-projection.json')
+    if skipped is not None:
+        scenario_receipts+=('skipped-image.json','skipped-published.json','helper-upgrade.json')
+    scenario['observer_receipt_sha256']=sha_many(*scenario_receipts)
+    scenario['source_artifact_id']='artifact-1'
+    scenario['target_artifact_id']='artifact-3' if skipped is not None else 'artifact-2'
+    template_operation=copy.deepcopy(scenario['operation'])
+    operation_keys=set(template_operation)
+    scenario['operation']={key:op[key] for key in operation_keys if key not in ('requested_tag','apply','protection')}
+    scenario['operation']['requested_tag']=op['release_tag']
+    scenario['operation']['apply']={key:op['apply'][key] for key in template_operation['apply']}
+    scenario['operation']['protection']={key:op['protection'][key] for key in template_operation['protection']}
+    scenario['serving']=serving(target,scenario['target_artifact_id'],target_ids,before_ids=source_ids,
+        support_receipts=('native-after.json','source-projection.json'))
+    scenario['synthetic_before']={name:value['before'] for name,value in invariants.items()}
+    scenario['synthetic_after']={name:value['after'] for name,value in invariants.items()}
+    scenario['executor_generation_before']=projected['generation']
+    scenario['executor_generation_after']=op['executor_generation']
 
 out=args.output
 assert not out.exists()
