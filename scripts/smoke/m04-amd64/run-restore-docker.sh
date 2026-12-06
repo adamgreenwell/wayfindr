@@ -25,6 +25,10 @@ run_step() {
       detail=$(sed -n 's/^M04_OWNER_INSTALL_STAGE //p' "$log" | tail -n 1)
       if [[ $detail =~ ^(preflight|packages|public_checkout|environment|source_build_inputs|source_build|source_image|published_image|storage_init|portainer_stack|compose_stack|service_roles|baked_identity|origin_health|public_receipt)$ ]]; then
         printf 'M04 owner install detail: %s.\n' "$detail" >&2
+        if [[ $owner == source-build && $detail == compose_stack ]]; then
+          python3 "$harness/classify_source_build_failure.py" ||
+            printf 'M04_SOURCE_BUILD_REVERB_DIAG unavailable\n' >&2
+        fi
       fi
     fi
     return "$code"
