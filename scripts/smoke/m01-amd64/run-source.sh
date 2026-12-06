@@ -121,12 +121,11 @@ run_step source_caddy_custody tar -C /var/lib/caddy -czf "$proof/source-caddy-pr
 run_step snapshot_before python3 "$harness/collect-stage.py" before
 
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
-observer=/root/wayfindr-v1.7.0-distribution/scripts/smoke/managed-update-vm.py
-run_step observer_adopt python3 "$harness/observer-adopt-diagnostic.py" adopt --installation-id "$installation_id" \
+run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
     --source v1.7.0 --target v1.7.1 --helper-release v1.7.0 --ack-disposable
 run_step operator_plan python3 "$harness/m01-patch-operator.py" plan --base "$origin" --work "$proof/operator"
 operation=$(cat "$proof/operator/operation-id.txt")
-run_step observer_plan python3 "$observer" snapshot --installation-id "$installation_id" \
+run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
     --operation "$operation" --output "$proof/observer-plan-private.json"
 run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
 
