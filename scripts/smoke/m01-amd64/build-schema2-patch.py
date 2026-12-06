@@ -189,7 +189,8 @@ env_restore['boot_id_before']=restored['boot_id']
 assert restored_boot['machine_id']==restored['machine_id']
 env_restore['boot_id_after']=restored_boot['boot_id']
 assert env_restore['boot_id_before']!=env_restore['boot_id_after']
-if span in {'skipped', 'restart', 'long', 'reboot', 'migration', 'stale', 'origin', 'realtime'}:
+if span in {'skipped', 'restart', 'long', 'reboot', 'migration', 'm14',
+            'stale', 'origin', 'realtime'}:
     env_restore['reboot_requested_at']=restored_boot['reboot_requested_at']
     env_restore['reboot_observed_at']=restored_boot['reboot_observed_at']
     assert started <= env_restore['reboot_requested_at'] <= env_restore['reboot_observed_at'] <= finished
