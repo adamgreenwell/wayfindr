@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import re
+from datetime import datetime, timezone
 
 
 HEX = re.compile(r'[0-9a-f]{64}\Z')
@@ -133,6 +134,7 @@ def verify(root: Path, pair: dict, source_image: dict, projected: dict) -> dict:
                                            'published_nonce_received', 'peer_verification'))
     for stage, browser in zip(('before_start', 'updated_source'), browsers):
         assert browser['schema'] == 1 and browser['stage'] == stage
+        assert datetime.fromisoformat(browser['observed_at_utc'].replace('Z', '+00:00')).tzinfo == timezone.utc
         assert all(browser[key] is True for key in ('authenticated_session',
                    'own_private_channel_authorized', 'foreign_channel_refused',
                    'public_body_redacted'))

@@ -255,9 +255,7 @@ if span == 'm14':
     assert len(report['scenarios'])==2 and report['scenarios'][1]['id']=='protocol_boundary'
     report['environments'][0]['observer_receipt_sha256']=sha_many(
         'native-before.json','native-after_fault.json','native-after.json')
-    refusal_finished=datetime.fromtimestamp(
-        (root/'m14-browser-auth-before_start.json').stat().st_mtime,
-        timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    refusal_finished=read('m14-browser-auth-before_start.json')['observed_at_utc']
     assert started < fault['app_snapshot']['observed_at_utc'] <= refusal_finished < source_finished
     common_receipts=('native-after_fault.json','source-roles-before.json',
         'source-roles-after_fault.json','support-loop-refused_source.json',

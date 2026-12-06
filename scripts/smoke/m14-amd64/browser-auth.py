@@ -2,6 +2,7 @@
 """Prove a real operator session can authorize its private channel."""
 
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import json
@@ -46,6 +47,7 @@ def main():
     assert status == 403 and len(refused) < 4096
     assert client.password.encode() not in raw + refused and csrf.encode() not in raw + refused
     receipt = {'schema': 1, 'stage': args.stage, 'authenticated_session': True,
+               'observed_at_utc': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                'own_private_channel_authorized': True, 'foreign_channel_refused': True,
                'foreign_channel_status': status,
                'authorization_body_sha256': hashlib.sha256(raw).hexdigest(),
