@@ -112,7 +112,7 @@ PY
     fi
     if [[ "$name" == ordinary_backup ]]; then
         grep -E '^M03_BACKUP_STAGE (refusal|backup_command|success_marker|remote_key|archive_copy|offsite_readback|archive_manifest) failed \([0-9]{1,3}\)$' "$log" | tail -1 >&2 || true
-        grep -E '^M03_BACKUP_REASON (offsite_upload|managed_update_busy|database_dump|destination|archive|attachment|post_archive|archive_assembly|backup_preflight|command_failure)$' "$log" | tail -1 >&2 || true
+        grep -E '^M03_BACKUP_REASON (offsite_upload|managed_update_busy|database_dump|destination|archive|attachment|post_archive|backup_body_unclassified|backup_preflight|command_failure)$' "$log" | tail -1 >&2 || true
     fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"

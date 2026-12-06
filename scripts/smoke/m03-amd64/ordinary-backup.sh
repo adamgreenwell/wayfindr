@@ -40,7 +40,8 @@ else
     elif grep -Fq 'Backup archive written:' "$proof/ordinary-backup-private.log"; then
         reason=post_archive
     elif grep -Fq 'Writing Wayfindr backup to ' "$proof/ordinary-backup-private.log"; then
-        reason=archive_assembly
+        # This prints before DB setup, lock acquisition, prefix validation, or dumping.
+        reason=backup_body_unclassified
     elif grep -Fq 'Backup failed:' "$proof/ordinary-backup-private.log"; then
         reason=backup_preflight
     fi
