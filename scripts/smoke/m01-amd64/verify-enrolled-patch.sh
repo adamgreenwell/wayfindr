@@ -10,7 +10,7 @@ guest_ca=/usr/local/share/ca-certificates/wayfindr-m01-lab.crt
 app_url="https://$(cat "$proof_dir/guest-ip"):8443"
 web_id=$("${compose[@]}" ps -q web)
 expected_helper=0.11.0
-if [[ $release_span == skipped || $release_span == identity || $release_span == migration ]]; then expected_helper=0.11.1; fi
+if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration ]]; then expected_helper=0.11.1; fi
 systemctl is-active --quiet wayfindr-updater.service
 /usr/local/bin/wayfindr-updater history --json | jq -e '(.operations | length) == 0 and .active_operation == null'
 "${compose[@]}" exec -T web php artisan wayfindr:updater-status --json </dev/null |

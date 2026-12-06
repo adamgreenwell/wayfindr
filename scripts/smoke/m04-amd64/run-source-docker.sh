@@ -25,6 +25,43 @@ run_step() {
       detail=$(sed -n 's/^M04_OWNER_INSTALL_STAGE //p' "$log" | tail -n 1)
       if [[ $detail =~ ^(preflight|packages|public_checkout|environment|source_build_inputs|source_build|source_image|published_image|storage_init|portainer_stack|compose_stack|service_roles|baked_identity|origin_health|public_receipt)$ ]]; then
         printf 'M04 owner install detail: %s.\n' "$detail" >&2
+        if [[ $detail == compose_stack ]]; then
+          local role ids state
+          for role in web queue backup-queue scheduler reverb postgres redis; do
+            if ! ids=$(docker ps -aq --no-trunc \
+                --filter label=com.docker.compose.project=wayfindr-self-hosting \
+                --filter "label=com.docker.compose.service=$role" 2>/dev/null); then
+              printf 'M04_OWNER_ROLE %s inspect_unavailable\n' "$role" >&2
+            elif [[ -z $ids ]]; then
+              printf 'M04_OWNER_ROLE %s missing\n' "$role" >&2
+            elif [[ $ids == *$'\n'* || ! $ids =~ ^[a-f0-9]{64}$ ]]; then
+              printf 'M04_OWNER_ROLE %s ambiguous\n' "$role" >&2
+            elif state=$(docker inspect --format \
+                '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}} {{if .State.Health}}{{.State.Health.Status}}{{else}}unconfigured{{end}}' \
+                "$ids" 2>/dev/null) &&
+                [[ $state =~ ^(created|running|restarting|exited|dead|paused|removing)[[:space:]]([0-9]{1,3})[[:space:]](true|false)[[:space:]](healthy|unhealthy|starting|unconfigured)$ ]]; then
+              printf 'M04_OWNER_ROLE %s %s %s %s %s\n' "$role" \
+                "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" \
+                "${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}" >&2
+            else
+              printf 'M04_OWNER_ROLE %s inspect_unavailable\n' "$role" >&2
+            fi
+          done
+          if [[ $owner == source-build ]]; then
+            python3 "$harness/classify_source_build_failure.py" ||
+              printf 'M04_SOURCE_BUILD_REVERB_DIAG unavailable\n' >&2
+          fi
+        fi
+      fi
+    elif [[ $label == both_refusals ]]; then
+      local detail reason
+      detail=$(sed -n 's/^M04_REFUSAL_STAGE //p' "$log" | tail -n 1)
+      reason=$(sed -n 's/^M04_REFUSAL_DETAIL //p' "$log" | tail -n 1)
+      if [[ $detail =~ ^(preflight|cli_refusal|cli_contract|authenticated_refusal|public_receipt)$ ]]; then
+        printf 'M04 refusal stage: %s.\n' "$detail" >&2
+      fi
+      if [[ $reason == metadata_rate_limited ]]; then
+        printf 'M04 refusal detail: metadata_rate_limited.\n' >&2
       fi
     fi
     return "$code"
