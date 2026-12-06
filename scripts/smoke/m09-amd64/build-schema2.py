@@ -80,7 +80,7 @@ for receipt, stage in ((target_wss, 'updated_source'),
 assert cold_support['stage'] == 'independent_restore_cold_boot'
 assert cold_support['passed'] is True and cold_support['expected_version'] == pair['source_tag']
 assert boot['all_nine_verified'] is True and boot['s3_readiness_verified'] is True
-assert boot['reboot_requested_at'] <= boot['reboot_observed_at']
+assert report['started_at'] <= boot['reboot_requested_at'] <= boot['reboot_observed_at'] <= report['finished_at']
 assert report['backup']['archive_sha256'] == report['restore']['archive_sha256']
 assert report['restore']['serving']['artifact_id'] == 'artifact-1'
 assert report['environments'][0]['image_store'] == report['environments'][1]['image_store'] == args.store
@@ -103,6 +103,8 @@ report['environments'][0]['observer_receipt_sha256'] = sha_many('native-before.j
 report['environments'][1]['observer_receipt_sha256'] = sha_many(
     'native-restored.json', 'restore-post-restart-boot.json',
     'support-loop-independent_restore_cold_boot.json', 'cold-boot-wss.json')
+report['environments'][1]['reboot_requested_at'] = boot['reboot_requested_at']
+report['environments'][1]['reboot_observed_at'] = boot['reboot_observed_at']
 report['restore']['observer_receipt_sha256'] = sha_many(
     'native-restored.json', 'support-loop-independent_restore.json', 'restored-roles.json',
     'restored-wss.json', 'restore-post-restart-boot.json',
