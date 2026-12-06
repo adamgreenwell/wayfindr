@@ -131,7 +131,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == restart ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -153,6 +153,9 @@ fi
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
     --source "$source_tag" --target "$target_tag" "${helper_args[@]}" --ack-disposable
+if [[ $release_span == restart ]]; then
+    run_step m10_early_restarts python3 /root/m10-amd64/run-restarts.py early
+fi
 if [[ $release_span == failures ]]; then
     source /root/m05-amd64/run-faults.sh
 elif [[ $release_span == disk || $release_span == backup ]]; then
@@ -189,7 +192,11 @@ fi
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
     --operation "$operation" --output /root/m01-observer-plan-private.json
 run_step copy_observer_plan cp /root/m01-observer-plan-private.json "$proof/observer-plan-private.json"
-run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+if [[ $release_span == restart ]]; then
+    run_step m10_migration_restart python3 /root/m10-amd64/run-restarts.py migration
+else
+    run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+fi
 
 terminal=false
 for attempt in {1..180}; do
