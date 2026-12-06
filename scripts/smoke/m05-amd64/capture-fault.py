@@ -95,6 +95,7 @@ else:
                   'manifest_sha256', 'history_sha256', 'migration_receipt_sha256',
                   'runtime_receipt_sha256', 'migration_started', 'migration_verified',
                   'services_verified', 'origin_verified', 'configuration_committed',
+                  'hold_owned',
                   'error')
     projected['apply'] = {key: apply[key] for key in apply_keys}
     out = {'schema': 1, 'kind': 'pull_failure', 'operation': projected,
