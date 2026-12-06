@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Source on a guest after the harness has been copied and its span selected.
 release_span=$(cat /root/m01-amd64/span)
-[[ $release_span == patch || $release_span == minor || $release_span == skipped ]]
+[[ $release_span == patch || $release_span == minor || $release_span == skipped || $release_span == identity ]]
 release_values=$(jq -er --arg span "$release_span" '.[$span]' /root/m01-amd64/release-pairs.json)
 release_field() { jq -er --arg field "$1" '.[$field]' <<<"$release_values"; }
 source_tag=$(release_field source_tag)
@@ -12,6 +12,9 @@ target_commit=$(release_field target_commit)
 target_index=$(release_field target_index)
 target_platform=$(release_field target_amd64_manifest)
 target_config=$(release_field target_amd64_config)
+if [[ $release_span == identity ]]; then
+  recorded_conflict_commit=$(release_field recorded_conflict_commit)
+fi
 if [[ $release_span == skipped ]]; then
   skipped_tag=$(release_field skipped_tag)
   skipped_commit=$(release_field skipped_commit)
