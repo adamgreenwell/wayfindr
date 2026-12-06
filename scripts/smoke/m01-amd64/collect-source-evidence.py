@@ -15,6 +15,9 @@ state = Path('/var/lib/wayfindr-updater')
 apply = state / 'apply' / operation_id
 protection = state / 'protection' / operation_id
 read = lambda path: json.loads(path.read_text())
+span = Path('/root/m01-amd64/span').read_text().strip()
+assert span in {'patch', 'minor'}
+pair = read(Path('/root/m01-amd64/release-pairs.json'))[span]
 status = read(proof / 'target-helper-status-private.json')
 op = status['operation']
 source = read(protection / 'state.json')
@@ -31,10 +34,10 @@ assert source['operation_id'] == operation_id and target['operation_id'] == oper
 assert all(hex64.fullmatch(source['containers'][r]) and
            hex64.fullmatch(target['containers'][r]) and
            source['containers'][r] != target['containers'][r] for r in roles)
-assert smoke['passed'] is True and smoke['expected_version'] == 'v1.7.1'
+assert smoke['passed'] is True and smoke['expected_version'] == pair['target_tag']
 manifest = apply / 'artifacts/release-manifest.json'
 history = apply / 'artifacts/release-history.json'
-assert read(manifest)['version'] == '1.7.1'
+assert read(manifest)['version'] == pair['target_tag'].removeprefix('v')
 actions = read(manifest)['actions']
 assert isinstance(actions, list) and len(actions) == 0
 digest = lambda data: hashlib.sha256(data).hexdigest()

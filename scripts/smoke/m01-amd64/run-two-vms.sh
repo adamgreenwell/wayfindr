@@ -1,16 +1,29 @@
 #!/usr/bin/env bash
-# Run one published AMD64 M01 patch in separate source and restore VMs.
+# Run one published AMD64 M01 span in separate source and restore VMs.
 set -euo pipefail
 
 store=${WAYFINDR_M01_AMD64_STORE:-classic}
 [[ $store == classic || $store == containerd ]]
+span=${WAYFINDR_M01_AMD64_SPAN:-patch}
+[[ $span == patch || $span == minor ]]
+scenario_id=stable_$span
 if [[ $store == classic ]]; then
   store_label='classic overlay2'
-  template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json
+  if [[ $span == patch ]]; then
+    template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json
+  else
+    template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-minor-arm64-classic-schema2.json
+  fi
 else
   store_label='containerd'
-  template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-containerd-schema2.json
+  if [[ $span == patch ]]; then
+    template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-containerd-schema2.json
+  else
+    template=docs/self-hosting/evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json
+  fi
 fi
+case_file="m01-amd64-$store-schema2.json"
+if [[ $span == minor ]]; then case_file="m01-amd64-$store-minor-schema2.json"; fi
 
 if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -m)" != x86_64 ]]; then
   echo 'This probe requires a GitHub-hosted AMD64 Linux runner.' >&2
@@ -195,6 +208,7 @@ copy_harness() {
   scp "${scp_options[@]}" scripts/self-host/update_vm_preflight.py evidence@127.0.0.1:m01-amd64/scoped-public-fetch.py
   guest_ssh 'sudo install -d -m 0700 /root/m01-amd64 && sudo cp -a /home/evidence/m01-amd64/. /root/m01-amd64/ && sudo chmod -R go-rwx /root/m01-amd64'
   guest_ssh "sudo sh -c 'printf %s $store > /root/m01-amd64/store'"
+  guest_ssh "sudo sh -c 'printf %s $span > /root/m01-amd64/span'"
 }
 
 public_receipt() {
@@ -273,32 +287,32 @@ stop_guest
 
 python3 scripts/smoke/m01-amd64/build-schema2-patch.py \
   --evidence-dir "$workdir/public" \
-  --template "$template" --store "$store" \
-  --output "$workdir/public/m01-amd64-$store-schema2.json"
+  --template "$template" --store "$store" --span "$span" \
+  --output "$workdir/public/$case_file"
 set +e
-validation=$(python3 scripts/self-host/update_vm_evidence.py "$workdir/public/m01-amd64-$store-schema2.json" 2>&1)
+validation=$(python3 scripts/self-host/update_vm_evidence.py "$workdir/public/$case_file" 2>&1)
 validation_code=$?
 set -e
-if [[ $validation_code != 2 ]] || ! python3 - "$validation" <<'PY'
+if [[ $validation_code != 2 ]] || ! python3 - "$validation" "$scenario_id" <<'PY'
 import json,sys
 value=json.loads(sys.argv[1])
 assert value['schema']==2 and value['scenario_count']==1
 assert set(value['issues'])=={'image_store_matrix_unverified','qualification_limited',
                               'reboot_unverified','scenario_missing'}
-assert value['missing_scenarios'] and 'stable_patch' not in value['missing_scenarios']
+assert value['missing_scenarios'] and sys.argv[2] not in value['missing_scenarios']
 PY
 then
   printf 'M01 AMD64 local validation failed: %s\n' "$validation" >&2
   exit 1
 fi
-python3 - "$workdir/public/report.json" "$workdir/public/m01-amd64-$store-schema2.json" "$source_id" "$restore_id" "$handoff_sha" "$source_docker" "$restore_docker" "$store_label" "$store" <<'PY'
+python3 - "$workdir/public/report.json" "$workdir/public/$case_file" "$source_id" "$restore_id" "$handoff_sha" "$source_docker" "$restore_docker" "$store_label" "$store" "$span" <<'PY'
 import hashlib,json,sys
 from pathlib import Path
 report=Path(sys.argv[1]); case=Path(sys.argv[2])
 source=json.loads(sys.argv[6]); restore=json.loads(sys.argv[7])
 assert all(guest['engine']=='29.1.3' and guest['store']==sys.argv[8] and guest['empty']
            for guest in (source,restore))
-result={'schema':1,'scope':'m01_stable_patch_amd64_'+sys.argv[9],
+result={'schema':1,'scope':'m01_stable_'+sys.argv[10]+'_amd64_'+sys.argv[9],
         'source_machine_id':sys.argv[3], 'restore_machine_id':sys.argv[4],
         'private_handoff_sha256':sys.argv[5],
         'schema2_sha256':hashlib.sha256(case.read_bytes()).hexdigest(),
@@ -306,5 +320,5 @@ result={'schema':1,'scope':'m01_stable_patch_amd64_'+sys.argv[9],
         'independent_cold_boot':True,'local_case_issues':[],
         'full_matrix_complete':False,'managed_update_cases_added':1}
 report.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-print('Published AMD64/'+sys.argv[9]+' M01 patch and independent restore passed; one bounded case qualified.')
+print('Published AMD64/'+sys.argv[9]+' M01 '+sys.argv[10]+' and independent restore passed; one bounded case qualified.')
 PY

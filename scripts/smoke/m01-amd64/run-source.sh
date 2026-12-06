@@ -102,6 +102,7 @@ PY
 }
 
 run_step runtime bash "$harness/setup-runtime-classic.sh"
+source "$harness/release-config.sh"
 origin="https://$(cat "$proof/guest-ip"):8443"
 run_step source_install bash "$harness/setup-source-patch.sh"
 run_step s3_binary bash "$harness/download-s3.sh"
@@ -122,7 +123,7 @@ run_step snapshot_before python3 "$harness/collect-stage.py" before
 
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
-    --source v1.7.0 --target v1.7.1 --helper-release v1.7.0 --ack-disposable
+    --source "$source_tag" --target "$target_tag" --helper-release v1.7.0 --ack-disposable
 run_step operator_plan python3 "$harness/m01-patch-operator.py" plan --base "$origin" --work "$proof/operator"
 operation=$(cat "$proof/operator/operation-id.txt")
 # The published observer requires a root-owned, non-writable ancestor chain;
@@ -153,7 +154,7 @@ for script in m01-verify.php m01-erase.php m01-snapshot.php; do
     run_step "recopy_${script%.php}" docker cp "$harness/$script" "$web:/tmp/$script"
 done
 run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php after
-run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" v1.7.1
+run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" "$target_tag"
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
 

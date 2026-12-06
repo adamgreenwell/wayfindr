@@ -20,9 +20,13 @@ import uuid
 
 sys.dont_write_bytecode = True
 
-SOURCE_VERSION = "1.7.0"
-SOURCE_COMMIT = "4b9c621da22c8528173fb585d324ba4afd958f19"
-SOURCE_INDEX = "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840"
+SPAN = Path('/root/m01-amd64/span').read_text().strip()
+if SPAN not in {'patch', 'minor'}:
+    raise ValueError('invalid M01 span')
+PAIR = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[SPAN]
+SOURCE_VERSION = PAIR['source_tag'].removeprefix('v')
+SOURCE_COMMIT = PAIR['source_commit']
+SOURCE_INDEX = PAIR['source_index']
 INVARIANTS = {
     "conversations", "local_attachments", "remote_attachments", "encrypted_settings",
     "application_key", "erasure_tombstones", "installation_identity", "tls_certificates",

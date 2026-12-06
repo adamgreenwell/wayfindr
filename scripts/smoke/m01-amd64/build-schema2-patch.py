@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one bounded schema-2 stable-patch case from observed receipts."""
+"""Build one bounded schema-2 M01 case from observed receipts."""
 import argparse
 import copy
 from datetime import datetime, timezone
@@ -13,8 +13,12 @@ parser.add_argument('--evidence-dir', type=Path, required=True)
 parser.add_argument('--template', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--store', choices=('classic', 'containerd'), required=True)
+parser.add_argument('--span', choices=('patch', 'minor'), default='patch')
 args = parser.parse_args()
 store = args.store
+span = args.span
+pair = json.loads(Path(__file__).with_name('release-pairs.json').read_text())[span]
+scenario_id = 'stable_' + span
 store_label = 'classic overlay2' if store == 'classic' else 'containerd'
 root = args.evidence_dir
 old_path = args.template
@@ -22,9 +26,9 @@ read = lambda name: json.loads((root / name).read_text())
 sha = lambda name: hashlib.sha256((root / name).read_bytes()).hexdigest()
 sha_many = lambda *names: hashlib.sha256(b''.join((root / name).read_bytes() for name in names)).hexdigest()
 report = json.loads(old_path.read_text())
-assert report['scenarios'][0]['id'] == 'stable_patch'
-assert report['artifacts'][0]['tag'] == 'v1.7.0'
-assert report['artifacts'][1]['tag'] == 'v1.7.1'
+assert report['scenarios'][0]['id'] == scenario_id
+assert report['artifacts'][0]['tag'] == pair['source_tag']
+assert report['artifacts'][1]['tag'] == pair['target_tag']
 source = read('source-image.json')
 projected = read('source-projection.json')
 target = projected['target_image']
@@ -37,8 +41,8 @@ restored_wss = read('restored-wss.json')
 restored_boot = read('restore-post-restart-boot.json')
 op = projected['operation']
 assert source_smoke['passed'] and restore_smoke['passed']
-assert source_smoke['expected_version']=='v1.7.1'
-assert restore_smoke['expected_version']=='v1.7.0'
+assert source_smoke['expected_version']==pair['target_tag']
+assert restore_smoke['expected_version']==pair['source_tag']
 assert restored_wss['stage']=='independent_restore'
 assert all(restored_wss[k] is True for k in
            ('configured_wss','private_subscription_authenticated',
@@ -47,15 +51,18 @@ assert all(s['app_snapshot']['all_nine_verified'] for s in (before,after,erased,
 assert before['machine_id']!=restored['machine_id']
 assert before['boot_id']!=restored['boot_id']
 assert op['phase']=='succeeded' and op['checkpoint']=='serving_verified'
-assert op['source']['version']=='1.7.0' and op['target']['version']=='1.7.1'
-assert op['release_tag']=='v1.7.1' and projected['active_operation'] is None
+assert op['source']['version']==pair['source_tag'].removeprefix('v')
+assert op['target']['version']==pair['target_tag'].removeprefix('v')
+assert op['release_tag']==pair['target_tag'] and projected['active_operation'] is None
 assert projected['helper_version']=='0.11.0'
-assert source['index_digest']==report['artifacts'][0]['index_digest']
-assert source['revision']==report['artifacts'][0]['commit']
+assert source['index_digest']==pair['source_index']==report['artifacts'][0]['index_digest']
+assert source['revision']==pair['source_commit']==report['artifacts'][0]['commit']
 assert source['platform']=='linux/amd64' and source['store']==store_label
 assert source['local_image_id']==(source['config_digest'] if store=='classic' else source['index_digest'])
-assert target['index_digest']==report['artifacts'][1]['index_digest']
-assert target['revision']==report['artifacts'][1]['commit']
+assert target['index_digest']==pair['target_index']==report['artifacts'][1]['index_digest']
+assert target['revision']==pair['target_commit']==report['artifacts'][1]['commit']
+assert target['platform_manifest_digest']==pair['target_amd64_manifest']
+assert target['config_digest']==pair['target_amd64_config']
 assert target['platform']=='linux/amd64' and target['store']==store_label
 assert target['local_image_id']==(target['config_digest'] if store=='classic' else target['index_digest'])
 for image in (source,target):
@@ -71,7 +78,7 @@ started=before['app_snapshot']['observed_at_utc']
 source_finished=projected['support_loop_completed_at']
 finished=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 assert started < source_finished < finished
-report['run_id']=str(uuid.uuid5(uuid.NAMESPACE_URL,'wayfindr-m01-patch-'+op['operation_id']))
+report['run_id']=str(uuid.uuid5(uuid.NAMESPACE_URL,'wayfindr-m01-'+span+'-'+op['operation_id']))
 report['started_at']=started
 report['finished_at']=finished
 
@@ -86,7 +93,7 @@ source_artifact['local_image_id']=source['local_image_id']
 source_artifact['local_image_descriptor']=source.get('local_image_descriptor')
 target_artifact=copy.deepcopy(source_artifact)
 target_artifact.update({
-    'id':'artifact-2', 'tag':'v1.7.1', 'commit':target['revision'],
+    'id':'artifact-2', 'tag':pair['target_tag'], 'commit':target['revision'],
     'architecture':'amd64', 'execution_platform':'linux/amd64',
     'index_digest':target['index_digest'],
     'platform_manifest_digest':target['platform_manifest_digest'],
@@ -96,7 +103,7 @@ target_artifact.update({
     'actions_sha256':projected['target_artifact']['actions_sha256'],
     'local_image_id':target['local_image_id'],
     'local_image_descriptor':target.get('local_image_descriptor'),
-    'execution_reference':'ghcr.io/adamgreenwell/wayfindr:1.7.1@'+target['index_digest'],
+    'execution_reference':'ghcr.io/adamgreenwell/wayfindr:'+pair['target_tag'].removeprefix('v')+'@'+target['index_digest'],
 })
 report['artifacts']=[source_artifact,target_artifact]
 
@@ -128,7 +135,7 @@ for name, first in before['app_snapshot']['invariants'].items():
                for record in (after,erased,restored))
     invariants[name]={**hashes,'count':first['count'],'verified':True}
 report['synthetic']['fixture_id']=str(uuid.uuid5(
-    uuid.NAMESPACE_URL,'wayfindr-m01-patch-fixture-'+before['app_snapshot']['run_id']))
+    uuid.NAMESPACE_URL,'wayfindr-m01-'+span+'-fixture-'+before['app_snapshot']['run_id']))
 report['synthetic']['invariants']=invariants
 report['synthetic']['erased_content_absent']=True
 
@@ -182,7 +189,7 @@ restore.update({
 })
 
 scenario=report['scenarios'][0]
-scenario['id']='stable_patch'
+scenario['id']=scenario_id
 scenario['started_at']=started
 scenario['finished_at']=source_finished
 scenario['observer_receipt_sha256']=sha_many('native-after.json','source-projection.json')
