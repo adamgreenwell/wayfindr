@@ -1,5 +1,31 @@
 # Managed-update qualification evidence
 
+## December 6, 2026: AMD64/classic published stable patch — forty-second of 100
+
+A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47607123570)
+used two distinct, fresh Ubuntu 24.04 guests with Docker 29.1.3, Compose
+5.8.1, and the classic `overlay2` image store. The source installed published
+`v1.7.0` and its official helper 0.11.0. One authenticated operator Plan and
+Start advanced to published `v1.7.1`, ending at `succeeded / serving_verified`
+with the five application roles on the verified target image. Signed HTTPS
+and the authenticated private WSS support loop passed.
+
+Nine populated synthetic invariants passed before and after the update. After
+the protective archive, the selected visitor was erased and its tombstone was
+observed. A private, hash-checked handoff restored the original `v1.7.0`
+application and data on a different VM; all nine invariants, both attachment
+stores, five application roles, original TLS/proxy identity, HTTPS, and private
+WSS passed. The restore guest then cold-booted with a new boot ID and passed
+the same nine-invariant, service, and TLS checks. The public [schema-2
+case](2026-12-06-m01-stable-patch-amd64-classic-schema2.json) and [bounded
+run detail](2026-12-06-m01-stable-patch-amd64-classic-detail.json) bind the
+source, target, archive, distinct guests, and post-restart receipt. The case
+SHA-256 is `f01d7e29369ac6de9e3a386410954d02a24b87aba5ca73d0ca074b2cbf50af00`.
+
+The M01 case has zero local issues. The full validator still exits `2` for
+the remaining matrix and scenarios. This adds one accepted cell, bringing the
+matrix to **42/100**; managed updates remain unqualified for production.
+
 ## December 5, 2026: ARM64/classic unsupported ownership — forty-first of 100
 
 Fresh, mount-free Ubuntu ARM64 guests ran Docker 29.1.3 with the classic
