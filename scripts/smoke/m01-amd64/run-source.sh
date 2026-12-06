@@ -118,6 +118,11 @@ run_step s3_binary bash "$harness/download-s3.sh"
 run_step s3_start bash "$harness/configure-s3-patch.sh"
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
+helper_args=(--helper-release "$source_tag")
+if [[ $release_span == skipped ]]; then
+    run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
+    helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
+fi
 run_step operator_setup python3 "$harness/m01-patch-operator.py" setup --base "$origin" --work "$proof/operator"
 run_step enrolled_source bash "$harness/verify-enrolled-patch.sh"
 
@@ -129,10 +134,13 @@ run_step fixture_create docker exec -w /app/apps/server "$web" php /tmp/m01-fixt
 run_step fixture_before docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php before
 run_step source_caddy_custody tar -C /var/lib/caddy -czf "$proof/source-caddy-private-before.tar.gz" .local/share/caddy
 run_step snapshot_before python3 "$harness/collect-stage.py" before
+if [[ $release_span == skipped ]]; then
+    run_step skipped_publication python3 "$harness/verify-skipped-published.py"
+fi
 
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
-    --source "$source_tag" --target "$target_tag" --helper-release "$source_tag" --ack-disposable
+    --source "$source_tag" --target "$target_tag" "${helper_args[@]}" --ack-disposable
 run_step operator_plan python3 "$harness/m01-patch-operator.py" plan --base "$origin" --work "$proof/operator"
 operation=$(cat "$proof/operator/operation-id.txt")
 # The published observer requires a root-owned, non-writable ancestor chain;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one bounded schema-2 M01 case from observed receipts."""
+"""Build one bounded schema-2 M01 or M02 case from observed receipts."""
 import argparse
 import copy
 from datetime import datetime, timezone
@@ -13,12 +13,13 @@ parser.add_argument('--evidence-dir', type=Path, required=True)
 parser.add_argument('--template', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--store', choices=('classic', 'containerd'), required=True)
-parser.add_argument('--span', choices=('patch', 'minor'), default='patch')
+parser.add_argument('--span', choices=('patch', 'minor', 'skipped'), default='patch')
 args = parser.parse_args()
 store = args.store
 span = args.span
 pair = json.loads(Path(__file__).with_name('release-pairs.json').read_text())[span]
-scenario_id = 'stable_' + span
+scenario_id = 'skipped_span' if span == 'skipped' else 'stable_' + span
+run_namespace = 'wayfindr-m02-skipped' if span == 'skipped' else 'wayfindr-m01-' + span
 store_label = 'classic overlay2' if store == 'classic' else 'containerd'
 root = args.evidence_dir
 old_path = args.template
@@ -28,8 +29,16 @@ sha_many = lambda *names: hashlib.sha256(b''.join((root / name).read_bytes() for
 report = json.loads(old_path.read_text())
 assert report['scenarios'][0]['id'] == scenario_id
 assert report['artifacts'][0]['tag'] == pair['source_tag']
-assert report['artifacts'][1]['tag'] == pair['target_tag']
+assert report['artifacts'][-1]['tag'] == pair['target_tag']
+if span == 'skipped':
+    assert len(report['artifacts']) == 3
+    assert report['artifacts'][1]['tag'] == pair['skipped_tag']
+else:
+    assert len(report['artifacts']) == 2
 source = read('source-image.json')
+skipped = read('skipped-image.json') if span == 'skipped' else None
+skipped_published = read('skipped-published.json') if span == 'skipped' else None
+helper_upgrade = read('helper-upgrade.json') if span == 'skipped' else None
 projected = read('source-projection.json')
 target = projected['target_image']
 restore_roles = read('restored-roles.json')['roles']
@@ -54,18 +63,36 @@ assert op['phase']=='succeeded' and op['checkpoint']=='serving_verified'
 assert op['source']['version']==pair['source_tag'].removeprefix('v')
 assert op['target']['version']==pair['target_tag'].removeprefix('v')
 assert op['release_tag']==pair['target_tag'] and projected['active_operation'] is None
-assert projected['helper_version']=='0.11.0'
+assert projected['helper_version']==('0.11.1' if span == 'skipped' else '0.11.0')
 assert source['index_digest']==pair['source_index']==report['artifacts'][0]['index_digest']
 assert source['revision']==pair['source_commit']==report['artifacts'][0]['commit']
 assert source['platform']=='linux/amd64' and source['store']==store_label
 assert source['local_image_id']==(source['config_digest'] if store=='classic' else source['index_digest'])
-assert target['index_digest']==pair['target_index']==report['artifacts'][1]['index_digest']
-assert target['revision']==pair['target_commit']==report['artifacts'][1]['commit']
+assert target['index_digest']==pair['target_index']==report['artifacts'][-1]['index_digest']
+assert target['revision']==pair['target_commit']==report['artifacts'][-1]['commit']
 assert target['platform_manifest_digest']==pair['target_amd64_manifest']
 assert target['config_digest']==pair['target_amd64_config']
 assert target['platform']=='linux/amd64' and target['store']==store_label
 assert target['local_image_id']==(target['config_digest'] if store=='classic' else target['index_digest'])
-for image in (source,target):
+if skipped is not None:
+    assert helper_upgrade['schema']==1 and helper_upgrade['from_helper_version']=='0.11.0'
+    assert helper_upgrade['helper_version']=='0.11.1' and helper_upgrade['protocol']==1
+    assert helper_upgrade['preserved'] is True and helper_upgrade['application_changed'] is False
+    assert helper_upgrade['bundle_sha256']=='78656c907003d1fd119faf1402b0265c324f09b6f156513a36301ae50ff41c2c'
+    assert skipped_published['schema'] == 1 and skipped_published['status'] == 'ready'
+    assert skipped_published['public_release_metadata'] is True
+    assert skipped_published['source_tree_declarations'] is True
+    for role in ('source', 'skipped'):
+        assert skipped_published[role+'_tag'] == pair[role+'_tag']
+        assert skipped_published[role+'_commit'] == pair[role+'_commit']
+        assert skipped_published[role+'_index'] == pair[role+'_index']
+    assert skipped['index_digest']==pair['skipped_index']==report['artifacts'][1]['index_digest']
+    assert skipped['revision']==pair['skipped_commit']==report['artifacts'][1]['commit']
+    assert skipped['platform_manifest_digest']==pair['skipped_amd64_manifest']
+    assert skipped['config_digest']==pair['skipped_amd64_config']
+    assert skipped['platform']=='linux/amd64' and skipped['store']==store_label
+    assert skipped['local_image_id']==(skipped['config_digest'] if store=='classic' else skipped['index_digest'])
+for image in (source,skipped,target) if skipped is not None else (source,target):
     descriptor=image.get('local_image_descriptor')
     if store=='classic':
         assert descriptor is None
@@ -78,7 +105,7 @@ started=before['app_snapshot']['observed_at_utc']
 source_finished=projected['support_loop_completed_at']
 finished=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 assert started < source_finished < finished
-report['run_id']=str(uuid.uuid5(uuid.NAMESPACE_URL,'wayfindr-m01-'+span+'-'+op['operation_id']))
+report['run_id']=str(uuid.uuid5(uuid.NAMESPACE_URL,run_namespace+'-'+op['operation_id']))
 report['started_at']=started
 report['finished_at']=finished
 
@@ -93,7 +120,8 @@ source_artifact['local_image_id']=source['local_image_id']
 source_artifact['local_image_descriptor']=source.get('local_image_descriptor')
 target_artifact=copy.deepcopy(source_artifact)
 target_artifact.update({
-    'id':'artifact-2', 'tag':pair['target_tag'], 'commit':target['revision'],
+    'id':'artifact-3' if skipped is not None else 'artifact-2',
+    'tag':pair['target_tag'], 'commit':target['revision'],
     'architecture':'amd64', 'execution_platform':'linux/amd64',
     'index_digest':target['index_digest'],
     'platform_manifest_digest':target['platform_manifest_digest'],
@@ -105,7 +133,22 @@ target_artifact.update({
     'local_image_descriptor':target.get('local_image_descriptor'),
     'execution_reference':'ghcr.io/adamgreenwell/wayfindr:'+pair['target_tag'].removeprefix('v')+'@'+target['index_digest'],
 })
-report['artifacts']=[source_artifact,target_artifact]
+if skipped is not None:
+    skipped_artifact=copy.deepcopy(report['artifacts'][1])
+    assert skipped_artifact['manifest_sha256']==skipped_published['skipped_manifest_sha256']
+    skipped_artifact.update({
+        'id':'artifact-2', 'resolved_at':skipped_published['observed_at_utc'], 'architecture':'amd64',
+        'execution_platform':'linux/amd64',
+        'index_digest':skipped['index_digest'],
+        'platform_manifest_digest':skipped['platform_manifest_digest'],
+        'config_digest':skipped['config_digest'],
+        'local_image_id':skipped['local_image_id'],
+        'local_image_descriptor':skipped.get('local_image_descriptor'),
+        'execution_reference':'ghcr.io/adamgreenwell/wayfindr:'+pair['skipped_tag'].removeprefix('v')+'@'+skipped['index_digest'],
+    })
+    report['artifacts']=[source_artifact,skipped_artifact,target_artifact]
+else:
+    report['artifacts']=[source_artifact,target_artifact]
 
 env_source,env_restore=report['environments']
 env_source['architecture']=env_restore['architecture']='amd64'
@@ -135,7 +178,7 @@ for name, first in before['app_snapshot']['invariants'].items():
                for record in (after,erased,restored))
     invariants[name]={**hashes,'count':first['count'],'verified':True}
 report['synthetic']['fixture_id']=str(uuid.uuid5(
-    uuid.NAMESPACE_URL,'wayfindr-m01-'+span+'-fixture-'+before['app_snapshot']['run_id']))
+    uuid.NAMESPACE_URL,run_namespace+'-fixture-'+before['app_snapshot']['run_id']))
 report['synthetic']['invariants']=invariants
 report['synthetic']['erased_content_absent']=True
 
@@ -156,7 +199,7 @@ assert backup['local_disks']==1 and backup['remote_disks']==1
 
 def serving(image, artifact_id, ids, before_ids=None, support_receipts=()):
     result=copy.deepcopy(report['scenarios'][0]['serving'])
-    result['posture']='target' if artifact_id=='artifact-2' else 'previous'
+    result['posture']='target' if artifact_id==('artifact-3' if skipped is not None else 'artifact-2') else 'previous'
     result['artifact_id']=artifact_id
     result['support_loop_verified']=True
     result['observer_receipt_sha256']=sha_many(*support_receipts)
@@ -189,19 +232,24 @@ restore.update({
 })
 
 scenario=report['scenarios'][0]
+assert scenario['skipped_artifact_ids']==(['artifact-2'] if skipped is not None else [])
+assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if skipped is not None else '0.11.0')
 scenario['id']=scenario_id
 scenario['started_at']=started
 scenario['finished_at']=source_finished
-scenario['observer_receipt_sha256']=sha_many('native-after.json','source-projection.json')
+scenario_receipts=('native-after.json','source-projection.json')
+if skipped is not None:
+    scenario_receipts+=('skipped-image.json','skipped-published.json','helper-upgrade.json')
+scenario['observer_receipt_sha256']=sha_many(*scenario_receipts)
 scenario['source_artifact_id']='artifact-1'
-scenario['target_artifact_id']='artifact-2'
+scenario['target_artifact_id']='artifact-3' if skipped is not None else 'artifact-2'
 template_operation=copy.deepcopy(scenario['operation'])
 operation_keys=set(template_operation)
 scenario['operation']={key:op[key] for key in operation_keys if key not in ('requested_tag','apply','protection')}
 scenario['operation']['requested_tag']=op['release_tag']
 scenario['operation']['apply']={key:op['apply'][key] for key in template_operation['apply']}
 scenario['operation']['protection']={key:op['protection'][key] for key in template_operation['protection']}
-scenario['serving']=serving(target,'artifact-2',target_ids,before_ids=source_ids,
+scenario['serving']=serving(target,scenario['target_artifact_id'],target_ids,before_ids=source_ids,
     support_receipts=('native-after.json','source-projection.json'))
 scenario['synthetic_before']={name:value['before'] for name,value in invariants.items()}
 scenario['synthetic_after']={name:value['after'] for name,value in invariants.items()}
