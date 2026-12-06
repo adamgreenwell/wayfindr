@@ -18,15 +18,27 @@ and separate [five green merged-main checks](https://github.com/adamgreenwell/wa
 passed. Independent review matched both uploaded cases and detail reports to
 their committed bytes. Historical numbered sections retain their dated counts.
 
-Evidence boundary: the six AMD64 M01/M02 cells below (M01 stable patch and
-stable minor, M02 skipped span, each on classic and containerd) used a restore
-wrapper that could print `handoff_check passed` after a failed destination-side
-handoff checker. That line alone does not independently prove destination-side
-checker success. Source handoff checks, transfer hashes, and downstream data,
-roles, TLS, WebSocket, and cold-boot checks support the accepted cases; no
-failed invariant was found, so the bounded baseline remains **48/100**. If
-final qualification requires independent destination-side checker proof,
-rerun these cells with the corrected restore harness and retain its checker result.
+Evidence boundary and recheck: the six AMD64 M01/M02 cells below originally
+used a restore wrapper that could print `handoff_check passed` after a failed
+destination-side checker. That line alone did not prove checker success.
+[PR #1352](https://github.com/adamgreenwell/wayfindr/pull/1352) made these
+failures explicit; its [five main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47704889968)
+passed. Fresh source and distinct restore VMs then rechecked all six cells on
+exact main `bf2c39d6ccb8163ba2fcf980d25c57284805e19e`:
+
+- M01 stable patch: [classic, attempt 2](https://github.com/adamgreenwell/wayfindr/actions/runs/47706945676/attempts/2) and [containerd](https://github.com/adamgreenwell/wayfindr/actions/runs/47706953210).
+- M01 stable minor: [classic](https://github.com/adamgreenwell/wayfindr/actions/runs/47706958435) and [containerd](https://github.com/adamgreenwell/wayfindr/actions/runs/47706964482).
+- M02 published skipped span: [classic and containerd](https://github.com/adamgreenwell/wayfindr/actions/runs/47706970307).
+
+Independent review matched each bounded public report to its schema-2 case
+hash. Each job explicitly passed the corrected destination `handoff_check`,
+archive restore, source-matched data and roles, TLS, private WebSocket, support,
+and postboot checks on the distinct VM. Case-local validator issues were empty.
+The [first patch/classic attempt](https://github.com/adamgreenwell/wayfindr/actions/runs/47706945676/attempts/1)
+failed before restore at Plan (`blocked/prepare_started/prepare_failed`); its
+bounded output does not reveal the cause. Attempt 2 passed. These are rechecks
+of existing cells, so the accepted baseline remains **48/100**; the full
+matrix and independent non-author acceptance remain open.
 
 ## December 6 AMD64/containerd M02 published skipped span — forty-eighth of 100
 
