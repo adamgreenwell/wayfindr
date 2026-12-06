@@ -28,34 +28,38 @@ step() {
 
 check_handoff() {
     python3 "$HOST_HARNESS/handoff.py" check "$HOST_PROOF/handoff" \
-        >"$HOST_PROOF/handoff-summary.json"
+        >"$HOST_PROOF/handoff-summary.json" || return
     local handoff=$HOST_PROOF/handoff
-    grep -Fxq 'WAYFINDR_VERSION=1.7.1' "$handoff/source.env"
-    grep -Fxq "WAYFINDR_COMMIT=$HOST_COMMIT" "$handoff/source.env"
-    grep -Fxq 'WAYFINDR_INSTALLATION_OWNERSHIP=host-php' "$handoff/source.env"
-    grep -Fxq "APP_URL=$HOST_ORIGIN" "$handoff/source.env"
+    grep -Fxq 'WAYFINDR_VERSION=1.7.1' "$handoff/source.env" || return
+    grep -Fxq "WAYFINDR_COMMIT=$HOST_COMMIT" "$handoff/source.env" || return
+    grep -Fxq 'WAYFINDR_INSTALLATION_OWNERSHIP=host-php' "$handoff/source.env" || return
+    grep -Fxq "APP_URL=$HOST_ORIGIN" "$handoff/source.env" || return
     jq -e '.status=="blocked" and .planner_exit==78 and .reported_owner=="host-php"' \
-        "$handoff/source-plan.json" >/dev/null
+        "$handoff/source-plan.json" >/dev/null || return
     jq -e '.ordinary_command_exit==0 and .archive_version=="1.7.1" and
       .local_remote_bytes_equal==true and (.archive_sha256|test("^[0-9a-f]{64}$"))' \
-        "$handoff/source-backup.json" >/dev/null
-    [[ $(sha256sum "$handoff/archive.tar.gz" | cut -d' ' -f1) == \
-        $(jq -er .archive_sha256 "$handoff/source-backup.json") ]]
-    [[ $(jq -er .machine_id "$handoff/native-before.json") == \
-        $(jq -er .machine_id "$handoff/native-post_erasure.json") ]]
-    [[ $(jq -er .machine_id "$handoff/native-before.json") != $(cat /etc/machine-id) ]]
+        "$handoff/source-backup.json" >/dev/null || return
+    local archive_sha expected_sha before_id erased_id guest_id
+    archive_sha=$(sha256sum "$handoff/archive.tar.gz" | cut -d' ' -f1) || return
+    expected_sha=$(jq -er .archive_sha256 "$handoff/source-backup.json") || return
+    [[ $archive_sha == "$expected_sha" ]] || return 1
+    before_id=$(jq -er .machine_id "$handoff/native-before.json") || return
+    erased_id=$(jq -er .machine_id "$handoff/native-post_erasure.json") || return
+    [[ $before_id == "$erased_id" ]] || return 1
+    guest_id=$(cat /etc/machine-id) || return
+    [[ $before_id != "$guest_id" ]]
 }
 
 restore_env() {
-    cp "$HOST_PROOF/handoff/source.env" "$HOST_APP/.env"
-    chown www-data:www-data "$HOST_APP/.env"
+    cp "$HOST_PROOF/handoff/source.env" "$HOST_APP/.env" || return
+    chown www-data:www-data "$HOST_APP/.env" || return
     chmod 0600 "$HOST_APP/.env"
 }
 
 restore_s3_data() {
     local name
     for name in attachments backups; do
-        install -d -m 0700 "/var/lib/wayfindr-m04-s3-$name"
+        install -d -m 0700 "/var/lib/wayfindr-m04-s3-$name" || return
         if ! python3 "$HOST_HARNESS/restore-data.py" s3 \
             "$HOST_PROOF/handoff/$name-s3-data.tar.gz" "/var/lib/wayfindr-m04-s3-$name"; then
             printf 'M04_S3_DATA_SIDE %s\n' "$name" >&2
@@ -65,58 +69,61 @@ restore_s3_data() {
 }
 
 restore_caddy_data() {
-    systemctl stop caddy
-    rm -rf -- /var/lib/caddy/.local/share/caddy
+    systemctl stop caddy || return
+    rm -rf -- /var/lib/caddy/.local/share/caddy || return
     python3 "$HOST_HARNESS/restore-data.py" caddy \
-        "$HOST_PROOF/handoff/source-caddy-private.tar.gz" /var/lib/caddy
-    chown -R caddy:caddy /var/lib/caddy/.local
-    cp "$HOST_PROOF/handoff/source-Caddyfile" /etc/caddy/Caddyfile
-    chmod 0644 /etc/caddy/Caddyfile
+        "$HOST_PROOF/handoff/source-caddy-private.tar.gz" /var/lib/caddy || return
+    chown -R caddy:caddy /var/lib/caddy/.local || return
+    cp "$HOST_PROOF/handoff/source-Caddyfile" /etc/caddy/Caddyfile || return
+    chmod 0644 /etc/caddy/Caddyfile || return
     install -m 0644 "$HOST_PROOF/handoff/source-root.crt" \
-        /usr/local/share/ca-certificates/wayfindr-m04-lab.crt
-    update-ca-certificates >/dev/null
-    caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
+        /usr/local/share/ca-certificates/wayfindr-m04-lab.crt || return
+    update-ca-certificates >/dev/null || return
+    caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null || return
     systemctl start caddy
 }
 
 restore_private_state() {
     local ledger receipt
-    install -d -m 0700 "$HOST_PROOF/operator"
-    cp "$HOST_PROOF/handoff/m01-private.json" "$HOST_APP/storage/app/m01-private.json"
+    install -d -m 0700 "$HOST_PROOF/operator" || return
+    cp "$HOST_PROOF/handoff/m01-private.json" "$HOST_APP/storage/app/m01-private.json" || return
     receipt=$(jq -er '.erasure_receipt | select(test("^[0-9a-f-]{36}$"))' \
-        "$HOST_PROOF/handoff/m01-private.json")
+        "$HOST_PROOF/handoff/m01-private.json") || return
     ledger="$HOST_APP/storage/app/erasure-ledger/$receipt.json"
-    install -d -o www-data -g www-data -m 0770 "$HOST_APP/storage/app/erasure-ledger"
-    cp "$HOST_PROOF/handoff/erasure-ledger.json" "$ledger"
-    chown www-data:www-data "$ledger" "$HOST_APP/storage/app/m01-private.json"
-    chmod 0600 "$ledger" "$HOST_APP/storage/app/m01-private.json"
-    cp "$HOST_PROOF/handoff/operator-password.txt" "$HOST_PROOF/operator/password.txt"
+    install -d -o www-data -g www-data -m 0770 "$HOST_APP/storage/app/erasure-ledger" || return
+    cp "$HOST_PROOF/handoff/erasure-ledger.json" "$ledger" || return
+    chown www-data:www-data "$ledger" "$HOST_APP/storage/app/m01-private.json" || return
+    chmod 0600 "$ledger" "$HOST_APP/storage/app/m01-private.json" || return
+    cp "$HOST_PROOF/handoff/operator-password.txt" "$HOST_PROOF/operator/password.txt" || return
     chmod 0600 "$HOST_PROOF/operator/password.txt"
 }
 
 ordinary_restore() {
     local accessible_archive=$HOST_APP/storage/app/backups/m04-restore-input.tar.gz
     install -o www-data -g www-data -m 0600 \
-        "$HOST_PROOF/handoff/archive.tar.gz" "$accessible_archive"
-    [[ $(sha256sum "$accessible_archive" | cut -d' ' -f1) == \
-        $(jq -er .archive_sha256 "$HOST_PROOF/handoff/source-backup.json") ]]
-    cd "$HOST_APP"
+        "$HOST_PROOF/handoff/archive.tar.gz" "$accessible_archive" || return
+    local archive_sha expected_sha
+    archive_sha=$(sha256sum "$accessible_archive" | cut -d' ' -f1) || return
+    expected_sha=$(jq -er .archive_sha256 "$HOST_PROOF/handoff/source-backup.json") || return
+    [[ $archive_sha == "$expected_sha" ]] || return 1
+    cd "$HOST_APP" || return
     runuser -u www-data -- php8.4 artisan wayfindr:restore \
         "$accessible_archive" --no-interaction \
-        >"$HOST_PROOF/logs/ordinary-restore-private.log" 2>&1
-    grep -Fq 'Database restored.' "$HOST_PROOF/logs/ordinary-restore-private.log"
+        >"$HOST_PROOF/logs/ordinary-restore-private.log" 2>&1 || return
+    grep -Fq 'Database restored.' "$HOST_PROOF/logs/ordinary-restore-private.log" || return
     grep -Fq 'Wayfindr version: 1.7.1' "$HOST_PROOF/logs/ordinary-restore-private.log"
 }
 
 verify_offsite_archive() {
-    local key
-    key=$(cat "$HOST_PROOF/handoff/backup-key.txt")
-    [[ $key =~ ^[a-zA-Z0-9_./-]+$ ]]
-    cd "$HOST_APP"
+    local key expected_sha
+    key=$(cat "$HOST_PROOF/handoff/backup-key.txt") || return
+    [[ $key =~ ^[a-zA-Z0-9_./-]+$ ]] || return 1
+    cd "$HOST_APP" || return
     php8.4 /tmp/wayfindr-m04-fixture/verify-backup.php \
         "$HOST_PROOF/handoff/archive.tar.gz" "$key" \
-        >"$HOST_PROOF/restore-backup-readback.json"
-    jq -e --arg expected "$(jq -er .archive_sha256 "$HOST_PROOF/handoff/source-backup.json")" \
+        >"$HOST_PROOF/restore-backup-readback.json" || return
+    expected_sha=$(jq -er .archive_sha256 "$HOST_PROOF/handoff/source-backup.json") || return
+    jq -e --arg expected "$expected_sha" \
         '.local_remote_bytes_equal==true and .archive_sha256==$expected' \
         "$HOST_PROOF/restore-backup-readback.json" >/dev/null
 }

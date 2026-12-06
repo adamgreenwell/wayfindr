@@ -1,6 +1,7 @@
 """Keep resource and probe failures distinct from proven Caddy archive damage."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -41,7 +42,43 @@ def archive_state(path, expected, env=None):
     return result.stdout.strip()
 
 
+def manifest_sha(path):
+    return subprocess.run(
+        ['bash', '-c', 'set -euo pipefail; source "$1"; '
+         'if expected=$(m03_caddy_manifest_sha "$2"); then '
+         'printf "accepted:%s\\n" "$expected"; else printf "rejected\\n"; exit 1; fi',
+         'bash', str(CLASSIFIER), str(path)],
+        capture_output=True, text=True)
+
+
+def handoff_operation(operation, log):
+    return subprocess.run(
+        ['bash', '-c', 'set -euo pipefail; source "$1"; '
+         'if m03_caddy_require_operation "$2" >"$3" 2>&1; then '
+         'printf "accepted\\n"; else m03_caddy_emit_handoff_reason "$3"; exit 1; fi',
+         'bash', str(CLASSIFIER), operation, str(log)],
+        capture_output=True, text=True)
+
+
 class CaddyExtractClassifierTest(unittest.TestCase):
+    def test_handoff_accepts_complete_uuid_and_bounds_invalid_reason(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'private-handoff.log'
+            valid = '12345678-1234-1234-1234-123456789abc'
+            result = handoff_operation(valid, log)
+            self.assertEqual((result.returncode, result.stdout, result.stderr),
+                             (0, 'accepted\n', ''))
+            for malformed in (valid.replace('-1234-', '-', 1),
+                              valid.upper(), valid + '-extra',
+                              '12345678-1234-1234-1234-123456789abg',
+                              valid + '\nprivate secret'):
+                with self.subTest(malformed=malformed):
+                    result = handoff_operation(malformed, log)
+                    self.assertEqual((result.returncode, result.stdout, result.stderr),
+                                     (1, '', 'M03_HANDOFF_REASON operation_invalid\n'))
+                    self.assertEqual(log.read_text(),
+                                     'M03_HANDOFF_REASON operation_invalid\n')
+
     def test_extract_disk_full_precedes_failed_list_probe(self):
         self.assertEqual(classify('tar: No space left on device',
                                   'gzip: invalid compressed data', '2'), 'no_space')
@@ -81,6 +118,58 @@ class CaddyExtractClassifierTest(unittest.TestCase):
             path.write_bytes(b'different archive')
             self.assertEqual(archive_state(path, expected), 'hash_mismatch')
 
+    def test_manifest_hash_must_survive_an_if_condition(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'handoff-files.json'
+            expected = hashlib.sha256(b'private Caddy archive fixture').hexdigest()
+            for files, accepted in (({'source-caddy-private-before.tar.gz': expected}, True),
+                                    ({}, False),
+                                    ({'source-caddy-private-before.tar.gz': 'invalid'}, False)):
+                with self.subTest(files=files):
+                    path.write_text(json.dumps({'schema': 1, 'files': files}))
+                    result = manifest_sha(path)
+                    self.assertEqual(result.returncode == 0, accepted)
+                    self.assertEqual(result.stdout,
+                                     f'accepted:{expected}\n' if accepted else 'rejected\n')
+                    self.assertEqual(result.stderr, '')
+
+    def test_only_allowlisted_handoff_reason_leaves_private_log(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'private-handoff.log'
+            secret = hashlib.sha256(b'private archive').hexdigest()
+            log.write_text('jq: /private/handoff-files.json: parse error\n'
+                           'M03_HANDOFF_REASON bundle_extract_failed\n'
+                           f'M03_HANDOFF_REASON caddy_hash_unavailable {secret}\n'
+                           'M03_HANDOFF_REASON caddy_hash_unavailable\n'
+                           f'{secret} /private/source-caddy-private-before.tar.gz\n')
+            result = subprocess.run(
+                ['bash', '-c', 'source "$1"; m03_caddy_emit_handoff_reason "$2"',
+                 'bash', str(CLASSIFIER), str(log)],
+                capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout, '')
+            self.assertEqual(result.stderr,
+                             'M03_HANDOFF_REASON caddy_hash_unavailable\n')
+            self.assertNotIn(secret, result.stderr)
+            self.assertNotIn('/private/', result.stderr)
+
+            for reason in ('bundle_extract_failed', 'operation_invalid',
+                           'handoff_validation_failed', 'caddy_hash_unavailable'):
+                with self.subTest(reason=reason):
+                    log.write_text(f'M03_HANDOFF_REASON {reason}\n'
+                                   f'private stderr /private/ {secret}\n')
+                    result = subprocess.run(
+                        ['bash', '-c', 'source "$1"; m03_caddy_emit_handoff_reason "$2"',
+                         'bash', str(CLASSIFIER), str(log)],
+                        capture_output=True, text=True, check=True)
+                    self.assertEqual(result.stderr, f'M03_HANDOFF_REASON {reason}\n')
+
+            log.unlink()
+            missing = subprocess.run(
+                ['bash', '-c', 'source "$1"; m03_caddy_emit_handoff_reason "$2"',
+                 'bash', str(CLASSIFIER), str(log)],
+                capture_output=True, text=True, check=True)
+            self.assertEqual((missing.stdout, missing.stderr), ('', ''))
+
     def test_archive_type_readability_and_hash_errors_remain_fixed_classes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -96,6 +185,12 @@ class CaddyExtractClassifierTest(unittest.TestCase):
             path.unlink()
             path.write_bytes(b'archive')
             self.assertEqual(archive_state(path, 'invalid'), 'expected_hash_invalid')
+            path.unlink()
+            self.assertEqual(archive_state(path, 'invalid'), 'missing')
+            path.mkdir()
+            self.assertEqual(archive_state(path, 'invalid'), 'not_regular')
+            path.rmdir()
+            path.write_bytes(b'archive')
             if os.geteuid() != 0:
                 path.chmod(0)
                 try:
