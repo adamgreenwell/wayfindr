@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+"""Disposable M13 faults and bounded receipts around the published helper."""
+
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+import time
+import uuid
+
+PROOF = Path('/var/tmp/wayfindr-m01-proof')
+CADDY = Path('/etc/caddy/Caddyfile')
+ROLES = ('web', 'queue', 'backup-queue', 'scheduler', 'reverb')
+SCENARIOS = {'stale': 'stale_services', 'origin': 'broken_origin',
+             'realtime': 'broken_realtime'}
+ERRORS = {'stale': 'runtime_verification_failed',
+          'origin': 'origin_verification_failed',
+          'realtime': 'runtime_verification_failed'}
+HEX = re.compile(r'[0-9a-f]{64}\Z')
+
+
+def now():
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def read(name):
+    return json.loads((PROOF / name).read_text())
+
+
+def save(name, value):
+    path = PROOF / name
+    with path.open('x') as output:
+        json.dump(value, output, sort_keys=True, indent=2)
+        output.write('\n')
+    path.chmod(0o600)
+
+
+def command(*args, timeout=30):
+    return subprocess.check_output(args, text=True, stderr=subprocess.DEVNULL,
+                                   stdin=subprocess.DEVNULL, timeout=timeout).strip()
+
+
+def status(operation):
+    value = json.loads(command('/usr/local/bin/wayfindr-updater', 'status',
+                               '--operation', operation, '--json'))
+    assert value['operation']['operation_id'] == operation
+    return value
+
+
+def inspect(cid):
+    value = json.loads(command('docker', 'inspect', cid))
+    assert len(value) == 1
+    return value[0]
+
+
+def source_roles():
+    compose = ('docker', 'compose', '--env-file', '/opt/wayfindr/.env',
+               '-f', '/opt/wayfindr/compose.yml')
+    source_image = read('source-image.json')['local_image_id']
+    result = {}
+    for role in ROLES:
+        cid = command(*compose, 'ps', '-q', role)
+        record = inspect(cid)
+        assert record['Id'] == cid and record['Image'] == source_image
+        assert record['State']['Running'] is True
+        result[role] = cid
+    assert len(set(result.values())) == len(ROLES)
+    return result
+
+
+def target_roles(operation):
+    ids = command('docker', 'ps', '-a', '-q', '--no-trunc',
+                  '--filter', 'label=io.wayfindr.managed-operation=' + operation)
+    target_image = read('target-image.json')['local_image_id']
+    result = {}
+    for cid in ids.splitlines():
+        record = inspect(cid)
+        labels = record['Config']['Labels']
+        role = labels.get('com.docker.compose.service')
+        assert role in ROLES and role not in result
+        assert labels.get('io.wayfindr.managed-operation') == operation
+        assert record['Image'] == target_image and record['Id'] == cid
+        state = record['State']
+        assert state['OOMKilled'] is False
+        result[role] = {'container_id': cid, 'running': state['Running'],
+                        'health': state.get('Health', {}).get('Status', 'unconfigured')}
+    assert set(result) == set(ROLES)
+    return result
+
+
+def curl(path, challenge=False):
+    ip = (PROOF / 'guest-ip').read_text().strip()
+    assert re.fullmatch(r'[0-9.]+', ip)
+    args = ['curl', '--noproxy', '*', '--silent', '--show-error', '--max-time', '15',
+            '--dump-header', '-', '--output', '/dev/null']
+    if challenge:
+        args.extend(['--header', 'X-Wayfindr-Update-Challenge: ' + secrets.token_hex(32),
+                     '--header', 'Cache-Control: no-cache'])
+    raw = command(*args, 'https://' + ip + ':8443' + path)
+    assert len(raw) <= 4096
+    blocks = [block for block in raw.replace('\r\n', '\n').split('\n\n') if block.strip()]
+    headers = blocks[-1].splitlines()
+    assert headers and re.fullmatch(r'HTTP/\S+ [0-9]{3}.*', headers[0])
+    code = int(headers[0].split()[1])
+    proof = [line.split(':', 1)[1].strip() for line in headers[1:]
+             if line.lower().startswith('x-wayfindr-update-proof:')]
+    return code, len(proof) == 1 and bool(HEX.fullmatch(proof[0]))
+
+
+def caddy_config(kind):
+    ip = (PROOF / 'guest-ip').read_text().strip()
+    assert re.fullmatch(r'[0-9.]+', ip)
+    preface = ('{\n    auto_https disable_redirects\n}\n\n'
+               f'https://{ip}:8443 {{\n    bind {ip}\n    tls internal\n')
+    if kind == 'origin':
+        routes = ('''    @signed {
+        path /up
+        header X-Wayfindr-Update-Challenge *
+    }
+    handle @signed {
+        reverse_proxy 127.0.0.1:8000 {
+            @held status 503
+            handle_response @held {
+                respond "cached-up" 200
+            }
+        }
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8000
+    }
+''')
+    else:
+        routes = ('''    handle /app/* {
+        respond "realtime-unavailable" 503
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8000
+    }
+''')
+    return (preface + routes + '}\n').encode()
+
+
+def install_caddy(value):
+    temporary = CADDY.with_name('Caddyfile.m13')
+    assert not temporary.exists()
+    temporary.write_bytes(value)
+    temporary.chmod(0o644)
+    os.replace(temporary, CADDY)
+    subprocess.run(['caddy', 'validate', '--config', str(CADDY),
+                    '--adapter', 'caddyfile'], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+    subprocess.run(['systemctl', 'reload', 'caddy'], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+
+
+def arm(operation, kind):
+    plan = status(operation)['operation']
+    assert (plan['phase'], plan['checkpoint'], plan['error']) == (
+        'blocked', 'plan_reported', 'execution_not_available')
+    assert plan['mutation_started'] is False and plan['plan_id'] is not None
+    before = read('native-before.json')
+    original = CADDY.read_bytes()
+    assert hashlib.sha256(original).hexdigest() == before['host_proxy_caddyfile_sha256']
+    assert read('source-wss.json')['configured_wss']['private_subscription_authenticated'] is True
+    roles = source_roles()
+    save('m13-source-roles.json', {'schema': 1, 'roles': roles,
+                                   'source_image_id': read('source-image.json')['local_image_id']})
+    if kind == 'stale':
+        with (PROOF / 'm13-watcher-private.log').open('x') as output:
+            subprocess.Popen([sys.executable, __file__, 'watch', operation, kind],
+                             stdin=subprocess.DEVNULL, stdout=output,
+                             stderr=subprocess.STDOUT, start_new_session=True)
+        for _ in range(100):
+            if (PROOF / 'm13-watcher-ready').is_file():
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError('queue_watcher_not_ready')
+        scope = 'target_queue_only'
+    else:
+        original_path = PROOF / 'm13-original-Caddyfile'
+        with original_path.open('xb') as output:
+            output.write(original)
+        original_path.chmod(0o600)
+        install_caddy(caddy_config(kind))
+        assert curl('/up') == (200, False)
+        if kind == 'origin':
+            assert curl('/up', challenge=True) == (200, True)
+        else:
+            assert curl('/app/__m13_probe')[0] == 503
+        scope = 'signed_held_up_only' if kind == 'origin' else 'realtime_route_only'
+    save('m13-fault.json', {'schema': 1, 'scenario': SCENARIOS[kind],
+                           'operation_id': operation, 'scope': scope,
+                           'plan_id': plan['plan_id'], 'plan_revision': plan['revision'],
+                           'source_up_status': 200, 'source_roles_running': True,
+                           'source_wss_before_fault_verified': True,
+                           'source_signed_proof_forwarded': kind == 'origin',
+                           'realtime_route_status': 503 if kind == 'realtime' else None,
+                           'armed_at': now()})
+
+
+def watch(operation, kind):
+    assert kind == 'stale'
+    (PROOF / 'm13-watcher-ready').write_text('ready\n')
+    deadline = time.monotonic() + 900
+    while time.monotonic() < deadline:
+        ids = command('docker', 'ps', '-a', '-q', '--no-trunc',
+                      '--filter', 'label=io.wayfindr.managed-operation=' + operation,
+                      '--filter', 'label=com.docker.compose.service=queue')
+        if ids:
+            assert len(ids.splitlines()) == 1
+            cid = ids.strip()
+            record = inspect(cid)
+            if record['State']['Running']:
+                assert record['Image'] == read('target-image.json')['local_image_id']
+                assert cid != read('m13-source-roles.json')['roles']['queue']
+                save('m13-queue-stop-intent.json',
+                     {'schema': 1, 'container_id': cid,
+                      'target_image_verified': True, 'observed_at': now()})
+                command('docker', 'stop', '--time', '10', cid, timeout=25)
+                stopped = inspect(cid)
+                assert stopped['State']['Running'] is False
+                assert stopped['State']['ExitCode'] == 0
+                save('m13-queue-stopped.json',
+                     {'schema': 1, 'container_id': cid, 'running': False,
+                      'oom_killed': stopped['State']['OOMKilled'],
+                      'exit_code': 0,
+                      'stopped_at': now()})
+                return
+        time.sleep(0.1)
+    raise RuntimeError('target_queue_not_observed')
+
+
+def held(operation, kind):
+    deadline = time.monotonic() + 900
+    while time.monotonic() < deadline:
+        value = status(operation)
+        op = value['operation']
+        if op['phase'] == 'recovery_required':
+            break
+        if op['phase'] in {'succeeded', 'failed_safe', 'cancelled', 'rejected'}:
+            raise RuntimeError('unexpected_terminal_' + op['phase'])
+        time.sleep(0.5)
+    else:
+        raise RuntimeError('held_operation_not_observed')
+    assert op['checkpoint'] == 'apply_release_intent' and op['error'] == ERRORS[kind]
+    assert op['mutation_started'] is True and value['active_operation'] == operation
+    assert op['apply']['phase'] == 'recovery_required' and op['apply']['error'] == ERRORS[kind]
+    assert op['protection']['custody_verified'] is True
+    assert op['protection']['hold_owned'] is True and op['apply']['hold_owned'] is True
+    assert op['apply']['migration_verified'] is True
+    assert HEX.fullmatch(op['protection']['archive_sha256'])
+    assert HEX.fullmatch(op['apply']['migration_receipt_sha256'])
+    assert op['apply']['configuration_committed'] is False
+    roles = target_roles(operation)
+    if kind == 'stale':
+        stopped = read('m13-queue-stopped.json')
+        assert stopped['container_id'] == roles['queue']['container_id']
+        assert roles['queue']['running'] is False
+        assert all(roles[role]['running'] is True for role in ROLES if role != 'queue')
+    else:
+        assert all(role['running'] is True for role in roles.values())
+    assert curl('/up')[0] == 503
+    if kind == 'origin':
+        assert curl('/up', challenge=True) == (200, False)
+    if kind == 'realtime':
+        assert curl('/app/__m13_probe')[0] == 503
+    web = roles['web']['container_id']
+    command('docker', 'cp', '/root/m01-amd64/m01-verify.php',
+            web + ':/tmp/m01-verify.php')
+    fixture = json.loads(command('docker', 'exec', '-w', '/app/apps/server', web,
+                                 'php', '/tmp/m01-verify.php', 'after_fault'))
+    assert fixture['stage'] == 'after_fault' and fixture['passed'] is True
+    assert len(fixture['checks']) == 7 and all(fixture['checks'].values())
+    save('m13-held-fixture.json', fixture)
+    op_keys = ('operation_id', 'request_id', 'plan_id', 'phase', 'checkpoint',
+               'mutation_started', 'source', 'target', 'error', 'revision')
+    apply_keys = ('phase', 'index_digest', 'platform_manifest_digest',
+                  'config_digest', 'manifest_sha256', 'history_sha256',
+                  'migration_receipt_sha256', 'runtime_receipt_sha256',
+                  'migration_started', 'migration_verified', 'services_verified',
+                  'origin_verified', 'configuration_committed', 'hold_owned', 'error')
+    protection_keys = ('phase', 'archive_sha256', 'manifest_sha256',
+                       'custody_verified', 'hold_owned')
+    bounded = {key: op[key] for key in op_keys}
+    bounded['requested_tag'] = op['release_tag']
+    bounded['apply'] = {key: op['apply'][key] for key in apply_keys}
+    bounded['protection'] = {key: op['protection'][key] for key in protection_keys}
+    save('m13-held.json', {'schema': 1, 'scenario': SCENARIOS[kind],
+                           'operation': bounded, 'target_roles': roles,
+                           'helper_generation': value['generation'],
+                           'source_roles': read('m13-source-roles.json')['roles'],
+                           'normal_up_status': 503,
+                           'signed_up_status': 200 if kind == 'origin' else None,
+                           'signed_proof_absent': kind == 'origin',
+                           'realtime_route_status': 503 if kind == 'realtime' else None,
+                           'held_at': now()})
+
+
+def repair(operation, kind):
+    held = read('m13-held.json')
+    assert held['operation']['operation_id'] == operation
+    if kind == 'stale':
+        cid = held['target_roles']['queue']['container_id']
+        command('docker', 'start', cid)
+        assert inspect(cid)['State']['Running'] is True
+        restored = True
+    else:
+        original = (PROOF / 'm13-original-Caddyfile').read_bytes()
+        assert hashlib.sha256(original).hexdigest() == read('native-before.json')['host_proxy_caddyfile_sha256']
+        install_caddy(original)
+        assert hashlib.sha256(CADDY.read_bytes()).hexdigest() == hashlib.sha256(original).hexdigest()
+        assert curl('/up')[0] == 503
+        assert curl('/up', challenge=True) == (503, True)
+        restored = True
+    save('m13-repair.json', {'schema': 1, 'scenario': SCENARIOS[kind],
+                             'operation_id': operation, 'same_target_queue_restarted':
+                             restored if kind == 'stale' else None,
+                             'original_caddy_configuration_restored':
+                             restored if kind != 'stale' else None,
+                             'repaired_at': now()})
+
+
+def recovered(operation, kind):
+    held_record = read('m13-held.json')
+    held_op = held_record['operation']
+    projected = read('source-projection.json')
+    op = projected['operation']
+    assert op['operation_id'] == operation == held_op['operation_id']
+    assert op['phase'] == 'succeeded' and op['checkpoint'] == 'serving_verified'
+    assert op['revision'] > held_op['revision']
+    assert op['request_id'] == held_op['request_id'] and op['plan_id'] == held_op['plan_id']
+    assert op['apply']['migration_receipt_sha256'] == held_op['apply']['migration_receipt_sha256']
+    assert op['protection']['archive_sha256'] == held_op['protection']['archive_sha256']
+    assert op['apply']['migration_verified'] is True
+    assert op['apply']['services_verified'] is True and op['apply']['origin_verified'] is True
+    assert op['apply']['configuration_committed'] is True
+    assert op['apply']['hold_owned'] is False and op['protection']['hold_owned'] is False
+    assert projected['active_operation'] is None
+    current_roles = target_roles(operation)
+    assert {role: item['container_id'] for role, item in current_roles.items()} == {
+        role: item['container_id'] for role, item in held_record['target_roles'].items()}
+    assert all(item['running'] is True for item in current_roles.values())
+    before, after = read('native-before.json'), read('native-after.json')
+    assert before['machine_id'] == after['machine_id']
+    assert before['host_proxy_caddyfile_sha256'] == after['host_proxy_caddyfile_sha256']
+    assert before['host_leaf_der_sha256'] == after['host_leaf_der_sha256']
+    assert all(before['app_snapshot']['invariants'][key]['run_hmac'] ==
+               after['app_snapshot']['invariants'][key]['run_hmac']
+               for key in before['app_snapshot']['invariants'])
+    assert read('support-loop-updated_source.json')['passed'] is True
+    wss = read('updated-source-wss.json')
+    assert wss['stage'] == 'updated_source'
+    assert all(wss[key] is True for key in
+               ('configured_wss', 'private_subscription_authenticated',
+                'published_nonce_received', 'peer_verification'))
+    save('m13-recovered.json', {'schema': 1, 'scenario': SCENARIOS[kind],
+                                'operation_id': operation, 'phase': op['phase'],
+                                'checkpoint': op['checkpoint'], 'revision': op['revision'],
+                                'same_operation': True, 'same_target_role_ids': True,
+                                'migration_receipt_unchanged': True,
+                                'archive_custody_unchanged': True,
+                                'holds_released': True, 'all_nine_invariants_verified': True,
+                                'source_proxy_and_tls_restored': True,
+                                'target_support_and_private_wss_verified': True,
+                                'recovered_at': now()})
+
+
+if __name__ == '__main__':
+    assert os.geteuid() == 0 and len(sys.argv) == 4
+    action, operation, kind = sys.argv[1:]
+    assert action in {'arm', 'watch', 'held', 'repair', 'recovered'}
+    assert kind in SCENARIOS
+    assert str(uuid.UUID(operation)) == operation
+    assert Path('/root/m01-amd64/span').read_text().strip() == kind
+    globals()[action](operation, kind)
+    print(json.dumps({'action': action, 'scenario': SCENARIOS[kind], 'passed': True},
+                     sort_keys=True))
