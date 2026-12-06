@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 source /root/m01-amd64/release-config.sh
 [[ ( $release_span == skipped && $source_tag == v1.7.0 ||
-      ( $release_span == identity || $release_span == long || $release_span == reboot ) && $source_tag == v1.7.1 ) && $target_tag == v1.7.2 ]]
+      ( $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot ) && $source_tag == v1.7.1 ) && $target_tag == v1.7.2 ]]
 proof=/var/tmp/wayfindr-m01-proof
 distribution=/root/wayfindr-target-distribution
 expected_bundle=78656c907003d1fd119faf1402b0265c324f09b6f156513a36301ae50ff41c2c
