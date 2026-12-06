@@ -1,14 +1,19 @@
 # Managed-update qualification evidence
 
-The current accepted baseline is **46/100**. A bookkeeping correction counts
-both distinct ARM64/containerd M14 cells, `authorization` and
-`protocol_boundary`, in the [merged two-scenario report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json).
+The current accepted baseline is **48/100**. The previous 46 counted both
+distinct ARM64/containerd M14 cells, `authorization` and `protocol_boundary`,
+in the [merged two-scenario report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json).
 [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280) and its
 [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209)
-accepted both cells; the earlier running total advanced by only one. Older
-numbered sections below preserve their dated count claims.
+accepted those cells. [PR #1314](https://github.com/adamgreenwell/wayfindr/pull/1314)
+added the two AMD64 M02 cases below. Their
+[KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
+and separate [five green merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47638158123)
+passed. Independent review matched each uploaded schema-2 case and bounded
+detail report to the committed bytes. Older numbered sections preserve their
+dated count claims.
 
-## December 6, 2026: AMD64/containerd published skipped span — proposed forty-eighth of 100
+## December 6, 2026: AMD64/containerd published skipped span — forty-eighth of 100
 
 A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
 used separate fresh Ubuntu 24.04 source and restore guests with Docker 29.1.3,
@@ -31,11 +36,10 @@ bind the actual platform descriptors and independent restore. The case SHA-256
 is `c57340b41942e49446cd2a362de6e11168613f75b630425262ffe2246bfefbc1`.
 
 The M02 case has zero local issues. The full validator exits `2` for the
-remaining scenarios and platform/store cells. This is a proposed second M02
-AMD64 cell, subject to evidence review and separate merged-main CI; managed
-updates remain unqualified for production.
+remaining scenarios and platform/store cells. This is an accepted bounded M02
+AMD64 cell; managed updates remain unqualified for production.
 
-## December 6, 2026: AMD64/classic published skipped span — proposed forty-seventh of 100
+## December 6, 2026: AMD64/classic published skipped span — forty-seventh of 100
 
 The same [GitHub-hosted KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
 used independent fresh AMD64/classic `overlay2` guests. Published `v1.7.0`,
@@ -55,9 +59,8 @@ record the source and restore identities. The case SHA-256 is
 `dcc6f1902cf3e2483fb184f1556edb4410633dfd2169febe9fe3839330dadea3`.
 
 The M02 case has zero local issues. The full validator exits `2` for the
-remaining scenarios and platform/store cells. Both proposed M02 AMD64 cells
-remain subject to evidence review and merged-main CI; independent non-author
-acceptance remains open.
+remaining scenarios and platform/store cells. This is an accepted bounded M02
+AMD64 cell; independent non-author acceptance remains open.
 
 ## December 6, 2026: AMD64/containerd published stable minor — forty-fifth of 100
 

@@ -13,13 +13,17 @@ parser.add_argument('--evidence-dir', type=Path, required=True)
 parser.add_argument('--template', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--store', choices=('classic', 'containerd'), required=True)
-parser.add_argument('--span', choices=('patch', 'minor', 'skipped', 'reboot'), default='patch')
+parser.add_argument('--span', choices=('patch', 'minor', 'skipped', 'long', 'reboot'), default='patch')
 args = parser.parse_args()
 store = args.store
 span = args.span
-pair = json.loads(Path(__file__).with_name('release-pairs.json').read_text())['identity' if span == 'reboot' else span]
-scenario_id = 'vm_reboot' if span == 'reboot' else 'skipped_span' if span == 'skipped' else 'stable_' + span
-run_namespace = 'wayfindr-m11-reboot' if span == 'reboot' else 'wayfindr-m02-skipped' if span == 'skipped' else 'wayfindr-m01-' + span
+pair_name = 'identity' if span in {'long', 'reboot'} else span
+pair = json.loads(Path(__file__).with_name('release-pairs.json').read_text())[pair_name]
+scenario_id = ('vm_reboot' if span == 'reboot' else 'long_jobs' if span == 'long'
+               else 'skipped_span' if span == 'skipped' else 'stable_' + span)
+run_namespace = ('wayfindr-m11-reboot' if span == 'reboot' else 'wayfindr-m08-long'
+                 if span == 'long' else 'wayfindr-m02-skipped' if span == 'skipped'
+                 else 'wayfindr-m01-' + span)
 store_label = 'classic overlay2' if store == 'classic' else 'containerd'
 root = args.evidence_dir
 old_path = args.template
@@ -38,7 +42,7 @@ else:
 source = read('source-image.json')
 skipped = read('skipped-image.json') if span == 'skipped' else None
 skipped_published = read('skipped-published.json') if span == 'skipped' else None
-helper_upgrade = read('helper-upgrade.json') if span in {'skipped', 'reboot'} else None
+helper_upgrade = read('helper-upgrade.json') if span in {'skipped', 'long', 'reboot'} else None
 projected = read('source-projection.json')
 target = projected['target_image']
 restore_roles = read('restored-roles.json')['roles']
@@ -63,10 +67,11 @@ assert op['phase']=='succeeded' and op['checkpoint']=='serving_verified'
 assert op['source']['version']==pair['source_tag'].removeprefix('v')
 assert op['target']['version']==pair['target_tag'].removeprefix('v')
 assert op['release_tag']==pair['target_tag'] and projected['active_operation'] is None
-assert projected['helper_version']==('0.11.1' if span in {'skipped', 'reboot'} else '0.11.0')
-if span == 'reboot':
+assert projected['helper_version']==('0.11.1' if span in {'skipped', 'long', 'reboot'} else '0.11.0')
+if span in {'long', 'reboot'}:
     import sys
-    sys.path.insert(0, str(Path(__file__).parent.parent / 'm11-amd64'))
+    directory = 'm08-amd64' if span == 'long' else 'm11-amd64'
+    sys.path.insert(0, str(Path(__file__).parent.parent / directory))
     from validate import validate
     validate(root, pair, projected)
 assert source['index_digest']==pair['source_index']==report['artifacts'][0]['index_digest']
@@ -79,11 +84,12 @@ assert target['platform_manifest_digest']==pair['target_amd64_manifest']
 assert target['config_digest']==pair['target_amd64_config']
 assert target['platform']=='linux/amd64' and target['store']==store_label
 assert target['local_image_id']==(target['config_digest'] if store=='classic' else target['index_digest'])
-if skipped is not None:
+if helper_upgrade is not None:
     assert helper_upgrade['schema']==1 and helper_upgrade['from_helper_version']=='0.11.0'
     assert helper_upgrade['helper_version']=='0.11.1' and helper_upgrade['protocol']==1
     assert helper_upgrade['preserved'] is True and helper_upgrade['application_changed'] is False
     assert helper_upgrade['bundle_sha256']=='78656c907003d1fd119faf1402b0265c324f09b6f156513a36301ae50ff41c2c'
+if skipped is not None:
     assert skipped_published['schema'] == 1 and skipped_published['status'] == 'ready'
     assert skipped_published['public_release_metadata'] is True
     assert skipped_published['source_tree_declarations'] is True
@@ -181,11 +187,14 @@ env_restore['boot_id_before']=restored['boot_id']
 assert restored_boot['machine_id']==restored['machine_id']
 env_restore['boot_id_after']=restored_boot['boot_id']
 assert env_restore['boot_id_before']!=env_restore['boot_id_after']
-if skipped is not None or span == 'reboot':
+if skipped is not None or span in {'long', 'reboot'}:
     env_restore['reboot_requested_at']=restored_boot['reboot_requested_at']
     env_restore['reboot_observed_at']=restored_boot['reboot_observed_at']
     assert started <= env_restore['reboot_requested_at'] <= env_restore['reboot_observed_at'] <= finished
-env_restore['observer_receipt_sha256']=sha_many('native-restored.json','restore-post-restart-boot.json')
+restore_environment_receipts=('native-restored.json','restore-post-restart-boot.json')
+if span == 'long':
+    restore_environment_receipts+=('m08-restored-writers.json','m08-restored-after-boot-writers.json')
+env_restore['observer_receipt_sha256']=sha_many(*restore_environment_receipts)
 
 invariants={}
 for name, first in before['app_snapshot']['invariants'].items():
@@ -247,18 +256,22 @@ assert all(value['process_verified'] and value['state']=='running' and
            value['local_image_id']==source['local_image_id'] for value in restore_roles.values())
 
 restore=report['restore']
+restore_receipts=('native-restored.json','support-loop-independent_restore.json',
+                  'restored-roles.json','restored-wss.json','restore-post-restart-boot.json')
+if span == 'long':
+    restore_receipts+=('m08-restored-writers.json','m08-restored-after-boot-writers.json')
 restore.update({
     'artifact_id':'artifact-1',
     'installation_identity_sha256':invariants['installation_identity']['before'],
     'archive_sha256':protection['archive_sha256'],
-    'observer_receipt_sha256':sha_many('native-restored.json','support-loop-independent_restore.json','restored-roles.json','restored-wss.json','restore-post-restart-boot.json'),
+    'observer_receipt_sha256':sha_many(*restore_receipts),
     'serving':serving(source,'artifact-1',restored_ids,
-        support_receipts=('native-restored.json','support-loop-independent_restore.json','restored-roles.json','restored-wss.json','restore-post-restart-boot.json')),
+        support_receipts=restore_receipts),
 })
 
 scenario=report['scenarios'][0]
 assert scenario['skipped_artifact_ids']==(['artifact-2'] if skipped is not None else [])
-assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if span in {'skipped', 'reboot'} else '0.11.0')
+assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if span in {'skipped', 'long', 'reboot'} else '0.11.0')
 scenario['id']=scenario_id
 scenario['started_at']=started
 scenario['finished_at']=source_finished
@@ -268,6 +281,10 @@ if skipped is not None:
 if span == 'reboot':
     scenario_receipts+=('m11-before-reboot.json','m11-after-reboot.json',
                         'm11-final.json','updated-source-wss.json','helper-upgrade.json')
+if span == 'long':
+    scenario_receipts+=('helper-upgrade.json','m08-long-jobs.json','m08-timeout-held.json',
+                        'm08-timeout-recovered.json','m08-settled-drained.json',
+                        'm08-writer-timeout-commit.json','m08-writer-settled-commit.json')
 scenario['observer_receipt_sha256']=sha_many(*scenario_receipts)
 scenario['source_artifact_id']='artifact-1'
 scenario['target_artifact_id']='artifact-3' if skipped is not None else 'artifact-2'
