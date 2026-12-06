@@ -5,13 +5,15 @@ set -euo pipefail
 store=${WAYFINDR_M01_AMD64_STORE:-classic}
 [[ $store == classic || $store == containerd ]]
 span=${WAYFINDR_M01_AMD64_SPAN:-patch}
-[[ $span == patch || $span == minor || $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == m14 ]]
+[[ $span == patch || $span == minor || $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == duplicate || $span == conflict || $span == m14 ]]
 scenario_id=stable_$span
 if [[ $span == skipped ]]; then scenario_id=skipped_span; fi
 if [[ $span == identity ]]; then scenario_id=legacy_identity; fi
 if [[ $span == failures ]]; then scenario_id=metadata_failure; fi
 if [[ $span == disk || $span == backup ]]; then scenario_id=${span}_failure; fi
 if [[ $span == m14 ]]; then scenario_id=authorization; fi
+if [[ $span == duplicate ]]; then scenario_id=duplicate_requests; fi
+if [[ $span == conflict ]]; then scenario_id=conflicting_operations; fi
 if [[ $store == classic ]]; then
   store_label='classic overlay2'
   if [[ $span == patch ]]; then
@@ -24,6 +26,8 @@ if [[ $store == classic ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m05-metadata-and-pull-failure-arm64-classic-schema2.json
   elif [[ $span == disk || $span == backup ]]; then
     template="docs/self-hosting/evidence/managed-update/2026-12-04-m06-$span-failure-arm64-classic-schema2.json"
+  elif [[ $span == duplicate || $span == conflict ]]; then
+    template="docs/self-hosting/evidence/managed-update/2026-12-04-m07-$(if [[ $span == duplicate ]]; then echo duplicate-requests; else echo conflicting-operations; fi)-arm64-classic-schema2.json"
   else
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-classic-schema2.json
   fi
@@ -39,6 +43,8 @@ else
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m05-metadata-and-pull-failure-arm64-containerd-schema2.json
   elif [[ $span == disk || $span == backup ]]; then
     template="docs/self-hosting/evidence/managed-update/2026-12-05-m06-$span-failure-arm64-containerd-schema2.json"
+  elif [[ $span == duplicate || $span == conflict ]]; then
+    template="docs/self-hosting/evidence/managed-update/2026-12-05-m07-$(if [[ $span == duplicate ]]; then echo duplicate-requests; else echo conflicting-operations; fi)-arm64-containerd-schema2.json"
   else
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-containerd-schema2.json
   fi
@@ -53,6 +59,7 @@ if [[ $span == identity ]]; then case_file="m03-amd64-$store-identity-schema2.js
 if [[ $span == failures ]]; then case_file="m05-amd64-$store-failures-schema2.json"; fi
 if [[ $span == disk || $span == backup ]]; then case_file="m06-amd64-$store-${span}-failure-schema2.json"; fi
 if [[ $span == m14 ]]; then case_file="m14-amd64-$store-authorization-protocol-schema2.json"; fi
+if [[ $span == duplicate || $span == conflict ]]; then case_file="m07-amd64-$store-${scenario_id}-schema2.json"; fi
 
 if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -m)" != x86_64 ]]; then
   echo 'This probe requires a GitHub-hosted AMD64 Linux runner.' >&2
@@ -241,6 +248,8 @@ copy_harness() {
     scp "${scp_options[@]}" -r scripts/smoke/m06-amd64 evidence@127.0.0.1:m06-amd64
   elif [[ $span == m14 ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m14-amd64 evidence@127.0.0.1:m14-amd64
+  elif [[ $span == duplicate || $span == conflict ]]; then
+    scp "${scp_options[@]}" -r scripts/smoke/m07-amd64 evidence@127.0.0.1:m07-amd64
   fi
   scp "${scp_options[@]}" scripts/smoke/support-loop.sh evidence@127.0.0.1:m01-amd64/support-loop.sh
   scp "${scp_options[@]}" scripts/self-host/update_vm_preflight.py evidence@127.0.0.1:m01-amd64/scoped-public-fetch.py
@@ -253,6 +262,8 @@ copy_harness() {
     guest_ssh 'sudo install -d -m 0700 /root/m06-amd64 && sudo cp -a /home/evidence/m06-amd64/. /root/m06-amd64/ && sudo chmod -R go-rwx /root/m06-amd64'
   elif [[ $span == m14 ]]; then
     guest_ssh 'sudo install -d -m 0700 /root/m14-amd64 && sudo cp -a /home/evidence/m14-amd64/. /root/m14-amd64/ && sudo chmod -R go-rwx /root/m14-amd64'
+  elif [[ $span == duplicate || $span == conflict ]]; then
+    guest_ssh 'sudo install -d -m 0700 /root/m07-amd64 && sudo cp -a /home/evidence/m07-amd64/. /root/m07-amd64/ && sudo chmod -R go-rwx /root/m07-amd64'
   fi
   guest_ssh "sudo sh -c 'printf %s $store > /root/m01-amd64/store'"
   guest_ssh "sudo sh -c 'printf %s $span > /root/m01-amd64/span'"
@@ -308,6 +319,15 @@ elif [[ $span == m14 ]]; then
     m14-browser-auth-updated_source.json support-loop-refused_source.json
     refused-source-wss.json support-loop-updated_source.json helper-upgrade.json
     m14-final.json)
+elif [[ $span == duplicate || $span == conflict ]]; then
+  source_receipts+=(target-image.json native-after_fault.json source-roles-before.json
+    source-roles-after_fault.json support-loop-refused_source.json refused-source-wss.json
+    support-loop-updated_source.json operation-history.json)
+  if [[ $span == duplicate ]]; then
+    source_receipts+=(cancelled-request.json plan-replay.json)
+  else
+    source_receipts+=(conflict-refusal.json pull-gate.json)
+  fi
 else
   source_receipts+=(support-loop-updated_source.json)
 fi
@@ -383,7 +403,7 @@ done
 [[ $verified == true ]]
 echo 'M01 cold boot stage passed: restore_verification.'
 public_receipt restore-post-restart-boot.json
-if [[ $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == m14 ]]; then
+if [[ $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == duplicate || $span == conflict || $span == m14 ]]; then
   python3 - "$workdir/public/restore-post-restart-boot.json" "$reboot_requested_at" "$reboot_observed_at" "$restore_boot_before" <<'PY'
 import json,sys
 from pathlib import Path
@@ -409,6 +429,10 @@ elif [[ $span == m14 ]]; then
   python3 scripts/smoke/m01-amd64/build-schema2-patch.py \
     --evidence-dir "$workdir/public" --template "$template" --store "$store" \
     --span m14 --output "$workdir/public/$case_file"
+elif [[ $span == duplicate || $span == conflict ]]; then
+  python3 scripts/smoke/m07-amd64/build-schema2.py \
+    --evidence-dir "$workdir/public" --template "$template" --store "$store" \
+    --kind "$span" --output "$workdir/public/$case_file"
 elif [[ $span == identity ]]; then
   python3 scripts/smoke/m03-amd64/build-schema2.py \
     --evidence-dir "$workdir/public" --template "$template" --store "$store" \
@@ -447,6 +471,7 @@ source=json.loads(sys.argv[6]); restore=json.loads(sys.argv[7])
 assert all(guest['engine']=='29.1.3' and guest['store']==sys.argv[8] and guest['empty']
            for guest in (source,restore))
 scope=('m14_authorization_protocol' if sys.argv[10]=='m14' else
+       'm07_'+('duplicate_requests' if sys.argv[10]=='duplicate' else 'conflicting_operations') if sys.argv[10] in ('duplicate','conflict') else
        'm06_'+sys.argv[10]+'_failure' if sys.argv[10] in ('disk','backup') else
        'm05_metadata_and_pull_failure' if sys.argv[10]=='failures' else
        'm03_legacy_identity' if sys.argv[10]=='identity' else
@@ -458,12 +483,12 @@ result={'schema':1,'scope':scope+'_amd64_'+sys.argv[9],
         'source_docker':source,'restore_docker':restore,
         'independent_cold_boot':True,'local_case_issues':[],
         'full_matrix_complete':False,
-        'managed_update_cases_added':0 if sys.argv[10] in ('disk','backup','m14') else 2 if sys.argv[10]=='failures' else 1}
-if sys.argv[10] in ('disk','backup','m14'):
+        'managed_update_cases_added':0 if sys.argv[10] in ('disk','backup','duplicate','conflict','m14') else 2 if sys.argv[10]=='failures' else 1}
+if sys.argv[10] in ('disk','backup','duplicate','conflict','m14'):
     result['proposed_matrix_cases']=2 if sys.argv[10]=='m14' else 1
     result['evidence_review_pending']=True
 report.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-if sys.argv[10] in ('disk','backup','m14'):
+if sys.argv[10] in ('disk','backup','duplicate','conflict','m14'):
     print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; evidence review pending.')
 else:
     print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; bounded cases qualified.')
