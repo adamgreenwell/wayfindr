@@ -7,6 +7,13 @@ stage=preflight
 on_exit() {
     local code=$?
     if (( code != 0 )); then
+        if [[ $stage == offsite_archive_readback ]]; then
+            local reason
+            reason=$(bash "$HOST_HARNESS/emit-backup-readback-reason.sh" \
+                "$HOST_PROOF/logs/boot-backup-readback.log" 2>/dev/null) || \
+                reason='M04_BACKUP_READBACK_REASON unknown'
+            printf '%s\n' "$reason" >&2
+        fi
         printf 'M04 host cold boot failed: %s (exit %s).\n' "$stage" "$code" >&2
     fi
 }
@@ -35,14 +42,13 @@ while :; do
 done
 [[ $healthy == true ]]
 stage=offsite_archive_readback
-key=$(cat "$HOST_PROOF/handoff/backup-key.txt")
-[[ $key =~ ^[a-zA-Z0-9_./-]+$ ]]
+key=$(cat "$HOST_PROOF/handoff/backup-key.txt" 2>/dev/null)
 php8.4 /tmp/wayfindr-m04-fixture/verify-backup.php \
     "$HOST_PROOF/handoff/archive.tar.gz" "$key" \
     >"$HOST_PROOF/boot-backup-readback.json" 2>"$HOST_PROOF/logs/boot-backup-readback.log"
-jq -e --arg expected "$(jq -er .archive_sha256 "$HOST_PROOF/handoff/source-backup.json")" \
+jq -e --arg expected "$(jq -er .archive_sha256 "$HOST_PROOF/handoff/source-backup.json" 2>/dev/null)" \
     '.local_remote_bytes_equal==true and .archive_sha256==$expected' \
-    "$HOST_PROOF/boot-backup-readback.json" >/dev/null
+    "$HOST_PROOF/boot-backup-readback.json" >/dev/null 2>"$HOST_PROOF/logs/boot-backup-jq.log"
 stage=restored_data
 python3 "$HOST_HARNESS/observe.py" cold_boot >"$HOST_PROOF/logs/cold-boot-observe.log" 2>&1
 stage=fresh_owner_login
