@@ -17,28 +17,21 @@ run_step() {
   local log="$proof/logs/$label.log"
   test ! -e "$log"
   if "$@" >"$log" 2>&1; then printf 'M04 restore stage passed: %s\n' "$label"
-  else local code=$?; printf 'M04 restore stage failed: %s (exit %s).\n' "$label" "$code" >&2; return "$code"; fi
+  else
+    local code=$?
+    printf 'M04 restore stage failed: %s (exit %s).\n' "$label" "$code" >&2
+    if [[ $label == source_install ]]; then
+      local detail
+      detail=$(sed -n 's/^M04_OWNER_INSTALL_STAGE //p' "$log" | tail -n 1)
+      if [[ $detail =~ ^(preflight|packages|public_checkout|environment|source_build_inputs|source_build|source_image|published_image|storage_init|portainer_stack|compose_stack|service_roles|baked_identity|origin_health|public_receipt)$ ]]; then
+        printf 'M04 owner install detail: %s.\n' "$detail" >&2
+      fi
+    fi
+    return "$code"
+  fi
 }
 check_bundle() {
-  python3 - "$bundle" "$bundle.sha256" "$proof/handoff" <<'PY'
-import hashlib,os,pathlib,re,sys,tarfile
-bundle,checksum,out=map(pathlib.Path,sys.argv[1:])
-expected=checksum.read_text().strip()
-assert re.fullmatch('[a-f0-9]{64}',expected)
-with bundle.open('rb') as stream: assert hashlib.file_digest(stream,'sha256').hexdigest()==expected
-with tarfile.open(bundle,'r:gz') as archive:
-    members=[m for m in archive.getmembers() if m.name!='./']
-    assert len(members)==17 and all(m.isfile() and
-        re.fullmatch(r'\./[A-Za-z0-9_.-]+',m.name) and 0<m.size<=128*1024*1024
-        for m in members)
-    assert len({m.name for m in members})==len(members)
-    for member in members:
-        source=archive.extractfile(member)
-        assert source is not None
-        fd=os.open(out/member.name[2:],os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-        with source,os.fdopen(fd,'wb') as dest:
-            while data:=source.read(1024*1024): dest.write(data)
-PY
+  python3 "$harness/extract-handoff.py" "$bundle" "$bundle.sha256" "$proof/handoff"
   python3 "$harness/check-handoff.py" check "$proof/handoff" \
     >"$proof/handoff-verified.json"
 }
