@@ -17,8 +17,38 @@ jq -e '.phase=="blocked" and .checkpoint=="plan_reported" and
 test ! -e "$proof/archive.tar.gz"
 test ! -e "$proof/offsite-backup-verified.json"
 stage=backup_command
-docker exec -w /app/apps/server "$web" php artisan wayfindr:backup --path=/tmp/m03-backup \
-    >"$proof/ordinary-backup-private.log" 2>&1
+if docker exec -w /app/apps/server "$web" php artisan wayfindr:backup --path=/tmp/m03-backup \
+    >"$proof/ordinary-backup-private.log" 2>&1; then
+    :
+else
+    code=$?
+    # The command log can contain private paths and configuration. Report only
+    # a fixed phase class; keep its complete output on the disposable guest.
+    reason=command_failure
+    if grep -Fq 'Offsite upload to [backups] FAILED:' "$proof/ordinary-backup-private.log"; then
+        reason=offsite_upload
+    elif grep -Fq 'managed_update_busy' "$proof/ordinary-backup-private.log"; then
+        reason=managed_update_busy
+    elif grep -Fq 'pg_dump failed:' "$proof/ordinary-backup-private.log"; then
+        reason=database_dump
+    elif grep -Eq 'Backup destination is not writable:|Could not create (working directory|backup archive directory):' "$proof/ordinary-backup-private.log"; then
+        reason=destination
+    elif grep -Eq 'Archiving failed:|Could not (finalize backup archive|completely write the backup manifest)' "$proof/ordinary-backup-private.log"; then
+        reason=archive
+    elif grep -Eq 'Could not (read attachment binary|fully stage attachment binary)' "$proof/ordinary-backup-private.log"; then
+        reason=attachment
+    elif grep -Fq 'Backup archive written:' "$proof/ordinary-backup-private.log"; then
+        reason=post_archive
+    elif grep -Fq 'Writing Wayfindr backup to ' "$proof/ordinary-backup-private.log"; then
+        reason=archive_assembly
+    elif grep -Fq 'Backup failed:' "$proof/ordinary-backup-private.log"; then
+        reason=backup_preflight
+    fi
+    trap - ERR
+    printf 'M03_BACKUP_REASON %s\n' "$reason" >&2
+    printf 'M03_BACKUP_STAGE backup_command failed (%s)\n' "$code" >&2
+    exit "$code"
+fi
 stage=success_marker
 grep -Fxq 'Backup complete.' "$proof/ordinary-backup-private.log"
 stage=remote_key
