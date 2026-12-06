@@ -840,11 +840,16 @@ class EvidenceTests(unittest.TestCase):
         survivor["post_erasure"] = "f" * 64
         self.assert_refused("synthetic_invariants_unverified")
 
-    def test_ordinary_patch_and_minor_do_not_claim_fault_injection(self):
-        ordinary = [item for item in self.report["scenarios"] if item["id"] in {"stable_patch", "stable_minor"}]
+    def test_stable_updates_and_published_helper_compatibility_do_not_claim_fault_injection(self):
+        ordinary = [item for item in self.report["scenarios"]
+                    if item["id"] in {"stable_patch", "stable_minor", "old_app_new_helper"}]
         for item in ordinary:
             item["checks"]["injection_observed"] = False
         self.assertEqual(["image_store_matrix_unverified", "published_pair_unavailable"], self.validate()["issues"])
+
+        self.case("old_app_new_helper")["checks"]["expectation_verified"] = False
+        self.assert_refused("scenario_unverified")
+        self.case("old_app_new_helper")["checks"]["expectation_verified"] = True
 
         injected_failure = self.case("pull_failure")
         injected_failure["checks"]["injection_observed"] = False

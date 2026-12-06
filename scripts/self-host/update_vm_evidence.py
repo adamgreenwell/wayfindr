@@ -733,9 +733,11 @@ def qualified_scenario(item, artifacts, environments, issues, data, schema=1):
         issues.add("identity_mismatch")
     if schema == 2 and any(artifact_store(selected) != environments[item["environment_id"]]["image_store"] for selected in (source, target)):
         issues.add("identity_mismatch")
-    # An ordinary M01 success has no fault seam to inject; other scenarios do.
+    # Stable updates and the published M15 helper upgrade have no injected
+    # fault. M15's separate compatibility and journal proof is checked below.
     required_checks = (value for name, value in item["checks"].items()
-                       if name != "injection_observed" or schema != 2 or ident not in {"stable_patch", "stable_minor"})
+                       if name != "injection_observed" or schema != 2
+                       or ident not in {"stable_patch", "stable_minor", "old_app_new_helper"})
     if item["execution"] != "actual_vm" or item["observer"] != "vm_probe_v1" or environments[item["environment_id"]]["kind"] != "actual_vm" or not all(required_checks):
         issues.add("scenario_unverified")
     if (version(target["tag"]) <= version(source["tag"]) or current["requested_tag"] != target["tag"]
