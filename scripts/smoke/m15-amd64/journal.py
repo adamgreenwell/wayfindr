@@ -57,10 +57,9 @@ def summarize(root_status, http_operation, history, expected_id, expected_plan, 
     assert history['schema'] == 1 and history['has_more'] is False
     assert len(history['operations']) == 1
     assert history['operations'][0] == operation
-    assert isinstance(http_operation, dict)
-    for key in ('operation_id', 'request_id', 'plan_id', 'phase', 'checkpoint',
-                'error', 'revision', 'mutation_started'):
-        assert http_operation[key] == operation[key], key
+    # The operator endpoint returns the full helper snapshot. Compare that
+    # complete authenticated readback before publishing its bounded digest.
+    assert http_operation == operation
     return {
         'operation_id': expected_id,
         'request_id': operation['request_id'],

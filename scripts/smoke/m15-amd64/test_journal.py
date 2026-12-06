@@ -50,6 +50,12 @@ class OldJournalBindingTest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             self.summarize(http=altered)
 
+    def test_http_readback_must_include_the_full_journal_record(self):
+        altered = copy.deepcopy(self.operation)
+        altered['events'][0]['code'] = 'other'
+        with self.assertRaises(AssertionError):
+            self.summarize(http=altered)
+
     def test_old_record_cannot_hide_a_started_mutation(self):
         altered = copy.deepcopy(self.status)
         altered['operation']['mutation_started'] = True
