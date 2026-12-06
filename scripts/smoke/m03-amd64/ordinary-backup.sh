@@ -53,6 +53,18 @@ else
         if [[ $detail =~ ^cause=(partial_upload|incomplete_upload|local_archive_open|bucket_missing|authorization|name_resolution|connection_refused|transport_timeout|server_response|client_response|unclassified)[[:space:]]gateway=(active|inactive|unknown)[[:space:]]tcp=(reachable|unreachable|unknown)$ ]]; then
             printf 'M03_BACKUP_DETAIL %s\n' "$detail" >&2
         fi
+        # The published backup maps a false write and a failed immediate HEAD
+        # to the same error. Inspect its untouched object, then try a separate
+        # bounded object through the same disk adapter. This is diagnostic only.
+        archive_name=$(sed -nE 's#^Backup archive written: /tmp/m03-backup/wayfindr-backups/[a-f0-9]{16}/(wayfindr-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{6}\.tar\.gz)$#\1#p' \
+            "$proof/ordinary-backup-private.log" | tail -1)
+        if [[ -n $archive_name ]]; then
+            probe=$(docker exec -w /app/apps/server "$web" php /tmp/probe-backup-s3.php failed "$archive_name" \
+                2>"$proof/backup-s3-postfailure-private.log") || probe=''
+            if [[ $probe =~ ^M03_BACKUP_S3_PROBE\ mode=failed\ config=(match|mismatch|unknown)\ archive=(local_missing|remote_missing|remote_size_match|remote_size_mismatch|unknown)\ write=(true|false|unknown)\ exists=(present|missing|unknown)\ read=(match|mismatch|skipped)\ cleanup=(removed|left|not_needed|unknown)$ ]]; then
+                printf '%s\n' "$probe" >&2
+            fi
+        fi
     fi
     printf 'M03_BACKUP_STAGE backup_command failed (%s)\n' "$code" >&2
     exit "$code"
@@ -71,6 +83,7 @@ archive_sha=$(sha256sum "$proof/archive.tar.gz" | cut -d' ' -f1)
 archive_size=$(stat -c %s "$proof/archive.tar.gz")
 [[ $archive_sha =~ ^[a-f0-9]{64}$ && $archive_size -gt 1000 ]]
 docker cp /root/m03-amd64/verify-offsite-backup.php "$web:/tmp/m03-verify-offsite.php"
+docker exec -u 0:0 "$web" chmod 0644 /tmp/m03-verify-offsite.php
 stage=offsite_readback
 docker exec -w /app/apps/server "$web" php /tmp/m03-verify-offsite.php \
     "$remote_key" "$archive_sha" "$archive_size" >"$proof/offsite-backup-verified.json"

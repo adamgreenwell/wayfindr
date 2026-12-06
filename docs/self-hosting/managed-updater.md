@@ -18,11 +18,12 @@ that deployment.
 
 Start with the [supported enrollment requirements](#supported-enrollment).
 Managed updates remain under disposable-VM qualification. The
-[current evidence ledger](managed-update-qualification.md) records **40/100**
-accepted matrix cases,
-including published ARM64 patch and minor updates,
-failure and recovery drills, and independent source-archive restores on Docker
-classic and containerd image stores. The full matrix and
+[current evidence ledger](managed-update-qualification.md) records accepted
+bounded cases, including published updates, failure and recovery drills, and
+independent source-archive restores on Docker classic and containerd image
+stores. A separate [non-author operator handoff](managed-update-operator-acceptance.md)
+prepares the human update, reconnect and recovery drill; it is not an acceptance
+result. The full matrix and
 [independent operator acceptance](https://github.com/adamgreenwell/wayfindr/issues/1116)
 remain open. Managed updates are not qualified for production.
 
