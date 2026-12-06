@@ -158,6 +158,22 @@ if [[ $release_span == failures ]]; then
     source /root/m05-amd64/run-faults.sh
 elif [[ $release_span == disk || $release_span == backup ]]; then
     source /root/m06-amd64/run-fault.sh
+elif [[ $release_span == duplicate || $release_span == conflict ]]; then
+    run_step m07_roles_before python3 /root/m07-amd64/collect-source-roles.py before
+    if [[ $release_span == duplicate ]]; then
+        install -d -m 0700 "$proof/operator-cancel"
+        install -m 0600 "$proof/operator/password.txt" "$proof/operator-cancel/password.txt"
+        install -m 0600 "$proof/operator/cookies.txt" "$proof/operator-cancel/cookies.txt"
+        run_step m07_cancelled_requests python3 /root/m07-amd64/operator-requests.py cancelled \
+            --base "$origin" --kind duplicate
+        run_step m07_roles_after_refusal python3 /root/m07-amd64/collect-source-roles.py after_fault
+        run_step m07_fixture_after_refusal docker exec -w /app/apps/server "$web" \
+            php /tmp/m01-verify.php after_fault
+        run_step m07_snapshot_after_refusal python3 "$harness/collect-stage.py" after_fault
+        run_step m07_source_support bash "$harness/run-support-loop-patch.sh" \
+            refused_source "$proof/operator/password.txt" "$source_tag"
+        run_step m07_source_wss bash "$harness/verify-restored-wss.sh" refused_source
+    fi
 fi
 if [[ $release_span == identity ]]; then
     run_step source_roles_before python3 /root/m03-amd64/collect-source-roles.py before
@@ -190,7 +206,28 @@ fi
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
     --operation "$operation" --output /root/m01-observer-plan-private.json
 run_step copy_observer_plan cp /root/m01-observer-plan-private.json "$proof/observer-plan-private.json"
+if [[ $release_span == duplicate ]]; then
+    run_step m07_replay_plan python3 /root/m07-amd64/operator-requests.py replay_plan \
+        --base "$origin" --kind duplicate
+elif [[ $release_span == conflict ]]; then
+    run_step m07_arm_conflict python3 /root/m07-amd64/operator-requests.py arm_conflict \
+        --base "$origin" --kind conflict
+    run_step m07_arm_pull bash /root/m07-amd64/docker-pull-gate.sh arm "$target_index"
+fi
 run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+if [[ $release_span == conflict ]]; then
+    run_step m07_pull_held bash /root/m07-amd64/docker-pull-gate.sh held
+    run_step m07_conflict python3 /root/m07-amd64/operator-requests.py conflict \
+        --base "$origin" --kind conflict
+    run_step m07_roles_after_refusal python3 /root/m07-amd64/collect-source-roles.py after_fault
+    run_step m07_fixture_after_refusal docker exec -w /app/apps/server "$web" \
+        php /tmp/m01-verify.php after_fault
+    run_step m07_snapshot_after_refusal python3 "$harness/collect-stage.py" after_fault
+    run_step m07_source_support bash "$harness/run-support-loop-patch.sh" \
+        refused_source "$proof/operator/password.txt" "$source_tag"
+    run_step m07_source_wss bash "$harness/verify-restored-wss.sh" refused_source
+    run_step m07_release_pull bash /root/m07-amd64/docker-pull-gate.sh release
+fi
 
 terminal=false
 for attempt in {1..180}; do
@@ -212,6 +249,10 @@ if [[ $release_span == failures ]]; then
     run_step m05_target_image bash /root/m05-amd64/record-target-image.sh
 fi
 run_step target_verify bash "$harness/verify-target-patch.sh"
+if [[ $release_span == duplicate || $release_span == conflict ]]; then
+    run_step m07_final_requests python3 /root/m07-amd64/operator-requests.py final \
+        --base "$origin" --kind "$release_span"
+fi
 for script in m01-verify.php m01-erase.php m01-snapshot.php; do
     run_step "recopy_${script%.php}" docker cp "$harness/$script" "$web:/tmp/$script"
 done
