@@ -1,5 +1,56 @@
 # Managed-update qualification evidence
 
+## December 6, 2026: AMD64/containerd published skipped span — proposed forty-seventh of 100
+
+A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
+used separate fresh Ubuntu 24.04 source and restore guests with Docker 29.1.3,
+Compose 5.8.1, and the containerd image store. The source installed published
+`v1.7.0`, verified the skipped published `v1.7.1` artifact, and upgraded its
+idle enrolled helper from 0.11.0 to 0.11.1 through the supported `v1.7.2`
+distribution. One authenticated Plan and Start advanced directly to published
+`v1.7.2` at `succeeded / serving_verified`. The source, skipped, and target OCI
+chains, five target roles, signed HTTPS, private WSS, support loop, and nine
+populated invariants passed.
+
+After a post-archive visitor erasure, a hash-checked private handoff restored
+the `v1.7.0` archive on the distinct empty guest without force. Both attachment
+stores, the latest erasure replay, nine post-erasure invariants, original
+TLS/proxy identity, five source roles, signed HTTPS, private WSS, and support
+passed. A cold boot changed the restore boot ID; S3 readiness and a one-shot
+invariant verification passed again. The public [schema-2 case](2026-12-06-m02-skipped-span-amd64-containerd-schema2.json)
+and [bounded run detail](2026-12-06-m02-skipped-span-amd64-containerd-detail.json)
+bind the actual platform descriptors and independent restore. The case SHA-256
+is `c57340b41942e49446cd2a362de6e11168613f75b630425262ffe2246bfefbc1`.
+
+The M02 case has zero local issues. The full validator exits `2` for the
+remaining scenarios and platform/store cells. This is a proposed second M02
+AMD64 cell, subject to evidence review and separate merged-main CI; managed
+updates remain unqualified for production.
+
+## December 6, 2026: AMD64/classic published skipped span — proposed forty-sixth of 100
+
+The same [GitHub-hosted KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
+used independent fresh AMD64/classic `overlay2` guests. Published `v1.7.0`,
+skipped `v1.7.1`, and target `v1.7.2` artifacts were verified. The source
+upgraded its idle helper from 0.11.0 to 0.11.1, then one authenticated Plan
+and Start reached the `v1.7.2` target at `succeeded / serving_verified`. Five
+target roles, signed HTTPS, private WSS, support, and nine populated
+invariants passed.
+
+An ordinary independent restore from the private hash-checked handoff replayed
+the post-archive erasure and verified both attachment stores, nine surviving
+invariants, original TLS/proxy identity, five source roles, signed HTTPS,
+private WSS, and support. A cold boot changed the restore boot ID and retained
+those checks after S3 readiness. The public [schema-2 case](2026-12-06-m02-skipped-span-amd64-classic-schema2.json)
+and [bounded run detail](2026-12-06-m02-skipped-span-amd64-classic-detail.json)
+record the source and restore identities. The case SHA-256 is
+`dcc6f1902cf3e2483fb184f1556edb4410633dfd2169febe9fe3839330dadea3`.
+
+The M02 case has zero local issues. The full validator exits `2` for the
+remaining scenarios and platform/store cells. Both proposed M02 AMD64 cells
+remain subject to evidence review and merged-main CI; independent non-author
+acceptance remains open.
+
 ## December 6, 2026: AMD64/containerd published stable minor — forty-fifth of 100
 
 A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47628601706)
