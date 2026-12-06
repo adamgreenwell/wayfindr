@@ -47,6 +47,13 @@ else
     fi
     trap - ERR
     printf 'M03_BACKUP_REASON %s\n' "$reason" >&2
+    if [[ $reason == offsite_upload ]]; then
+        detail=$(python3 /root/m03-amd64/classify-backup-failure.py \
+            "$proof/ordinary-backup-private.log" 2>/dev/null) || detail='cause=unclassified gateway=unknown tcp=unknown'
+        if [[ $detail =~ ^cause=(partial_upload|incomplete_upload|local_archive_open|bucket_missing|authorization|name_resolution|connection_refused|transport_timeout|server_response|client_response|unclassified)[[:space:]]gateway=(active|inactive|unknown)[[:space:]]tcp=(reachable|unreachable|unknown)$ ]]; then
+            printf 'M03_BACKUP_DETAIL %s\n' "$detail" >&2
+        fi
+    fi
     printf 'M03_BACKUP_STAGE backup_command failed (%s)\n' "$code" >&2
     exit "$code"
 fi
