@@ -119,6 +119,14 @@ PY
     return "$code"
 }
 
+if [[ ${1:-} == resume ]]; then
+    [[ $(cat "$harness/span") == reboot ]]
+    source "$harness/release-config.sh"
+    origin="https://$(cat "$proof/guest-ip"):8443"
+    web=wayfindr-self-hosting-web-1
+    operation=$(cat "$proof/operator/operation-id.txt")
+    run_step m11_reboot_recovery python3 /root/m11-amd64/reboot.py recover "$operation"
+else
 run_step runtime bash "$harness/setup-runtime-classic.sh"
 source "$harness/release-config.sh"
 origin="https://$(cat "$proof/guest-ip"):8443"
@@ -133,7 +141,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == reboot ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -215,7 +223,22 @@ elif [[ $release_span == conflict ]]; then
         --base "$origin" --kind conflict
     run_step m07_arm_pull bash /root/m07-amd64/docker-pull-gate.sh arm "$target_index"
 fi
+if [[ $release_span == reboot ]]; then
+    python3 /root/m11-amd64/reboot.py watch "$operation" >"$proof/logs/m11_watch.log" 2>&1 &
+    watcher=$!
+    trap 'kill "$watcher" 2>/dev/null || true' EXIT
+fi
 run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+if [[ $release_span == reboot ]]; then
+    if ! wait "$watcher"; then
+        echo 'M11 checkpoint watcher failed; private guest log retained.' >&2
+        exit 1
+    fi
+    trap - EXIT
+    test -s "$proof/m11-before-reboot.json"
+    echo 'M11 source paused at target restart intent; host reboot required.'
+    exit 0
+fi
 if [[ $release_span == conflict ]]; then
     run_step m07_pull_held bash /root/m07-amd64/docker-pull-gate.sh held
     run_step m07_conflict python3 /root/m07-amd64/operator-requests.py conflict \
@@ -261,6 +284,10 @@ run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verif
 run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" "$target_tag"
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+if [[ $release_span == reboot ]]; then
+    run_step m11_target_wss bash "$harness/verify-restored-wss.sh" updated_source
+    run_step m11_reboot_final python3 /root/m11-amd64/reboot.py final "$operation"
+fi
 if [[ $release_span == backup ]]; then
     run_step m06_protective_offsite bash /root/m06-amd64/verify-protective-offsite.sh "$operation"
 fi
