@@ -6,8 +6,28 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Forty-three accepted bounded cases do not
+separately. Forty-four accepted bounded cases do not
 complete the matrix.
+
+## December 6 AMD64/classic M01 published stable minor — forty-fourth of 100
+
+Fresh Ubuntu 24.04 AMD64 guests with Docker 29.1.3 and classic `overlay2`
+exercised the published `v1.6.0` to `v1.7.0` minor span with the source
+release's official helper 0.11.0. The authenticated managed update reached
+`succeeded / serving_verified`; five target roles, signed HTTPS, private WSS,
+and nine populated invariants passed. After a post-archive visitor erasure,
+a distinct empty guest ordinarily restored the private handoff and verified
+the nine post-erasure invariants, original TLS/proxy identity, five roles,
+support loop, and private WSS. A cold boot changed the restore boot ID and
+retained the serving checks.
+
+The [schema-2 AMD64/classic stable-minor case](evidence/managed-update/2026-12-06-m01-stable-minor-amd64-classic-schema2.json)
+has zero local M01 issues. [PR #1309](https://github.com/adamgreenwell/wayfindr/pull/1309)
+merged at `e7acbe680fb0923c77b35c2577e7e687576352c7`, and
+[all five separate main CI checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47623857816)
+passed. Accepted bounded coverage is **44/100**. The AMD64/containerd minor
+cell, wider matrix, updater-reboot case, and independent non-author acceptance
+remain open; managed updates remain unqualified for production.
 
 ## December 6 AMD64/containerd M01 published stable patch — forty-third of 100
 
