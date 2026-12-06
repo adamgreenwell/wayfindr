@@ -156,7 +156,8 @@ elif args.action == "plan":
     else:
         emit_plan_state(operation)
         raise RuntimeError("Plan did not settle")
-    if operation["phase"] != "blocked" or operation["error"] != "execution_not_available":
+    if (operation["checkpoint"] != "plan_reported" or operation["phase"] != "blocked"
+            or operation["error"] != "execution_not_available"):
         emit_plan_state(operation)
         raise RuntimeError("Plan settled in an unexpected state")
     _, raw = call("/operator/updates/" + operation_id + "/review")
