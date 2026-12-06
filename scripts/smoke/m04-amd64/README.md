@@ -1,0 +1,31 @@
+# AMD64 M04 unsupported ownership probe
+
+Dispatch `.github/workflows/m04-amd64-ownership-qualification.yml` from
+`main` after the harness PR has merged. The workflow runs six Docker owner
+pairs (manual Compose, clean source build, Portainer; each on classic and
+containerd) and one Docker-free host PHP pair. Each pair uses a fresh Ubuntu
+24.04 AMD64 KVM source VM and a separate fresh restore VM. The host PHP pair
+is shared between the two store-specific reports. A failed or missing pair
+prevents both reports from being assembled.
+
+The runner transfers the ordinary backup handoff through its private temp
+directory and uploads only `public/*.json`. Guest logs, passwords, cookies,
+the backup archive, application keys, Portainer credentials, and remote S3
+objects stay in the disposable run. The builder requires every owner receipt,
+distinct VM identities, changed restore boot IDs, the exact published
+v1.7.1/v1.7.2 AMD64 OCI chain, immutable Plan refusals, ordinary backup and
+restore, and four-stage run-keyed fixture invariants. It then invokes the
+schema-2 validator. Its only expected issues are the still-open full-matrix
+limitations, so these outputs are **local M04 cases**, not a release-wide
+qualification.
+
+The clean source build carries `1.7.1-dev` plus a separately checked baked
+public commit. Its ordinary restore warns that a development version cannot
+establish release identity; the receipt keeps
+`release_identity_verified=false`. No target image is applied by an
+unsupported owner.
+
+After a successful workflow, review each job log and bounded receipt against
+the actual run, independently confirm restore and cold-boot behavior, then
+commit the verified evidence and update the matrix in a separate change. No
+matrix cell is accepted by this harness PR.
