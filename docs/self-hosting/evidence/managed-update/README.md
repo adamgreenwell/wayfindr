@@ -1,6 +1,14 @@
 # Managed-update qualification evidence
 
-## December 6, 2026: AMD64/containerd published skipped span — proposed forty-seventh of 100
+The current accepted baseline is **46/100**. A bookkeeping correction counts
+both distinct ARM64/containerd M14 cells, `authorization` and
+`protocol_boundary`, in the [merged two-scenario report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json).
+[PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280) and its
+[five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209)
+accepted both cells; the earlier running total advanced by only one. Older
+numbered sections below preserve their dated count claims.
+
+## December 6, 2026: AMD64/containerd published skipped span — proposed forty-eighth of 100
 
 A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
 used separate fresh Ubuntu 24.04 source and restore guests with Docker 29.1.3,
@@ -27,7 +35,7 @@ remaining scenarios and platform/store cells. This is a proposed second M02
 AMD64 cell, subject to evidence review and separate merged-main CI; managed
 updates remain unqualified for production.
 
-## December 6, 2026: AMD64/classic published skipped span — proposed forty-sixth of 100
+## December 6, 2026: AMD64/classic published skipped span — proposed forty-seventh of 100
 
 The same [GitHub-hosted KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
 used independent fresh AMD64/classic `overlay2` guests. Published `v1.7.0`,

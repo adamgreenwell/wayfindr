@@ -6,10 +6,18 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Even forty-five accepted bounded cases plus the two proposed M02
+separately. Even forty-six accepted bounded cases plus the two proposed M02
 cases below do not complete the matrix.
 
-## December 6 AMD64/containerd M02 published skipped span — proposed forty-seventh of 100
+The accepted baseline is **46/100** after reconciling the two distinct
+ARM64/containerd M14 cells in the [merged report](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json).
+[PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280) and its
+[five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209)
+accepted both `authorization` and `protocol_boundary`, while the earlier
+running total advanced by one. Historical numbered sections below retain
+their original count statements.
+
+## December 6 AMD64/containerd M02 published skipped span — proposed forty-eighth of 100
 
 Separate fresh Ubuntu 24.04 AMD64/containerd guests exercised a direct,
 published `v1.7.0` to `v1.7.2` managed update. The actual skipped `v1.7.1`
@@ -30,7 +38,7 @@ has zero local M02 issues. This is one proposed bounded cell pending evidence
 review and separate merged-main CI. The full matrix and independent non-author
 human acceptance remain open; managed updates remain unqualified for production.
 
-## December 6 AMD64/classic M02 published skipped span — proposed forty-sixth of 100
+## December 6 AMD64/classic M02 published skipped span — proposed forty-seventh of 100
 
 Separate fresh AMD64/classic `overlay2` guests ran the same actual published
 `v1.7.0` to `v1.7.2` direct span after verifying skipped `v1.7.1` and
