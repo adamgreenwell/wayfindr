@@ -38,5 +38,37 @@ class RefusalGateTest(unittest.TestCase):
             gate._check_http(self.cases, gate.HTTP_POST)
 
 
+class CrossAccountBroadcastGateTest(unittest.TestCase):
+    def setUp(self):
+        self.browsers = [{
+            'schema': 1, 'stage': stage,
+            'observed_at_utc': '2026-12-06T12:00:00Z',
+            'authenticated_session': True,
+            'own_private_channel_authorized': True,
+            'foreign_channel_refused': True,
+            'foreign_conversation_exists': True,
+            'distinct_accounts': True,
+            'public_body_redacted': True,
+            'foreign_channel_status': 403,
+            'authorization_body_sha256': 'a' * 64,
+            'refusal_body_sha256': 'b' * 64,
+            'own_channel_sha256': 'c' * 64,
+            'foreign_channel_sha256': 'd' * 64,
+        } for stage in ('before_start', 'updated_source')]
+
+    def test_real_foreign_channel_receipts_are_accepted(self):
+        gate._check_browsers(self.browsers)
+
+    def test_missing_foreign_conversation_is_rejected(self):
+        self.browsers[0]['foreign_conversation_exists'] = False
+        with self.assertRaises(AssertionError):
+            gate._check_browsers(self.browsers)
+
+    def test_changed_foreign_channel_after_update_is_rejected(self):
+        self.browsers[1]['foreign_channel_sha256'] = 'e' * 64
+        with self.assertRaises(AssertionError):
+            gate._check_browsers(self.browsers)
+
+
 if __name__ == '__main__':
     unittest.main()

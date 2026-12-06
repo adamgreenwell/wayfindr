@@ -14,7 +14,10 @@ protocol and installation identity, expired/malformed/replayed nonces, wrong
 credential/MAC/peer UID, client-UID root action, and forbidden command/path/image
 fields. The full pre-Start operation, five source roles, nine synthetic
 invariants, HTTPS, private WSS, support flow, and user-session channel
-authorization remain unchanged through the refusals.
+authorization remain unchanged through the refusals. The browser auth check
+uses an actual conversation created under a second synthetic account before
+the baseline snapshot; the operator's session must authorize its own channel
+and refuse that existing cross-account channel before and after the update.
 
 One authenticated Start then updates to published v1.7.2. A separate VM
 restores the exact retained source archive without force, checks remote bytes

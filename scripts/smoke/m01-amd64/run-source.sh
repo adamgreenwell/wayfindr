@@ -145,11 +145,14 @@ for script in m01-fixture.php m01-verify.php m01-erase.php m01-snapshot.php; do
 done
 run_step fixture_create docker exec -w /app/apps/server "$web" php /tmp/m01-fixture.php
 run_step fixture_before docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php before
+if [[ $release_span == m14 ]]; then
+    run_step m14_policy_copy docker cp /root/m14-amd64/policy.php "$web:/tmp/m14-policy.php"
+    run_step m14_foreign_setup docker exec -w /app/apps/server "$web" php /tmp/m14-policy.php foreign_setup
+fi
 run_step source_caddy_custody tar -C /var/lib/caddy -czf "$proof/source-caddy-private-before.tar.gz" .local/share/caddy
 run_step snapshot_before python3 "$harness/collect-stage.py" before
 if [[ $release_span == m14 ]]; then
     run_step m14_roles_before python3 /root/m14-amd64/collect-source-roles.py before
-    run_step m14_policy_copy docker cp /root/m14-amd64/policy.php "$web:/tmp/m14-policy.php"
     run_step m14_http_pre_plan python3 /root/m14-amd64/operator-probe.py pre_plan --base "$origin"
 fi
 if [[ $release_span == skipped ]]; then

@@ -26,8 +26,12 @@ def channel():
                              'wayfindr-self-hosting-web-1', 'php', '/tmp/m14-policy.php', 'channel'],
                             check=True, capture_output=True, text=True, timeout=30)
     value = json.loads(result.stdout)
-    assert value['schema'] == 1 and re.fullmatch(r'private-conversations\.M01-[A-F0-9]{10}', value['channel'])
-    return value['channel']
+    assert value['schema'] == 1
+    assert re.fullmatch(r'private-conversations\.M01-[A-F0-9]{10}', value['channel'])
+    assert re.fullmatch(r'private-conversations\.M14-[A-F0-9]{10}', value['foreign_channel'])
+    assert value['foreign_conversation_exists'] is True and value['distinct_accounts'] is True
+    assert value['channel'] != value['foreign_channel']
+    return value['channel'], value['foreign_channel']
 
 
 def main():
@@ -37,7 +41,7 @@ def main():
     args = parser.parse_args()
     client = operator.Client(args.base)
     csrf = client.csrf()
-    name = channel()
+    name, foreign = channel()
     socket_id = f'{secrets.randbelow(900000) + 100000}.{secrets.randbelow(900000) + 100000}'
     valid = {'socket_id': socket_id, 'channel_name': name}
     status, _, raw = client.call('/broadcasting/auth', valid, csrf)
@@ -45,7 +49,7 @@ def main():
     value = json.loads(raw)
     assert set(value) == {'auth'} and re.fullmatch(r'[A-Za-z0-9_-]+:[0-9a-f]{64}', value['auth'])
     status, headers, refused = client.call('/broadcasting/auth',
-                                     {**valid, 'channel_name': 'private-conversations.M14-NOT-OURS'}, csrf)
+                                     {**valid, 'channel_name': foreign}, csrf)
     assert status == 403 and len(refused) < 4096
     audit_body(refused, headers.get_content_type())
     secrets_to_check = [client.password, csrf, *(cookie.value for cookie in client.cookies)]
@@ -53,7 +57,10 @@ def main():
     receipt = {'schema': 1, 'stage': args.stage, 'authenticated_session': True,
                'observed_at_utc': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                'own_private_channel_authorized': True, 'foreign_channel_refused': True,
+               'foreign_conversation_exists': True, 'distinct_accounts': True,
                'foreign_channel_status': status,
+               'own_channel_sha256': hashlib.sha256(name.encode()).hexdigest(),
+               'foreign_channel_sha256': hashlib.sha256(foreign.encode()).hexdigest(),
                'authorization_body_sha256': hashlib.sha256(raw).hexdigest(),
                'refusal_body_sha256': hashlib.sha256(refused).hexdigest(),
                'public_body_redacted': True}

@@ -16,7 +16,13 @@ site_public_key=$(docker exec "$web" php -r '
     require "/app/apps/server/vendor/autoload.php";
     $app = require "/app/apps/server/bootstrap/app.php";
     $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-    echo App\Models\Site::query()->sole()->public_key;
+    $fixture = json_decode(file_get_contents("/app/apps/server/storage/app/m01-private.json"), true,
+        flags: JSON_THROW_ON_ERROR);
+    $siteId = $fixture["site_id"] ?? null;
+    if (! is_int($siteId)) {
+        throw new RuntimeException("fixture_site_invalid");
+    }
+    echo App\Models\Site::query()->findOrFail($siteId)->public_key;
 ')
 [[ -n $site_public_key && ${#site_public_key} -lt 200 ]]
 export WAYFINDR_BASE_URL="https://$(cat "$proof/guest-ip"):8443"

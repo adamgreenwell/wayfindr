@@ -66,6 +66,23 @@ def _read(root, name):
     return json.loads((root / name).read_text())
 
 
+def _check_browsers(browsers):
+    assert len(browsers) == 2
+    for stage, browser in zip(('before_start', 'updated_source'), browsers):
+        assert browser['schema'] == 1 and browser['stage'] == stage
+        assert datetime.fromisoformat(browser['observed_at_utc'].replace('Z', '+00:00')).tzinfo == timezone.utc
+        assert all(browser[key] is True for key in ('authenticated_session',
+                   'own_private_channel_authorized', 'foreign_channel_refused',
+                   'foreign_conversation_exists', 'distinct_accounts', 'public_body_redacted'))
+        assert browser['foreign_channel_status'] == 403
+        for key in ('authorization_body_sha256', 'refusal_body_sha256',
+                    'own_channel_sha256', 'foreign_channel_sha256'):
+            assert HEX.fullmatch(browser[key])
+        assert browser['own_channel_sha256'] != browser['foreign_channel_sha256']
+    assert browsers[0]['own_channel_sha256'] == browsers[1]['own_channel_sha256']
+    assert browsers[0]['foreign_channel_sha256'] == browsers[1]['foreign_channel_sha256']
+
+
 def verify(root: Path, pair: dict, source_image: dict, projected: dict) -> dict:
     pre = _read(root, 'm14-operator-pre.json')
     http = _read(root, 'm14-operator-refusals.json')
@@ -132,15 +149,7 @@ def verify(root: Path, pair: dict, source_image: dict, projected: dict) -> dict:
     assert wss['stage'] == 'refused_source'
     assert all(wss[key] is True for key in ('configured_wss', 'private_subscription_authenticated',
                                            'published_nonce_received', 'peer_verification'))
-    for stage, browser in zip(('before_start', 'updated_source'), browsers):
-        assert browser['schema'] == 1 and browser['stage'] == stage
-        assert datetime.fromisoformat(browser['observed_at_utc'].replace('Z', '+00:00')).tzinfo == timezone.utc
-        assert all(browser[key] is True for key in ('authenticated_session',
-                   'own_private_channel_authorized', 'foreign_channel_refused',
-                   'public_body_redacted'))
-        assert browser['foreign_channel_status'] == 403
-        assert HEX.fullmatch(browser['authorization_body_sha256'])
-        assert HEX.fullmatch(browser['refusal_body_sha256'])
+    _check_browsers(browsers)
 
     assert final['schema'] == 1 and final['operation_id'] == operation['operation_id']
     assert final['plan_id'] == operation['plan_id'] and final['helper_version'] == '0.11.1'
