@@ -24,9 +24,9 @@ host_preflight() {
 }
 
 host_docker_absent() {
-    ! command -v docker >/dev/null 2>&1
-    ! systemctl list-unit-files docker.service --no-legend 2>/dev/null | grep -q .
-    [[ ! -e /var/lib/docker && ! -e /etc/docker && ! -e /etc/wayfindr-updater && ! -e /var/lib/wayfindr-updater ]]
+    ! command -v docker >/dev/null 2>&1 || return 1
+    ! systemctl list-unit-files docker.service --no-legend 2>/dev/null | grep -q . || return 1
+    [[ ! -e /var/lib/docker && ! -e /etc/docker && ! -e /etc/wayfindr-updater && ! -e /var/lib/wayfindr-updater ]] || return 1
     [[ ! -e /opt/wayfindr/.updater-enrolled ]]
 }
 
@@ -283,11 +283,11 @@ UNIT
 }
 
 host_health() {
-    host_docker_absent
+    host_docker_absent || return 1
     for service in caddy php8.4-fpm postgresql redis-server wayfindr-m04-queue \
         wayfindr-m04-backup-queue wayfindr-m04-scheduler wayfindr-m04-reverb \
         wayfindr-m04-s3-attachments wayfindr-m04-s3-backups; do
-        systemctl is-active --quiet "$service"
+        systemctl is-active --quiet "$service" || return 1
     done
     [[ $(curl --noproxy '*' -fsS --max-time 15 -o /dev/null -w '%{http_code} %{ssl_verify_result}' \
         "$HOST_ORIGIN/up") == '200 0' ]]
