@@ -1,5 +1,31 @@
 # Managed-update qualification evidence
 
+## December 6, 2026: AMD64/containerd published stable minor — forty-fifth of 100
+
+A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47628601706)
+used separate, fresh Ubuntu 24.04 source and restore guests with Docker 29.1.3,
+Compose 5.8.1, and the containerd image store. The source installed published
+`v1.6.0` and its official helper 0.11.0. One authenticated Plan and Start
+reached published `v1.7.0` at `succeeded / serving_verified`; the five target
+roles used its verified AMD64 containerd descriptor. Signed HTTPS, private
+WSS, the support loop, and nine populated invariants passed.
+
+After a post-archive visitor erasure, the hash-checked private handoff was
+ordinarily restored on the distinct empty guest. All nine post-erasure
+invariants, both attachment stores, five source roles, original TLS/proxy
+identity, signed HTTPS, private WSS, and support passed. A cold boot changed
+the restore boot ID. Its read-only S3 readiness probe and one-shot invariant
+verifier passed; the original signed origin and five roles remained healthy.
+The public [schema-2 case](2026-12-06-m01-stable-minor-amd64-containerd-schema2.json)
+and [bounded run detail](2026-12-06-m01-stable-minor-amd64-containerd-detail.json)
+bind the release identities and independent restore. The case SHA-256 is
+`6ecb4a3171ad9ab8c844fda9b184b48cce1a71fbcde2b3275e3445f7d9c2f030`.
+
+The M01 case has zero local issues. The full validator exits `2` for the
+remaining scenarios and platform/store cells. This adds one bounded cell,
+bringing the proposed accepted matrix to **45/100** pending merged-main CI.
+Managed updates remain unqualified for production.
+
 ## December 6, 2026: AMD64/classic published stable minor — forty-fourth of 100
 
 A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47621470513)
