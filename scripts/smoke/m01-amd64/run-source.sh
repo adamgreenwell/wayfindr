@@ -35,6 +35,7 @@ run_step() {
         local observer_reason
         observer_reason=$(python3 - "$log" <<'PY'
 import json
+import re
 import sys
 
 allowed = {
@@ -57,6 +58,16 @@ for line in reversed(lines):
             and result.get('status') == 'blocked'
             and isinstance(result.get('reason'), str)
             and result['reason'] in allowed):
+        if result['reason'] == 'observation_unavailable':
+            kind = result.get('exception_class')
+            site = result.get('site')
+            if (kind in {'AttributeError', 'ConnectionError', 'Exception',
+                         'FileNotFoundError', 'IndexError', 'KeyError', 'OSError',
+                         'PermissionError', 'RuntimeError', 'TimeoutError',
+                         'TypeError', 'UnicodeError', 'ValueError'}
+                    and isinstance(site, str)
+                    and re.fullmatch(r'scripts/(?:smoke|self-host)/[a-z0-9_-]+\.py:[1-9][0-9]{0,5}', site)):
+                print(f'M01 observer exception: {kind} at {site}.', file=sys.stderr)
         print(result['reason'])
         break
 PY
@@ -88,7 +99,7 @@ run_step snapshot_before python3 "$harness/collect-stage.py" before
 
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 observer=/root/wayfindr-v1.7.0-distribution/scripts/smoke/managed-update-vm.py
-run_step observer_adopt python3 "$observer" adopt --installation-id "$installation_id" \
+run_step observer_adopt python3 "$harness/observer-adopt-diagnostic.py" adopt --installation-id "$installation_id" \
     --source v1.7.0 --target v1.7.1 --helper-release v1.7.0 --ack-disposable
 run_step operator_plan python3 "$harness/m01-patch-operator.py" plan --base "$origin" --work "$proof/operator"
 operation=$(cat "$proof/operator/operation-id.txt")
