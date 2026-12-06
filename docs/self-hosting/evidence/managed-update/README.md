@@ -23,10 +23,12 @@ bind the release images, independent restore, and post-restart checks. The
 case SHA-256 is `3db3eba7f12fb060940176563bed37a08f9ec5e21c245f23fc7f7cdc2cd40fb4`.
 
 The M01 case has zero local issues. The full validator exits `2` for the
-remaining scenarios and platform/store cells. This adds one bounded cell,
-bringing the proposed accepted matrix to **44/100** after this evidence change
-passes main CI. Browser-session broadcast authorization and managed-update
-reboot remain separate gates. Managed updates remain unqualified for production.
+remaining scenarios and platform/store cells. [PR #1309](https://github.com/adamgreenwell/wayfindr/pull/1309)
+merged at `e7acbe680fb0923c77b35c2577e7e687576352c7`, and
+[all five separate main CI checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47623857816)
+passed. This accepts one bounded cell, bringing the matrix to **44/100**.
+Browser-session broadcast authorization and managed-update reboot remain
+separate gates. Managed updates remain unqualified for production.
 
 ## December 6, 2026: AMD64/containerd published stable patch — forty-third of 100
 

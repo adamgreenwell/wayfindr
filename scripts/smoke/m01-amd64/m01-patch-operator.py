@@ -104,6 +104,20 @@ def snapshot():
     return operation
 
 
+def emit_plan_state(operation):
+    """Expose only fixed status codes from the private operator log."""
+    phase = operation.get("phase")
+    checkpoint = operation.get("checkpoint")
+    error = operation.get("error")
+    phase = phase if phase in {"accepted", "preparing", "blocked", "reconciliation_required"} else "unknown"
+    checkpoint = checkpoint if checkpoint in {"accepted", "prepare_started", "plan_reported"} else "unknown"
+    error = error if error in {"prepare_failed", "prepare_timeout", "prepare_unavailable",
+                               "prepare_output_invalid", "prerequisites_unmet", "identity_unverified",
+                               "no_update_required", "configuration_changed", "execution_not_available",
+                               "reconciliation_required", "interrupted_prepare"} else "other"
+    print(f"M01_PLAN_STATE {phase}/{checkpoint}/{error}", flush=True)
+
+
 if args.action == "setup":
     assert not (work / "password.txt").exists()
     _, html = call("/setup", form=True)
@@ -132,14 +146,20 @@ elif args.action == "plan":
     operation_id = initial["operation"]["operation_id"]
     save("operation-id.txt", operation_id)
     save("plan-initial.json", initial)
-    for _ in range(60):
+    # Published preparation may spend more than two minutes resolving registry
+    # metadata on a cold containerd guest. Keep polling the same operation.
+    for _ in range(150):
         operation = snapshot()
-        if operation["checkpoint"] == "plan_reported":
+        if operation["checkpoint"] == "plan_reported" or operation["phase"] in {"blocked", "reconciliation_required"}:
             break
         time.sleep(2)
     else:
+        emit_plan_state(operation)
         raise RuntimeError("Plan did not settle")
-    assert operation["phase"] == "blocked" and operation["error"] == "execution_not_available"
+    if (operation["checkpoint"] != "plan_reported" or operation["phase"] != "blocked"
+            or operation["error"] != "execution_not_available"):
+        emit_plan_state(operation)
+        raise RuntimeError("Plan settled in an unexpected state")
     _, raw = call("/operator/updates/" + operation_id + "/review")
     reviewed = json.loads(raw)
     review = reviewed["review"]
