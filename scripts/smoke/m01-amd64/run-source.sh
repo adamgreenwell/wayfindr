@@ -237,7 +237,11 @@ elif [[ $release_span == conflict ]]; then
         --base "$origin" --kind conflict
     run_step m07_arm_pull bash /root/m07-amd64/docker-pull-gate.sh arm "$target_index"
 fi
-run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+if [[ $release_span == network ]]; then
+    run_step browser_disconnect python3 /root/m09-amd64/browser-network.py disconnect --base "$origin" --work "$proof/operator"
+else
+    run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+fi
 if [[ $release_span == long ]]; then
     run_step m08_settled_drained python3 /root/m08-amd64/observe.py drained "$operation"
     run_step m08_settled_writer_commit python3 /root/m08-amd64/writer.py wait settled
@@ -285,8 +289,14 @@ for script in m01-verify.php m01-erase.php m01-snapshot.php; do
 done
 run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php after
 run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" "$target_tag"
+if [[ $release_span == network ]]; then
+    run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source
+fi
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+if [[ $release_span == network ]]; then
+    run_step browser_reconnect python3 /root/m09-amd64/browser-network.py reconnect --base "$origin" --work "$proof/operator"
+fi
 if [[ $release_span == long ]]; then
     run_step m08_both_committed python3 /root/m08-amd64/writer.py both-committed
     run_step m08_final python3 /root/m08-amd64/observe.py final "$operation"
