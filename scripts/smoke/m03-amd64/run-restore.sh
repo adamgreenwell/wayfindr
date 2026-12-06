@@ -21,7 +21,7 @@ run_step() {
         local code=$?
         if [[ $name == caddy_custody ]]; then
             grep -E '^M03_CADDY_STAGE (stop|remove|extract|ownership|install_config|install_ca|refresh_trust|validate|start|expected_leaf|leaf_readback|leaf_verify) failed \([0-9]{1,3}\)$' "$log" | tail -1 >&2 || true
-            grep -E '^M03_CADDY_EXTRACT_REASON (archive_unavailable|destination_missing|archive_corrupt|no_space|permission_denied|path_conflict|read_only|metadata_restore|path_missing|unclassified)$' "$log" | tail -1 >&2 || true
+            grep -E '^M03_CADDY_EXTRACT_REASON (archive_unavailable|destination_missing|archive_corrupt|archive_probe_unavailable|extract_output_unavailable|no_space|permission_denied|path_conflict|read_only|metadata_restore|path_missing|unclassified)$' "$log" | tail -1 >&2 || true
         fi
         printf 'M03 restore stage failed: %s (exit %s).\n' "$name" "$code" >&2
         return "$code"
@@ -32,32 +32,25 @@ caddy_step() {
     local stage=$1 code
     shift
     if [[ $stage == extract ]]; then
-        local private_log="$proof/logs/caddy-extract-private.log" reason=unclassified
+        local private_log="$proof/logs/caddy-extract-private.log"
+        local list_log="$proof/logs/caddy-list-private.log" probe_status=0 reason
         if "$@" >"$private_log" 2>&1; then
             return 0
         else
             code=$?
         fi
-        if [[ ! -r "$proof/handoff/source-caddy-private-before.tar.gz" ]]; then
-            reason=archive_unavailable
-        elif [[ ! -d /var/lib/caddy ]]; then
-            reason=destination_missing
-        elif ! tar -tzf "$proof/handoff/source-caddy-private-before.tar.gz" \
-            >/dev/null 2>"$proof/logs/caddy-list-private.log"; then
-            reason=archive_corrupt
-        elif grep -Eq 'No space left on device|Disk quota exceeded' "$private_log"; then
-            reason=no_space
-        elif grep -Eq 'Cannot utime|Cannot change ownership|Cannot change permissions' "$private_log"; then
-            reason=metadata_restore
-        elif grep -Eq 'Permission denied|Operation not permitted' "$private_log"; then
-            reason=permission_denied
-        elif grep -Eq 'Read-only file system' "$private_log"; then
-            reason=read_only
-        elif grep -Eq 'File exists|Is a directory|Not a directory' "$private_log"; then
-            reason=path_conflict
-        elif grep -Eq 'No such file or directory' "$private_log"; then
-            reason=path_missing
+        # The list probe is diagnostic only. Its own I/O failure must never be
+        # reported as corruption of the already-validated private archive.
+        if tar -tzf "$proof/handoff/source-caddy-private-before.tar.gz" \
+            >/dev/null 2>"$list_log"; then
+            probe_status=0
+        else
+            probe_status=$?
         fi
+        source /root/m03-amd64/classify-caddy-extract.sh
+        reason=$(m03_caddy_extract_reason \
+            "$proof/handoff/source-caddy-private-before.tar.gz" /var/lib/caddy \
+            "$private_log" "$probe_status" "$list_log") || reason=unclassified
         printf 'M03_CADDY_EXTRACT_REASON %s\n' "$reason" >&2
         printf 'M03_CADDY_STAGE %s failed (%s)\n' "$stage" "$code" >&2
         return "$code"
