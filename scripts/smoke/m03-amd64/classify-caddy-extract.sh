@@ -8,6 +8,14 @@ m03_caddy_manifest_sha() {
     printf '%s\n' "$expected"
 }
 
+m03_caddy_require_operation() {
+    if [[ $1 =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
+        return 0
+    fi
+    printf 'M03_HANDOFF_REASON operation_invalid\n' >&2
+    return 1
+}
+
 m03_caddy_emit_handoff_reason() {
     grep -E '^M03_HANDOFF_REASON (bundle_extract_failed|operation_invalid|handoff_validation_failed|caddy_hash_unavailable)$' "$1" 2>/dev/null |
         tail -1 >&2 || true

@@ -51,7 +51,34 @@ def manifest_sha(path):
         capture_output=True, text=True)
 
 
+def handoff_operation(operation, log):
+    return subprocess.run(
+        ['bash', '-c', 'set -euo pipefail; source "$1"; '
+         'if m03_caddy_require_operation "$2" >"$3" 2>&1; then '
+         'printf "accepted\\n"; else m03_caddy_emit_handoff_reason "$3"; exit 1; fi',
+         'bash', str(CLASSIFIER), operation, str(log)],
+        capture_output=True, text=True)
+
+
 class CaddyExtractClassifierTest(unittest.TestCase):
+    def test_handoff_accepts_complete_uuid_and_bounds_invalid_reason(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'private-handoff.log'
+            valid = '12345678-1234-1234-1234-123456789abc'
+            result = handoff_operation(valid, log)
+            self.assertEqual((result.returncode, result.stdout, result.stderr),
+                             (0, 'accepted\n', ''))
+            for malformed in (valid.replace('-1234-', '-', 1),
+                              valid.upper(), valid + '-extra',
+                              '12345678-1234-1234-1234-123456789abg',
+                              valid + '\nprivate secret'):
+                with self.subTest(malformed=malformed):
+                    result = handoff_operation(malformed, log)
+                    self.assertEqual((result.returncode, result.stdout, result.stderr),
+                                     (1, '', 'M03_HANDOFF_REASON operation_invalid\n'))
+                    self.assertEqual(log.read_text(),
+                                     'M03_HANDOFF_REASON operation_invalid\n')
+
     def test_extract_disk_full_precedes_failed_list_probe(self):
         self.assertEqual(classify('tar: No space left on device',
                                   'gzip: invalid compressed data', '2'), 'no_space')

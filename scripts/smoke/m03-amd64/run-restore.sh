@@ -108,10 +108,7 @@ PY
         printf 'M03_HANDOFF_REASON operation_invalid\n' >&2
         return 1
     }
-    [[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || {
-        printf 'M03_HANDOFF_REASON operation_invalid\n' >&2
-        return 1
-    }
+    m03_caddy_require_operation "$operation" || return 1
     PYTHONDONTWRITEBYTECODE=1 python3 /root/m03-amd64/check-handoff.py \
         "$proof/handoff" "$operation" >/dev/null || {
         printf 'M03_HANDOFF_REASON handoff_validation_failed\n' >&2
