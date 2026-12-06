@@ -322,7 +322,7 @@ host_fixture_scripts() {
     done
     for name in ensure-s3.php verify-backup.php; do
         cp "$HOST_HARNESS/$name" "/tmp/wayfindr-m04-fixture/$name" || return
-        chmod 0644 "/tmp/wayfindr-m04-fixture/$name"
+        chmod 0644 "/tmp/wayfindr-m04-fixture/$name" || return
     done
 }
 

@@ -328,6 +328,33 @@ class RestoreStepFailureTests(unittest.TestCase):
                              'chmod': 'exit 0\n', 'cp': 'exit 0\n'},
                       expected_status=1, common_functions=common)
 
+    def test_host_first_copied_fixture_chmod_failure_stops_next_copy(self):
+        common = COMMON_FUNCTIONS.replace(
+            '/root/m01-amd64', '$HOST_TEST_ROOT/m01',
+        ).replace('/tmp/wayfindr-m04-fixture', '$HOST_TEST_ROOT/fixture')
+        prepare = (
+            '\nmkdir -p "$HOST_TEST_ROOT/m01"\n'
+            'for name in m01-fixture.php m01-verify.php m01-snapshot.php '
+            'm01-erase.php m01-seed-restore-s3.php; do\n'
+            '  printf x >"$HOST_TEST_ROOT/m01/$name"\n'
+            'done\n'
+        )
+        cp = 'printf "cp %s\\n" "$*" >>"$CALL_LOG"\nexit 0\n'
+        chmod = (
+            'printf "chmod %s\\n" "$*" >>"$CALL_LOG"\n'
+            'case "$*" in\n'
+            f'  *ensure-s3.php*) printf "%s\\n" {PRIVATE_DETAIL} >&2; exit 66 ;;\n'
+            'esac\n'
+            'exit 0\n'
+        )
+        calls = self.run_case(host=True, label='fixture_scripts',
+                              callback='host_fixture_scripts',
+                              stubs={'cp': cp, 'chmod': chmod}, expected_status=1,
+                              common_functions=common, extra_shell=prepare)
+        self.assertEqual(1, sum(call.startswith('cp ') for call in calls))
+        self.assertIn('ensure-s3.php', calls[-1])
+        self.assertFalse(any('verify-backup.php' in call for call in calls))
+
     def test_host_worker_unit_write_error_stops_before_service_enable(self):
         common = COMMON_FUNCTIONS.replace(
             '"/etc/systemd/system/wayfindr-m04-$name.service"',
