@@ -158,7 +158,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -171,8 +171,16 @@ for script in m01-fixture.php m01-verify.php m01-erase.php m01-snapshot.php; do
 done
 run_step fixture_create docker exec -w /app/apps/server "$web" php /tmp/m01-fixture.php
 run_step fixture_before docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php before
+if [[ $release_span == m14 ]]; then
+    run_step m14_policy_copy docker cp /root/m14-amd64/policy.php "$web:/tmp/m14-policy.php"
+    run_step m14_foreign_setup docker exec -w /app/apps/server "$web" php /tmp/m14-policy.php foreign_setup
+fi
 run_step source_caddy_custody tar -C /var/lib/caddy -czf "$proof/source-caddy-private-before.tar.gz" .local/share/caddy
 run_step snapshot_before python3 "$harness/collect-stage.py" before
+if [[ $release_span == m14 ]]; then
+    run_step m14_roles_before python3 /root/m14-amd64/collect-source-roles.py before
+    run_step m14_http_pre_plan python3 /root/m14-amd64/operator-probe.py pre_plan --base "$origin"
+fi
 if [[ $release_span == skipped ]]; then
     run_step skipped_publication python3 "$harness/verify-skipped-published.py"
 fi
@@ -242,6 +250,19 @@ if [[ $release_span == migration ]]; then
 elif [[ $release_span == restart ]]; then
     run_step m10_migration_restart python3 /root/m10-amd64/run-restarts.py migration
 else
+    if [[ $release_span == m14 ]]; then
+        run_step m14_http_refusals python3 /root/m14-amd64/operator-probe.py post_plan --base "$origin"
+        run_step m14_socket_refusals python3 /root/m14-amd64/socket-probe.py
+        run_step m14_roles_after_refusals python3 /root/m14-amd64/collect-source-roles.py after_fault
+        run_step m14_fixture_after_refusals docker exec -w /app/apps/server "$web" \
+            php /tmp/m01-verify.php after_fault
+        run_step m14_snapshot_after_refusals python3 "$harness/collect-stage.py" after_fault
+        run_step m14_support_before_start bash "$harness/run-support-loop-patch.sh" \
+            refused_source "$proof/operator/password.txt" "$source_tag"
+        run_step m14_wss_before_start bash "$harness/verify-restored-wss.sh" refused_source
+        run_step m14_browser_auth_before_start python3 /root/m14-amd64/browser-auth.py \
+            before_start --base "$origin"
+    fi
     if [[ $release_span == long ]]; then
         run_step m08_settled_writer_start python3 /root/m08-amd64/writer.py start settled
     fi
@@ -321,11 +342,19 @@ for script in m01-verify.php m01-erase.php m01-snapshot.php; do
 done
 run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php after
 run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" "$target_tag"
+if [[ $release_span == m14 ]]; then
+    run_step m14_policy_recopy docker cp /root/m14-amd64/policy.php "$web:/tmp/m14-policy.php"
+    run_step m14_browser_auth_updated python3 /root/m14-amd64/browser-auth.py \
+        updated_source --base "$origin"
+fi
 if [[ $release_span == network ]]; then
     run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source
 fi
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+if [[ $release_span == m14 ]]; then
+    run_step m14_final python3 /root/m14-amd64/final-check.py "$operation"
+fi
 if [[ $release_span == reboot ]]; then
     run_step m11_target_wss bash "$harness/verify-restored-wss.sh" updated_source
     run_step m11_reboot_final python3 /root/m11-amd64/reboot.py final "$operation"

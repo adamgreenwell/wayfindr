@@ -74,7 +74,7 @@ class HandoffStageIdentityTest(TestCase):
                     checker.check_source_stage_identity(stages, "reboot")
 
     def test_non_reboot_spans_still_require_one_source_boot(self):
-        for span in ("patch", "restart", "long", "network", "duplicate", "conflict"):
+        for span in ("patch", "restart", "long", "network", "duplicate", "conflict", "m14"):
             checker = load_checker(span)
             with self.subTest(span=span):
                 checker.check_source_stage_identity(
@@ -84,6 +84,7 @@ class HandoffStageIdentityTest(TestCase):
 
     def test_shared_handoff_span_uses_the_matching_release_pair(self):
         for span, pair in (("restart", "identity"), ("duplicate", "patch"),
-                           ("conflict", "patch"), ("reboot", "identity")):
+                           ("conflict", "patch"), ("reboot", "identity"),
+                           ("m14", "identity")):
             with self.subTest(span=span):
                 self.assertEqual(load_checker(span).PAIR["name"], pair)
