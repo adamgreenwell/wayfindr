@@ -189,7 +189,11 @@ fi
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
     --operation "$operation" --output /root/m01-observer-plan-private.json
 run_step copy_observer_plan cp /root/m01-observer-plan-private.json "$proof/observer-plan-private.json"
-run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+if [[ $release_span == network ]]; then
+    run_step browser_disconnect python3 /root/m09-amd64/browser-network.py disconnect --base "$origin" --work "$proof/operator"
+else
+    run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+fi
 
 terminal=false
 for attempt in {1..180}; do
@@ -216,8 +220,14 @@ for script in m01-verify.php m01-erase.php m01-snapshot.php; do
 done
 run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php after
 run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" "$target_tag"
+if [[ $release_span == network ]]; then
+    run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source
+fi
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+if [[ $release_span == network ]]; then
+    run_step browser_reconnect python3 /root/m09-amd64/browser-network.py reconnect --base "$origin" --work "$proof/operator"
+fi
 if [[ $release_span == backup ]]; then
     run_step m06_protective_offsite bash /root/m06-amd64/verify-protective-offsite.sh "$operation"
 fi

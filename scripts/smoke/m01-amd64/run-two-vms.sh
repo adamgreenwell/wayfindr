@@ -5,12 +5,13 @@ set -euo pipefail
 store=${WAYFINDR_M01_AMD64_STORE:-classic}
 [[ $store == classic || $store == containerd ]]
 span=${WAYFINDR_M01_AMD64_SPAN:-patch}
-[[ $span == patch || $span == minor || $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup ]]
+[[ $span == patch || $span == minor || $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == network ]]
 scenario_id=stable_$span
 if [[ $span == skipped ]]; then scenario_id=skipped_span; fi
 if [[ $span == identity ]]; then scenario_id=legacy_identity; fi
 if [[ $span == failures ]]; then scenario_id=metadata_failure; fi
 if [[ $span == disk || $span == backup ]]; then scenario_id=${span}_failure; fi
+if [[ $span == network ]]; then scenario_id=browser_network_loss; fi
 if [[ $store == classic ]]; then
   store_label='classic overlay2'
   if [[ $span == patch ]]; then
@@ -23,6 +24,8 @@ if [[ $store == classic ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m05-metadata-and-pull-failure-arm64-classic-schema2.json
   elif [[ $span == disk || $span == backup ]]; then
     template="docs/self-hosting/evidence/managed-update/2026-12-04-m06-$span-failure-arm64-classic-schema2.json"
+  elif [[ $span == network ]]; then
+    template=docs/self-hosting/evidence/managed-update/2026-12-04-m09-browser-network-loss-arm64-classic-schema2.json
   else
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-classic-schema2.json
   fi
@@ -38,6 +41,8 @@ else
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m05-metadata-and-pull-failure-arm64-containerd-schema2.json
   elif [[ $span == disk || $span == backup ]]; then
     template="docs/self-hosting/evidence/managed-update/2026-12-05-m06-$span-failure-arm64-containerd-schema2.json"
+  elif [[ $span == network ]]; then
+    template=docs/self-hosting/evidence/managed-update/2026-12-05-m09-browser-network-loss-arm64-containerd-schema2.json
   else
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-containerd-schema2.json
   fi
@@ -48,6 +53,7 @@ if [[ $span == skipped ]]; then case_file="m02-amd64-$store-skipped-schema2.json
 if [[ $span == identity ]]; then case_file="m03-amd64-$store-identity-schema2.json"; fi
 if [[ $span == failures ]]; then case_file="m05-amd64-$store-failures-schema2.json"; fi
 if [[ $span == disk || $span == backup ]]; then case_file="m06-amd64-$store-${span}-failure-schema2.json"; fi
+if [[ $span == network ]]; then case_file="m09-amd64-$store-browser-network-loss-schema2.json"; fi
 
 if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -m)" != x86_64 ]]; then
   echo 'This probe requires a GitHub-hosted AMD64 Linux runner.' >&2
@@ -234,6 +240,8 @@ copy_harness() {
     scp "${scp_options[@]}" -r scripts/smoke/m05-amd64 evidence@127.0.0.1:m05-amd64
   elif [[ $span == disk || $span == backup ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m06-amd64 evidence@127.0.0.1:m06-amd64
+  elif [[ $span == network ]]; then
+    scp "${scp_options[@]}" -r scripts/smoke/m09-amd64 evidence@127.0.0.1:m09-amd64
   fi
   scp "${scp_options[@]}" scripts/smoke/support-loop.sh evidence@127.0.0.1:m01-amd64/support-loop.sh
   scp "${scp_options[@]}" scripts/self-host/update_vm_preflight.py evidence@127.0.0.1:m01-amd64/scoped-public-fetch.py
@@ -244,6 +252,8 @@ copy_harness() {
     guest_ssh 'sudo install -d -m 0700 /root/m05-amd64 && sudo cp -a /home/evidence/m05-amd64/. /root/m05-amd64/ && sudo chmod -R go-rwx /root/m05-amd64'
   elif [[ $span == disk || $span == backup ]]; then
     guest_ssh 'sudo install -d -m 0700 /root/m06-amd64 && sudo cp -a /home/evidence/m06-amd64/. /root/m06-amd64/ && sudo chmod -R go-rwx /root/m06-amd64'
+  elif [[ $span == network ]]; then
+    guest_ssh 'sudo install -d -m 0700 /root/m09-amd64 && sudo cp -a /home/evidence/m09-amd64/. /root/m09-amd64/ && sudo chmod -R go-rwx /root/m09-amd64'
   fi
   guest_ssh "sudo sh -c 'printf %s $store > /root/m01-amd64/store'"
   guest_ssh "sudo sh -c 'printf %s $span > /root/m01-amd64/span'"
@@ -292,6 +302,9 @@ elif [[ $span == disk || $span == backup ]]; then
     source_receipts+=(ordinary-backup-before.json ordinary-backup-after_fault.json
       protective-offsite-verified.json)
   fi
+elif [[ $span == network ]]; then
+  source_receipts+=(target-image.json browser-disconnect.json browser-reconnect.json
+    support-loop-updated_source.json updated-source-wss.json)
 else
   source_receipts+=(support-loop-updated_source.json)
 fi
@@ -367,7 +380,12 @@ done
 [[ $verified == true ]]
 echo 'M01 cold boot stage passed: restore_verification.'
 public_receipt restore-post-restart-boot.json
-if [[ $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup ]]; then
+if [[ $span == network ]]; then
+  guest_ssh 'sudo bash /root/m09-amd64/verify-cold-boot.sh'
+  public_receipt support-loop-independent_restore_cold_boot.json
+  public_receipt cold-boot-wss.json
+fi
+if [[ $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == network ]]; then
   python3 - "$workdir/public/restore-post-restart-boot.json" "$reboot_requested_at" "$reboot_observed_at" "$restore_boot_before" <<'PY'
 import json,sys
 from pathlib import Path
@@ -389,6 +407,10 @@ elif [[ $span == disk || $span == backup ]]; then
   python3 scripts/smoke/m06-amd64/build-schema2.py \
     --evidence-dir "$workdir/public" --template "$template" --store "$store" \
     --kind "$span" --output "$workdir/public/$case_file"
+elif [[ $span == network ]]; then
+  python3 scripts/smoke/m09-amd64/build-schema2.py \
+    --evidence-dir "$workdir/public" --template "$template" --store "$store" \
+    --output "$workdir/public/$case_file"
 elif [[ $span == identity ]]; then
   python3 scripts/smoke/m03-amd64/build-schema2.py \
     --evidence-dir "$workdir/public" --template "$template" --store "$store" \
@@ -425,6 +447,7 @@ source=json.loads(sys.argv[6]); restore=json.loads(sys.argv[7])
 assert all(guest['engine']=='29.1.3' and guest['store']==sys.argv[8] and guest['empty']
            for guest in (source,restore))
 scope=('m06_'+sys.argv[10]+'_failure' if sys.argv[10] in ('disk','backup') else
+       'm09_browser_network_loss' if sys.argv[10]=='network' else
        'm05_metadata_and_pull_failure' if sys.argv[10]=='failures' else
        'm03_legacy_identity' if sys.argv[10]=='identity' else
        'm02_skipped_span' if sys.argv[10]=='skipped' else 'm01_stable_'+sys.argv[10])
@@ -435,12 +458,12 @@ result={'schema':1,'scope':scope+'_amd64_'+sys.argv[9],
         'source_docker':source,'restore_docker':restore,
         'independent_cold_boot':True,'local_case_issues':[],
         'full_matrix_complete':False,
-        'managed_update_cases_added':0 if sys.argv[10] in ('disk','backup') else 2 if sys.argv[10]=='failures' else 1}
-if sys.argv[10] in ('disk','backup'):
+        'managed_update_cases_added':0 if sys.argv[10] in ('disk','backup','network') else 2 if sys.argv[10]=='failures' else 1}
+if sys.argv[10] in ('disk','backup','network'):
     result['proposed_matrix_cases']=1
     result['evidence_review_pending']=True
 report.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-if sys.argv[10] in ('disk','backup'):
+if sys.argv[10] in ('disk','backup','network'):
     print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; evidence review pending.')
 else:
     print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; bounded cases qualified.')

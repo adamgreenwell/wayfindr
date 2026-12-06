@@ -17,8 +17,8 @@ from urllib.request import build_opener, HTTPCookieProcessor, HTTPSHandler, Prox
 from uuid import uuid4
 
 span = Path('/root/m01-amd64/span').read_text().strip()
-assert span in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'backup'}
-pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())['patch' if span in {'failures', 'disk', 'backup'} else span]
+assert span in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'backup', 'network'}
+pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())['patch' if span in {'failures', 'disk', 'backup', 'network'} else span]
 
 
 class Fields(HTMLParser):
