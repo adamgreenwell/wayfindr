@@ -22,11 +22,12 @@ sys.dont_write_bytecode = True
 
 SPAN = Path('/root/m01-amd64/span').read_text().strip()
 if SPAN not in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk',
-                'backup', 'network', 'long', 'reboot'}:
+                'backup', 'network', 'restart', 'long', 'duplicate', 'conflict',
+                'reboot'}:
     raise ValueError('invalid AMD64 qualification span')
 PAIR = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[
-    'patch' if SPAN in {'failures', 'disk', 'backup', 'network'}
-    else 'identity' if SPAN in {'long', 'reboot'} else SPAN]
+    'patch' if SPAN in {'failures', 'disk', 'backup', 'network', 'duplicate', 'conflict'}
+    else 'identity' if SPAN in {'restart', 'long', 'reboot'} else SPAN]
 SOURCE_VERSION = PAIR['source_tag'].removeprefix('v')
 SOURCE_COMMIT = PAIR['source_commit']
 SOURCE_INDEX = PAIR['source_index']
@@ -101,6 +102,21 @@ def check_stage(base: Path, name: str) -> dict:
     return value
 
 
+def check_source_stage_identity(stages: list[dict], span: str) -> None:
+    before, after, erased = stages
+    machines = [stage.get("machine_id") for stage in stages]
+    boots = [stage.get("boot_id") for stage in stages]
+    require(all(type(value) is str and value for value in machines + boots)
+            and len(set(machines)) == 1
+            and ((boots[0] != boots[1] and boots[1] == boots[2]) if span == "reboot"
+                 else len(set(boots)) == 1)
+            and len({stage["app_snapshot"].get("run_id") for stage in stages}) == 1
+            and before["app_snapshot"].get("erasure_state") == "not_yet_erased"
+            and after["app_snapshot"].get("erasure_state") == "not_yet_erased"
+            and erased["app_snapshot"].get("erasure_state") == "erased",
+            "stage_identity_mismatch")
+
+
 def main(base: Path, operation_id: str) -> dict:
     require(base.is_dir() and str(uuid.UUID(operation_id)) == operation_id,
             "invalid_operation")
@@ -151,13 +167,7 @@ def main(base: Path, operation_id: str) -> dict:
     after = check_stage(base, "after")
     erased = check_stage(base, "post_erasure")
     stages = [before, after, erased]
-    require(len({stage.get("machine_id") for stage in stages}) == 1
-            and len({stage.get("boot_id") for stage in stages}) == 1
-            and len({stage["app_snapshot"].get("run_id") for stage in stages}) == 1
-            and before["app_snapshot"].get("erasure_state") == "not_yet_erased"
-            and after["app_snapshot"].get("erasure_state") == "not_yet_erased"
-            and erased["app_snapshot"].get("erasure_state") == "erased",
-            "stage_identity_mismatch")
+    check_source_stage_identity(stages, SPAN)
     for name in INVARIANTS - {"erasure_tombstones"}:
         require(len({stage["app_snapshot"]["invariants"][name]["run_hmac"]
                      for stage in stages}) == 1, "invariant_drift")
