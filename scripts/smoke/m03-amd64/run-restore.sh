@@ -19,7 +19,22 @@ run_step() {
         printf 'M03 restore stage passed: %s\n' "$name"
     else
         local code=$?
+        if [[ $name == caddy_custody ]]; then
+            grep -E '^M03_CADDY_STAGE (stop|remove|extract|ownership|install_config|install_ca|refresh_trust|validate|start|expected_leaf|leaf_readback|leaf_verify) failed \([0-9]{1,3}\)$' "$log" | tail -1 >&2 || true
+        fi
         printf 'M03 restore stage failed: %s (exit %s).\n' "$name" "$code" >&2
+        return "$code"
+    fi
+}
+
+caddy_step() {
+    local stage=$1 code
+    shift
+    if "$@"; then
+        return 0
+    else
+        code=$?
+        printf 'M03_CADDY_STAGE %s failed (%s)\n' "$stage" "$code" >&2
         return "$code"
     fi
 }
@@ -55,22 +70,40 @@ PY
 }
 
 restore_caddy_custody() {
-    systemctl stop caddy
-    rm -rf /var/lib/caddy/.local/share/caddy
-    tar -C /var/lib/caddy -xzf "$proof/handoff/source-caddy-private-before.tar.gz"
-    chown -R caddy:caddy /var/lib/caddy/.local
-    install -m 0644 "$proof/handoff/source-Caddyfile" /etc/caddy/Caddyfile
-    install -m 0644 "$proof/handoff/source-host-root.crt" \
-        /usr/local/share/ca-certificates/wayfindr-m01-lab.crt
-    update-ca-certificates >/dev/null
-    caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
-    systemctl start caddy
-    local expected observed
-    expected=$(jq -er .host_leaf_der_sha256 "$proof/handoff/native-before.json")
-    observed=$(openssl s_client -connect "$(cat "$proof/guest-ip"):8443" \
-        -verify_ip "$(cat "$proof/guest-ip")" -verify_return_error </dev/null 2>/dev/null |
-        openssl x509 -outform der | sha256sum | cut -d' ' -f1)
-    [[ $observed == "$expected" ]]
+    caddy_step stop systemctl stop caddy || return $?
+    caddy_step remove rm -rf /var/lib/caddy/.local/share/caddy || return $?
+    caddy_step extract tar -C /var/lib/caddy -xzf \
+        "$proof/handoff/source-caddy-private-before.tar.gz" || return $?
+    caddy_step ownership chown -R caddy:caddy /var/lib/caddy/.local || return $?
+    caddy_step install_config install -m 0644 "$proof/handoff/source-Caddyfile" \
+        /etc/caddy/Caddyfile || return $?
+    caddy_step install_ca install -m 0644 "$proof/handoff/source-host-root.crt" \
+        /usr/local/share/ca-certificates/wayfindr-m01-lab.crt || return $?
+    caddy_step refresh_trust update-ca-certificates >/dev/null || return $?
+    caddy_step validate caddy validate --config /etc/caddy/Caddyfile \
+        --adapter caddyfile >/dev/null || return $?
+    caddy_step start systemctl start caddy || return $?
+    local expected observed ip ready=false
+    expected=$(caddy_step expected_leaf jq -er .host_leaf_der_sha256 \
+        "$proof/handoff/native-before.json") || return $?
+    ip=$(caddy_step leaf_readback cat "$proof/guest-ip") || return $?
+    for _ in {1..15}; do
+        if observed=$(timeout 5s openssl s_client -connect "$ip:8443" \
+            -verify_ip "$ip" -verify_return_error </dev/null 2>/dev/null |
+            openssl x509 -outform der | sha256sum | cut -d' ' -f1); then
+            ready=true
+            break
+        fi
+        sleep 1
+    done
+    if [[ $ready != true ]]; then
+        printf 'M03_CADDY_STAGE leaf_readback failed (1)\n' >&2
+        return 1
+    fi
+    if [[ $observed != "$expected" ]]; then
+        printf 'M03_CADDY_STAGE leaf_verify failed (1)\n' >&2
+        return 1
+    fi
 }
 
 restore_keys() {

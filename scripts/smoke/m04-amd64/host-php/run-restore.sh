@@ -11,6 +11,17 @@ step() {
         printf 'M04 host restore passed: %s\n' "$label"
     else
         printf 'M04 host restore failed: %s\n' "$label" >&2
+        if [[ $label == s3_data ]]; then
+            local side reason
+            side=$(sed -n 's/^M04_S3_DATA_SIDE //p' "$HOST_PROOF/logs/$label.log" | tail -n 1)
+            reason=$(grep -E '^(restore_input_invalid|payload_path_invalid|payload_type_invalid|payload_size_invalid|payload_missing|payload_short|payload_empty|restore_payload_unavailable)$' "$HOST_PROOF/logs/$label.log" | tail -n 1 || true)
+            if [[ $side == attachments || $side == backups ]]; then
+                printf 'M04 host S3 restore side: %s.\n' "$side" >&2
+            fi
+            if [[ -n $reason ]]; then
+                printf 'M04 host S3 restore detail: %s.\n' "$reason" >&2
+            fi
+        fi
         return 1
     fi
 }
@@ -45,8 +56,11 @@ restore_s3_data() {
     local name
     for name in attachments backups; do
         install -d -m 0700 "/var/lib/wayfindr-m04-s3-$name"
-        python3 "$HOST_HARNESS/restore-data.py" s3 \
-            "$HOST_PROOF/handoff/$name-s3-data.tar.gz" "/var/lib/wayfindr-m04-s3-$name"
+        if ! python3 "$HOST_HARNESS/restore-data.py" s3 \
+            "$HOST_PROOF/handoff/$name-s3-data.tar.gz" "/var/lib/wayfindr-m04-s3-$name"; then
+            printf 'M04_S3_DATA_SIDE %s\n' "$name" >&2
+            return 1
+        fi
     done
 }
 
