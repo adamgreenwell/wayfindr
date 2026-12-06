@@ -267,6 +267,7 @@ if [[ $span == identity ]]; then
     offsite-backup-verified.json support-loop-refused_source.json refused-source-wss.json)
 elif [[ $span == failures ]]; then
   source_receipts+=(target-image.json metadata-denial.json pull-denial.json
+    pull-after-start-uncached.json
     metadata-refusal.json pull-refusal.json native-after_metadata.json native-after_pull.json
     source-roles-before.json source-roles-after_metadata.json source-roles-after_proxy.json
     source-roles-after_pull.json source-roles-after.json

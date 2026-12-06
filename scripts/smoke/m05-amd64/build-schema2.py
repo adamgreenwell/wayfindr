@@ -32,6 +32,7 @@ store_label = 'classic overlay2' if args.store == 'classic' else 'containerd'
 source, projected = read('source-image.json'), read('source-projection.json')
 target = projected['target_image']
 metadata, pull = read('metadata-refusal.json'), read('pull-refusal.json')
+pull_post_start = read('pull-after-start-uncached.json')
 roles_before = read('source-roles-before.json')['roles']
 roles_metadata = read('source-roles-after_metadata.json')['roles']
 roles_proxy = read('source-roles-after_proxy.json')['roles']
@@ -100,6 +101,12 @@ assert len(set(generations)) == 3
 assert metadata['source_role_ids'] == pull['source_role_ids'] == roles_before
 assert metadata['direct_denial_exit'] == 7 and metadata['transport_denial_observed'] is True
 assert pull['target_uncached'] is True and pull['direct_pull_denied'] is True
+assert pull['target_uncached_after_start'] is True
+assert pull_post_start == {
+    'schema': 1, 'scope': 'docker_daemon_https_proxy_127_0_0_1_9',
+    'operation_id': pull['operation']['operation_id'], 'phase': 'failed_safe',
+    'checkpoint': 'previous_serving_verified',
+    'proxy_enabled_at_observation': True, 'target_uncached_after_start': True}
 assert pull['start_replayed'] is False and pull['protective_archive_created'] is False
 assert metadata['source_serving_verified'] is True and pull['source_serving_verified'] is True
 assert compare['all_nine_invariants_source_matched'] is True
@@ -245,7 +252,8 @@ for scenario, receipt, observed, ids, receipt_names, scenario_started, scenario_
       'support-loop-refused_metadata.json', 'refused-metadata-wss.json'),
      started, metadata_finished),
     (report['scenarios'][1], pull, after_pull, roles_pull,
-     ('pull-refusal.json', 'native-after_pull.json', 'source-roles-after_pull.json',
+     ('pull-refusal.json', 'pull-after-start-uncached.json',
+      'native-after_pull.json', 'source-roles-after_pull.json',
       'source-roles-after_proxy.json', 'support-loop-refused_source.json',
       'refused-source-wss.json'),
      metadata_finished, pull_finished),

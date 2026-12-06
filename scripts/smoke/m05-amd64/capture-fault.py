@@ -73,6 +73,12 @@ else:
     assert start_response['snapshot']['operation']['operation_id'] == operation_id
     denial = read('pull-denial.json')
     assert denial['target_uncached'] is True and denial['direct_pull_denied'] is True
+    after_start = read('pull-after-start-uncached.json')
+    assert after_start == {
+        'schema': 1, 'scope': 'docker_daemon_https_proxy_127_0_0_1_9',
+        'operation_id': operation_id, 'phase': 'failed_safe',
+        'checkpoint': 'previous_serving_verified',
+        'proxy_enabled_at_observation': True, 'target_uncached_after_start': True}
     assert op['phase'] == 'failed_safe' and op['checkpoint'] == 'previous_serving_verified'
     assert op['error'] == 'artifact_verification_failed' and op['plan_id'] is not None
     assert op['source'] == {'version': pair['source_tag'][1:], 'commit': pair['source_commit']}
@@ -93,6 +99,7 @@ else:
     out = {'schema': 1, 'kind': 'pull_failure', 'operation': projected,
            'helper_version': status['helper_version'], 'generation': status['generation'],
            'direct_pull_denied': True, 'target_uncached': True,
+           'target_uncached_after_start': True,
            'start_replayed': False, 'protective_archive_created': False,
            'source_role_ids': roles_after, 'source_serving_verified': True}
     path = proof / 'pull-refusal.json'
