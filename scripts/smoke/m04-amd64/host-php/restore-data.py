@@ -12,6 +12,7 @@ def restore(kind: str, archive_path: Path, destination: Path) -> int:
     if kind not in {'caddy', 's3'} or not archive_path.is_file() or not destination.is_dir():
         raise ValueError('restore_input_invalid')
     count = 0
+    nonempty = 0
     with tarfile.open(archive_path, 'r:gz') as archive:
         for member in archive:
             name = member.name.removeprefix('./')
@@ -30,7 +31,9 @@ def restore(kind: str, archive_path: Path, destination: Path) -> int:
             if member.isdir():
                 target.mkdir(mode=0o700, parents=True, exist_ok=True)
                 continue
-            if not 0 < member.size <= 268_435_456:
+            # SeaweedFS and Caddy can have legitimate zero-byte metadata files.
+            # Preserve them while still requiring actual payload content below.
+            if not 0 <= member.size <= 268_435_456:
                 raise ValueError('payload_size_invalid')
             target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             source = archive.extractfile(member)
@@ -46,7 +49,9 @@ def restore(kind: str, archive_path: Path, destination: Path) -> int:
                     output.write(chunk)
                     remaining -= len(chunk)
             count += 1
-    if count < 1:
+            if member.size > 0:
+                nonempty += 1
+    if count < 1 or nonempty < 1:
         raise ValueError('payload_empty')
     return count
 
