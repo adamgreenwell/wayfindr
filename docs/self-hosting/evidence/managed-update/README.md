@@ -1,5 +1,32 @@
 # Managed-update qualification evidence
 
+## December 6, 2026: AMD64/containerd published stable patch — forty-third of 100
+
+A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47613531978)
+used distinct, fresh Ubuntu 24.04 source and restore guests with Docker 29.1.3,
+Compose 5.8.1, and the containerd image store. The source installed published
+`v1.7.0` with official helper 0.11.0. One authenticated Plan and Start reached
+published `v1.7.1` at `succeeded / serving_verified`; all five target roles
+used the pinned containerd image descriptor. Signed HTTPS and authenticated
+private WSS passed.
+
+All nine populated synthetic invariants passed before and after the update.
+After the protective archive, one visitor was erased and its tombstone was
+observed. A private, hash-checked handoff restored the source release on the
+independent guest. Nine post-erasure invariants, both attachment stores, five
+running roles, original TLS/proxy identity, HTTPS, and private WSS passed. A
+cold boot changed the restore guest's boot ID; the nine invariants, runtime
+services, and signed origin passed again. The public [schema-2
+case](2026-12-06-m01-stable-patch-amd64-containerd-schema2.json) and [bounded
+run detail](2026-12-06-m01-stable-patch-amd64-containerd-detail.json) bind the
+published images, independent restore, and post-restart checks. The case
+SHA-256 is `c906d26db01efe0fd9d57a36b873d8af12f8a3a989dcc1ae5dc8a21c623ced67`.
+
+The M01 case has zero local issues. The full validator still exits `2` for
+the remaining scenarios and platform/store cells. This adds one bounded cell,
+bringing the proposed accepted matrix to **43/100** after this evidence change
+passes main CI. Managed updates remain unqualified for production.
+
 ## December 6, 2026: AMD64/classic published stable patch — forty-second of 100
 
 A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47607123570)
