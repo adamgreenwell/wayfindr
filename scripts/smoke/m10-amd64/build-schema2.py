@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -94,6 +95,15 @@ assert migration['oneoff']['name'] == 'wayfindr-updater-migration-' + migration[
 assert migration['oneoff']['running'] is False and migration['oneoff']['exit_code'] == 0
 assert (migration['oneoff']['restart_count'] == 0 and migration['oneoff_identity_preserved'] is True
         and migration['no_second_migration_oneoff'] is True)
+assert re.fullmatch(r'sha256:[0-9a-f]{64}', migration['oneoff']['image_id'])
+assert re.fullmatch(r'[0-9a-f]{64}', migration['gate_original_docker_sha256'])
+assert re.fullmatch(r'[0-9a-f]{64}', migration['complete_migration_receipt_sha256'])
+assert all(migration[key] is True for key in
+           ('gate_observed_exact_oneoff', 'gate_original_binary_restored',
+            'relation_lock_granted_before_oneoff', 'migration_oneoff_waited_on_relation'))
+assert migration['migration_intent_events'] == 1
+assert (isinstance(migration['migration_intent_event_revision'], int)
+        and migration['migration_intent_event_revision'] <= migration['revision_before'])
 assert migration['archive_sha256'] == projected['operation']['protection']['archive_sha256']
 assert report['backup']['archive_sha256'] == report['restore']['archive_sha256'] == migration['archive_sha256']
 assert report['restore']['serving']['artifact_id'] == 'artifact-1'

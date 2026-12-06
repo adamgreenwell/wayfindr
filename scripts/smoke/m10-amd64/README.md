@@ -10,11 +10,14 @@ three distinct operations:
 2. Hold the real assessment one-off on the disposable PostgreSQL `migrations`
    relation after archive custody, interrupt at `data_protected`, release the
    synthetic lock, and explicitly recover to verified source serving.
-3. Hold the named migration one-off after `migration_intent`, interrupt the
-   helper, release the lock, verify that the one-off completed once while the
-   journal stayed held, and explicitly recover the same operation to target
-   serving. The published target has no pending DDL; this covers the migration
-   command boundary and durable intent.
+3. Bind-mount a one-shot gate over the guest's Docker CLI to hold only the
+   exact named migration call before a one-off exists. At `migration_intent`,
+   acquire the PostgreSQL relation lock, release the gate, and verify that the
+   target-image one-off waits on that lock. Restore the original Docker binary,
+   interrupt the helper, then release the lock. Verify the same one-off and
+   complete migration receipt before and after explicit recovery to target
+   serving, with one durable intent event. The published target has no pending
+   DDL; this covers the migration command boundary and durable intent.
 
 The source VM then verifies nine populated invariants, fresh target roles,
 signed origin, private WebSocket and support. The inherited M01 path carries

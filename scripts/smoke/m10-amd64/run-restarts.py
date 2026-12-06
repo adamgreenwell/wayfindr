@@ -23,6 +23,9 @@ OBSERVER = Path('/root/wayfindr-target-distribution/scripts/smoke/managed-update
 UPDATER = '/usr/local/bin/wayfindr-updater'
 ORIGIN = 'https://' + (PROOF / 'guest-ip').read_text().strip() + ':8443'
 PRIVATE = Path('/root/m10-amd64/private')
+GATE = PROOF / 'm10-migration-gate'
+DOCKER = Path('/usr/bin/docker')
+WRAPPER = Path('/root/m10-amd64/docker-migration-wrapper.sh')
 UUID_PATTERN = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z')
 HEX = re.compile(r'[0-9a-f]{64}\Z')
 
@@ -42,6 +45,11 @@ def command(args, *, timeout=120, check=True, cwd=None):
 
 def read(path):
     return json.loads(Path(path).read_text())
+
+
+def sha(path):
+    with Path(path).open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def write(name, value):
@@ -195,16 +203,115 @@ class RelationLock:
         self.started = False
 
 
+class DockerGate:
+    """Hold only this operation's migration CLI before it creates a container."""
+
+    def __init__(self, operation):
+        self.name = 'wayfindr-updater-migration-' + operation
+        self.operation = operation
+        self.mounted = False
+        self.original_sha = None
+
+    def arm(self):
+        require(not GATE.exists() and DOCKER.is_file() and WRAPPER.is_file()
+                and not DOCKER.is_symlink(), 'docker_gate_preflight')
+        require(command(['mountpoint', '-q', str(DOCKER)], check=False).returncode != 0,
+                'docker_already_mounted')
+        GATE.mkdir(mode=0o700)
+        original = GATE / 'docker-original'
+        shutil.copyfile(DOCKER, original)
+        original.chmod(0o500)
+        self.original_sha = sha(DOCKER)
+        require(sha(original) == self.original_sha, 'docker_copy_mismatch')
+        (GATE / 'expected-name').write_text(self.name + '\n')
+        command(['mount', '--bind', str(WRAPPER), str(DOCKER)])
+        self.mounted = True
+        require(command(['mountpoint', '-q', str(DOCKER)], check=False).returncode == 0,
+                'docker_gate_not_mounted')
+
+    def held(self):
+        deadline = time.monotonic() + 240
+        while not (GATE / 'observed').is_file() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        require((GATE / 'observed').is_file()
+                and (GATE / 'observed').read_text().strip() == self.name
+                and not (GATE / 'release').exists()
+                and oneoff('migration', self.operation) is None,
+                'migration_call_not_held')
+
+    def release(self):
+        require(self.mounted and (GATE / 'observed').read_text().strip() == self.name,
+                'docker_gate_not_held')
+        (GATE / 'release').write_text('release\n')
+        deadline = time.monotonic() + 30
+        while not (GATE / 'released').is_file() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        require((GATE / 'released').is_file()
+                and (GATE / 'released').read_text().strip() == self.name,
+                'migration_call_not_released')
+
+    def restore_binary(self):
+        if self.original_sha is None:
+            return
+        if self.mounted:
+            command(['umount', str(DOCKER)])
+            self.mounted = False
+        require(command(['mountpoint', '-q', str(DOCKER)], check=False).returncode != 0
+                and sha(DOCKER) == self.original_sha, 'original_docker_not_restored')
+
+
+def complete_migration_receipt(operation, name):
+    path = PRIVATE / name
+    require(not path.exists(), 'migration_receipt_already_exists')
+    source = ('wayfindr-updater-migration-' + operation
+              + ':/app/apps/server/storage/app/managed-updates/' + operation + '/migration.json')
+    command(['docker', 'cp', source, str(path)], timeout=30)
+    require(0 < path.stat().st_size <= 100_000, 'migration_receipt_size')
+    value = read(path)
+    require(value['schema'] == 1 and value['operation_id'] == operation
+            and value['phase'] == 'complete' and value['pending_migrations'] == 0
+            and value['target']['version'] == '1.7.2'
+            and value['guards_clear'] is True and value['database_verified'] is True
+            and value['redis_verified'] is True and value['hold_owned'] is True,
+            'migration_receipt_invalid')
+    return sha(path)
+
+
+def migration_intent_revision(operation):
+    cursor = 0
+    events = []
+    for _ in range(10):
+        value = json.loads(command([UPDATER, 'logs', '--operation', operation,
+                                    '--cursor', str(cursor), '--limit', '100', '--json'],
+                                   timeout=30).stdout)
+        require(value['operation_id'] == operation, 'journal_operation_mismatch')
+        events.extend(value['events'])
+        if not value['has_more']:
+            break
+        require(value['next_cursor'] > cursor, 'journal_cursor_stalled')
+        cursor = value['next_cursor']
+    else:
+        raise RuntimeError('journal_events_truncated')
+    matching = [event for event in events if event['code'] == 'migration_intent']
+    require(len(matching) == 1, 'migration_intent_count')
+    return matching[0]['revision']
+
+
 def oneoff(name, operation):
     full = 'wayfindr-updater-' + name + '-' + operation
     result = command(['docker', 'inspect', '--format', '{{json .}}', full], check=False)
     if result.returncode:
         return None
     value = json.loads(result.stdout)
-    require(value['Name'] == '/' + full and value['Config']['Labels']['com.docker.compose.oneoff'].lower() == 'true',
-            'oneoff_identity')
-    require(HEX.fullmatch(value['Id']), 'oneoff_digest')
-    return {'name': full, 'id': value['Id'], 'running': value['State']['Running'], 'exit_code': value['State']['ExitCode'],
+    labels = value['Config']['Labels']
+    require(value['Name'] == '/' + full
+            and labels['com.docker.compose.oneoff'].lower() == 'true'
+            and labels['com.docker.compose.project'] == 'wayfindr-self-hosting'
+            and labels['com.docker.compose.service'] == 'web', 'oneoff_identity')
+    require(HEX.fullmatch(value['Id']) and re.fullmatch(r'sha256:[0-9a-f]{64}', value['Image']),
+            'oneoff_digest')
+    return {'name': full, 'id': value['Id'], 'image_id': value['Image'],
+            'running': value['State']['Running'], 'exit_code': value['State']['ExitCode'],
             'restart_count': value['RestartCount']}
 
 
@@ -357,33 +464,42 @@ def migration():
     require(valid_uuid(operation), 'migration_operation_invalid')
     other = [read(PROOF / name)['operation_id'] for name in ('m10-preparation.json', 'm10-pre-migration.json')]
     require(operation not in other, 'migration_operation_reused')
+    gate = DockerGate(operation)
     lock = RelationLock('wayfindr_m10_possible_migration')
-    errors = []
-
-    def wait_for_intent():
-        try:
-            wait_status(operation, lambda value: value['operation']['checkpoint'] == 'migration_intent'
-                        and value['operation']['mutation_started'] is True, seconds=360)
-            lock.acquire()
-        except Exception as failure:
-            errors.append(failure)
-
-    watcher = threading.Thread(target=wait_for_intent, daemon=True)
-    watcher.start()
     try:
+        gate.arm()
         operator('start', work)
-        watcher.join(timeout=390)
-        require(not watcher.is_alive() and not errors and lock.started, 'migration_lock_not_ready')
+        gate.held()
+        at_intent = wait_status(operation,
+                                lambda value: value['operation']['checkpoint'] == 'migration_intent'
+                                and value['operation']['mutation_started'] is True,
+                                seconds=360)
+        intent = at_intent['operation']
+        require(at_intent['active_operation'] == operation and intent['phase'] == 'applying'
+                and intent['protection']['custody_verified'] is True
+                and intent['protection']['hold_owned'] is True
+                and intent['apply']['hold_owned'] is True
+                and intent['apply']['migration_verified'] is False,
+                'migration_intent_not_held')
+        lock.acquire()
+        require(lock.holder_count() == 1 and oneoff('migration', operation) is None,
+                'migration_lock_before_oneoff_unverified')
+        gate.release()
+        target_image = read(PROOF / 'target-image.json')['local_image_id']
+        require(isinstance(target_image, str) and
+                re.fullmatch(r'sha256:[0-9a-f]{64}', target_image), 'target_image_identity')
         deadline = time.monotonic() + 90
         running_oneoff = None
         while time.monotonic() < deadline:
             current = oneoff('migration', operation)
-            if current and current['running'] and lock.blocked_waiter_count() >= 1:
+            if (current and current['running'] and current['image_id'] == target_image
+                    and lock.blocked_waiter_count() >= 1):
                 running_oneoff = current
                 break
             time.sleep(0.2)
         else:
             raise RuntimeError('migration_lock_wait_unverified')
+        gate.restore_binary()
         migrated = interrupt(operation, 'migration_intent', 'possible_migration')
         require(migrated['phase_after'] == 'recovery_required' and
                 migrated['mutation_started_at_interruption'] is True and
@@ -398,10 +514,15 @@ def migration():
                 and after_restart_oneoff['running'], 'migration_did_not_survive_restart')
         archive_preserved(operation, migrated['archive_sha256'])
     finally:
-        lock.release()
+        try:
+            gate.restore_binary()
+        finally:
+            lock.release()
     one = wait_oneoff('migration', operation, running=False)
-    require(one['id'] == running_oneoff['id'] and
+    require(one['id'] == running_oneoff['id'] and one['image_id'] == target_image and
             one['exit_code'] == 0 and one['restart_count'] == 0, 'migration_oneoff_unverified')
+    receipt_sha = complete_migration_receipt(operation, 'migration-complete-before-recovery.json')
+    intent_event_revision = migration_intent_revision(operation)
     held = status(operation)
     require(held['operation']['phase'] == 'recovery_required' and
             held['operation']['checkpoint'] == 'migration_intent' and
@@ -415,12 +536,22 @@ def migration():
             terminal['operation']['request_id'] == migrated['request_id'] and
             terminal['operation']['protection']['archive_sha256'] == migrated['archive_sha256'] and
             terminal['active_operation'] is None, 'migration_recovery_unverified')
-    require(oneoff('migration', operation) == one,
+    require(oneoff('migration', operation) == one
+            and migration_intent_revision(operation) == intent_event_revision,
             'migration_oneoff_replayed_after_recovery')
+    require(complete_migration_receipt(operation, 'migration-complete-after-recovery.json') == receipt_sha,
+            'migration_receipt_changed')
     migrated.update(schema=1, checkpoint_terminal='serving_verified', phase_terminal='succeeded',
                     revision_terminal=terminal['operation']['revision'], archive_preserved=True,
                     oneoff=one, oneoff_identity_preserved=True,
-                    explicit_recover_apply=True, no_second_migration_oneoff=True)
+                    explicit_recover_apply=True, no_second_migration_oneoff=True,
+                    gate_original_docker_sha256=gate.original_sha,
+                    gate_observed_exact_oneoff=True, gate_original_binary_restored=True,
+                    relation_lock_granted_before_oneoff=True,
+                    migration_oneoff_waited_on_relation=True,
+                    complete_migration_receipt_sha256=receipt_sha,
+                    migration_intent_event_revision=intent_event_revision,
+                    migration_intent_events=1)
     write('m10-possible-migration.json', migrated)
     print('M10 migration restart retained the same operation and explicit recovery served the target.')
 
