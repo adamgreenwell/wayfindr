@@ -30,7 +30,9 @@ assert op['error'] == refusal['error'] == 'identity_unverified'
 assert op['mutation_started'] is refusal['mutation_started'] is False
 assert op['revision'] == refusal['revision']
 assert op['release_tag'] == 'v1.7.2'
-assert op['operator']['start'] is None and op['apply'] is None and op['protection'] is None
+assert op['operator']['start'] is None
+assert 'apply' not in op and 'protection' not in op
+assert op['source'] is None and op['target'] is None
 assert refusal['review_and_start_refused'] == {
     'review': {'status': 409, 'reason': 'plan_not_ready'},
     'start': {'status': 409, 'reason': 'plan_not_ready'}}
