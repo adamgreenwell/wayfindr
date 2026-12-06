@@ -157,7 +157,7 @@ def serving(image, artifact_id, ids, before_ids=None, support_receipts=()):
         entry['before_id']=None if before_ids is None else before_ids[role]
         entry['after_id']=ids[role]
         entry['image_digest']=image['local_image_id']
-        entry['platform_manifest_digest']=None
+        entry['platform_manifest_digest']=image['platform_manifest_digest'] if store=='containerd' else None
         entry['healthy']=True
         entry['process_verified']=True
     return result
