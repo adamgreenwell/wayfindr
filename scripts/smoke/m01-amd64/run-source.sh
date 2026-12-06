@@ -110,6 +110,9 @@ PY
         grep -E '^M03_PLAN_DIAG (exit=[0-9]{1,3} status=(failed|identity_conflict|other|unreadable) reason=[a-z_]{1,60}|shape( status=(true|false) runtime=(true|false) recorded=(true|false) target=(true|false) managed=(true|false) blockers=(true|false) manual=(true|false)| unreadable))$' "$log" | tail -1 >&2 || true
         grep -E '^M03_PLAN_IDENTITY version=[0-9A-Za-z.+-]{1,40} commit=([0-9a-fA-F]{40}|unknown)$' "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == backup_s3_start || "$name" == ordinary_backup ]]; then
+        grep -E '^M03_BACKUP_S3_PROBE mode=(preflight|failed) config=(match|mismatch|unknown) archive=(not_checked|local_missing|remote_missing|remote_size_match|remote_size_mismatch|unknown) write=(true|false|unknown) exists=(present|missing|unknown) read=(match|mismatch|skipped) cleanup=(removed|left|not_needed|unknown)$' "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == ordinary_backup ]]; then
         grep -E '^M03_BACKUP_STAGE (refusal|backup_command|success_marker|remote_key|archive_copy|offsite_readback|archive_manifest) failed \([0-9]{1,3}\)$' "$log" | tail -1 >&2 || true
         grep -E '^M03_BACKUP_REASON (offsite_upload|managed_update_busy|database_dump|destination|archive|attachment|post_archive|backup_body_unclassified|backup_preflight|command_failure)$' "$log" | tail -1 >&2 || true
