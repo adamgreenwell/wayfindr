@@ -20,7 +20,9 @@ One authenticated Start then updates to published v1.7.2. A separate VM
 restores the exact retained source archive without force, checks remote bytes
 and erasure replay, and verifies source service, support, WSS, and a changed
 boot ID after a cold reboot. The uploaded receipts contain fixed refusal codes,
-body hashes, and bounded state only. Credentials, cookies, raw HTTP bodies,
+body hashes, and bounded state only. The live HTTP refusals must have bounded
+response envelopes and pass a private-detail scan before redaction is claimed.
+Credentials, cookies, raw HTTP bodies,
 HMAC frames, and the archive remain inside the disposable run.
 
 The workflow is **undispatched** until the shared M03 Caddy restore path is

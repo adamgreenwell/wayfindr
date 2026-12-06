@@ -11,6 +11,8 @@ import re
 import secrets
 import subprocess
 
+from response_audit import audit_body
+
 
 ROOT = Path('/root/m14-amd64')
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
@@ -42,10 +44,12 @@ def main():
     assert status == 200 and len(raw) < 4096
     value = json.loads(raw)
     assert set(value) == {'auth'} and re.fullmatch(r'[A-Za-z0-9_-]+:[0-9a-f]{64}', value['auth'])
-    status, _, refused = client.call('/broadcasting/auth',
+    status, headers, refused = client.call('/broadcasting/auth',
                                      {**valid, 'channel_name': 'private-conversations.M14-NOT-OURS'}, csrf)
     assert status == 403 and len(refused) < 4096
-    assert client.password.encode() not in raw + refused and csrf.encode() not in raw + refused
+    audit_body(refused, headers.get_content_type())
+    secrets_to_check = [client.password, csrf, *(cookie.value for cookie in client.cookies)]
+    assert not any(secret and secret.encode() in raw + refused for secret in secrets_to_check)
     receipt = {'schema': 1, 'stage': args.stage, 'authenticated_session': True,
                'observed_at_utc': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                'own_private_channel_authorized': True, 'foreign_channel_refused': True,

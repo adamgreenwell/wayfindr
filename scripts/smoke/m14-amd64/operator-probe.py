@@ -17,6 +17,8 @@ from urllib.request import (build_opener, HTTPCookieProcessor, HTTPRedirectHandl
                             HTTPSHandler, ProxyHandler, Request)
 from uuid import uuid4
 
+from response_audit import audit_body
+
 
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
 WORK = PROOF / 'operator'
@@ -115,10 +117,12 @@ class Client:
                 reason=None, redirect=None, guest=False):
         status, headers, raw = self.call(path, body, csrf, guest=guest)
         assert status == expected_status, (name, status)
-        value = json.loads(raw) if headers.get_content_type() == 'application/json' else None
+        value = audit_body(raw, headers.get_content_type(), redirect=redirect is not None)
         observed_reason = value.get('reason') if isinstance(value, dict) else None
         if reason is not None:
             assert observed_reason == reason, (name, observed_reason)
+        else:
+            assert observed_reason is None, (name, observed_reason)
         location = urlparse(headers.get('Location', '')).path or None
         if redirect is not None:
             assert location == redirect, (name, location)
