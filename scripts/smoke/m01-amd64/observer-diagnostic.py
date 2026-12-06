@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the published observer unchanged and classify unexpected failures safely."""
+"""Run published observer actions unchanged and classify unexpected failures safely."""
 
 import importlib.util
 import json
@@ -20,21 +20,27 @@ SAFE_CLASSES = {
 
 
 def main():
-    # The published assessor accepts a fetch callback. The checked-out fetch
-    # implementation supports API-only auth and retains the same URL, redirect,
-    # timeout and body bounds. Remove the guest credential before Plan.
-    token = TOKEN_PATH.read_text(encoding='ascii')
-    TOKEN_PATH.unlink()
-    fetch_spec = importlib.util.spec_from_file_location('m01_scoped_public_fetch', FETCH_MODULE)
-    fetch_module = importlib.util.module_from_spec(fetch_spec)
-    fetch_spec.loader.exec_module(fetch_module)
+    action = sys.argv[1] if len(sys.argv) > 1 else None
+    if action not in {'adopt', 'snapshot'}:
+        raise SystemExit('Expected adopt or snapshot observer action.')
+    token = None
+    fetch_module = None
+    if action == 'adopt':
+        # The published assessor accepts a fetch callback. The checked-out fetch
+        # implementation supports API-only auth and retains the same URL, redirect,
+        # timeout and body bounds. Remove the guest credential before Plan.
+        token = TOKEN_PATH.read_text(encoding='ascii')
+        TOKEN_PATH.unlink()
+        fetch_spec = importlib.util.spec_from_file_location('m01_scoped_public_fetch', FETCH_MODULE)
+        fetch_module = importlib.util.module_from_spec(fetch_spec)
+        fetch_spec.loader.exec_module(fetch_module)
     spec = importlib.util.spec_from_file_location('m01_published_observer', OBSERVER)
     observer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(observer)
     diagnostic = None
     gate_reasons = []
 
-    original_module = observer.module
+    original_module = observer.module if action == 'adopt' else None
 
     def scoped_module(name):
         nonlocal gate_reasons
@@ -57,7 +63,8 @@ def main():
             loaded.assess = scoped_assess
         return loaded
 
-    observer.module = scoped_module
+    if action == 'adopt':
+        observer.module = scoped_module
 
     def trace(frame, event, detail):
         nonlocal diagnostic
