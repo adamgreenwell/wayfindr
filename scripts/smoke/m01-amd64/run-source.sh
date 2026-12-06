@@ -29,8 +29,8 @@ run_step() {
     elif grep -Eiq 'rate.limit|too many requests' "$log"; then category=rate_limited
     elif grep -Eiq '404|not found' "$log"; then category=not_found
     fi
-    if [[ "$name" == observer_adopt ]]; then
-        # The published observer emits a fixed refusal code as JSON. Keep its
+    if [[ "$name" == observer_adopt || "$name" == observer_plan ]]; then
+        # The published observer emits fixed refusal codes as JSON. Keep its
         # private log in the guest and expose only these non-sensitive codes.
         local observer_reason
         observer_reason=$(python3 - "$log" <<'PY'
@@ -42,7 +42,9 @@ allowed = {
     'published_artifacts_unavailable', 'source_identity_mismatch',
     'operation_already_active', 'helper_identity_unverified',
     'helper_provenance_unverified', 'disposable_marker_invalid',
-    'observation_unavailable',
+    'observation_unavailable', 'installation_mismatch',
+    'operation_mismatch', 'private_receipt_directory_required',
+    'receipt_invalid', 'receipt_write_refused', 'service_identity_unknown',
 }
 with open(sys.argv[1], 'rb') as source:
     source.seek(0, 2)
