@@ -2,8 +2,10 @@
 set -euo pipefail
 umask 077
 proof_dir=/var/tmp/wayfindr-m01-proof
-release_commit=4b9c621da22c8528173fb585d324ba4afd958f19
-distribution=/root/wayfindr-v1.7.0-distribution
+source /root/m01-amd64/release-config.sh
+# The observer binds helper provenance to the installed source release.
+release_commit=$source_commit
+distribution=/root/wayfindr-source-distribution
 install_dir=/opt/wayfindr
 [[ ! -e /etc/wayfindr-updater && ! -e "$install_dir/.updater-enrolled" && -s "$proof_dir/preflight.json" ]]
 install -d -m 0700 "$distribution"

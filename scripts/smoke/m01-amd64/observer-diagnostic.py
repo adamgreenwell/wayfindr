@@ -8,7 +8,7 @@ import sys
 import traceback
 
 
-DISTRIBUTION = Path('/root/wayfindr-v1.7.0-distribution')
+DISTRIBUTION = Path('/root/wayfindr-source-distribution')
 OBSERVER = DISTRIBUTION / 'scripts/smoke/managed-update-vm.py'
 FETCH_MODULE = Path('/root/m01-amd64/scoped-public-fetch.py')
 TOKEN_PATH = Path('/root/m01-amd64/github-api-token')
