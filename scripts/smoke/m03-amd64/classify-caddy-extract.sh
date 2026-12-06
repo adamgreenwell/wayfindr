@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
 # Guest-private stderr and archive state enter here; only fixed classes leave.
 
+m03_caddy_manifest_sha() {
+    local expected
+    expected=$(jq -er '.files["source-caddy-private-before.tar.gz"]' "$1") || return 1
+    [[ $expected =~ ^[0-9a-f]{64}$ ]] || return 1
+    printf '%s\n' "$expected"
+}
+
 m03_caddy_archive_state() {
     local archive=$1 expected=$2 observed
-    if [[ ! $expected =~ ^[0-9a-f]{64}$ ]]; then
-        printf 'expected_hash_invalid\n'
-    elif [[ -L $archive || ( -e $archive && ! -f $archive ) ]]; then
+    if [[ -L $archive || ( -e $archive && ! -f $archive ) ]]; then
         printf 'not_regular\n'
     elif [[ ! -e $archive ]]; then
         printf 'missing\n'
     elif [[ ! -r $archive ]]; then
         printf 'unreadable\n'
+    elif [[ ! $expected =~ ^[0-9a-f]{64}$ ]]; then
+        printf 'expected_hash_invalid\n'
     elif ! observed=$(sha256sum -- "$archive" 2>/dev/null); then
         printf 'hash_unavailable\n'
     else

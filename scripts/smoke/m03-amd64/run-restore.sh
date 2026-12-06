@@ -76,7 +76,7 @@ caddy_step() {
 }
 
 check_bundle() {
-    python3 - "$bundle" "$bundle.sha256" "$proof/handoff" <<'PY'
+    python3 - "$bundle" "$bundle.sha256" "$proof/handoff" <<'PY' || return 1
 import hashlib,os,pathlib,re,sys,tarfile
 bundle,checksum,out=map(pathlib.Path,sys.argv[1:])
 expected=checksum.read_text().strip()
@@ -98,13 +98,14 @@ with tarfile.open(bundle,'r:gz') as archive:
             while data:=source.read(1024*1024):
                 dest.write(data)
 PY
-    operation=$(jq -er .operation_id "$proof/handoff/identity-refusal-receipt.json")
-    [[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+    operation=$(jq -er .operation_id "$proof/handoff/identity-refusal-receipt.json") || return 1
+    [[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || return 1
     PYTHONDONTWRITEBYTECODE=1 python3 /root/m03-amd64/check-handoff.py \
-        "$proof/handoff" "$operation" >/dev/null
-    caddy_expected_sha=$(jq -er \
-        '.files["source-caddy-private-before.tar.gz"] | select(test("^[0-9a-f]{64}$"))' \
-        "$proof/handoff/handoff-files.json")
+        "$proof/handoff" "$operation" >/dev/null || return 1
+    # run_step invokes this function in an if condition, so Bash ignores
+    # errexit here. Each handoff check must fail explicitly.
+    caddy_expected_sha=$(m03_caddy_manifest_sha \
+        "$proof/handoff/handoff-files.json") || return 1
     printf '%s\n' "$operation" >"$proof/operation-id.txt"
 }
 

@@ -1,6 +1,7 @@
 """Keep resource and probe failures distinct from proven Caddy archive damage."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -39,6 +40,15 @@ def archive_state(path, expected, env=None):
         capture_output=True, text=True, check=True, env=env)
     assert result.stderr == ''
     return result.stdout.strip()
+
+
+def manifest_sha(path):
+    return subprocess.run(
+        ['bash', '-c', 'set -euo pipefail; source "$1"; '
+         'if expected=$(m03_caddy_manifest_sha "$2"); then '
+         'printf "accepted:%s\\n" "$expected"; else printf "rejected\\n"; exit 1; fi',
+         'bash', str(CLASSIFIER), str(path)],
+        capture_output=True, text=True)
 
 
 class CaddyExtractClassifierTest(unittest.TestCase):
@@ -81,6 +91,21 @@ class CaddyExtractClassifierTest(unittest.TestCase):
             path.write_bytes(b'different archive')
             self.assertEqual(archive_state(path, expected), 'hash_mismatch')
 
+    def test_manifest_hash_must_survive_an_if_condition(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'handoff-files.json'
+            expected = hashlib.sha256(b'private Caddy archive fixture').hexdigest()
+            for files, accepted in (({'source-caddy-private-before.tar.gz': expected}, True),
+                                    ({}, False),
+                                    ({'source-caddy-private-before.tar.gz': 'invalid'}, False)):
+                with self.subTest(files=files):
+                    path.write_text(json.dumps({'schema': 1, 'files': files}))
+                    result = manifest_sha(path)
+                    self.assertEqual(result.returncode == 0, accepted)
+                    self.assertEqual(result.stdout,
+                                     f'accepted:{expected}\n' if accepted else 'rejected\n')
+                    self.assertEqual(result.stderr, '')
+
     def test_archive_type_readability_and_hash_errors_remain_fixed_classes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -96,6 +121,12 @@ class CaddyExtractClassifierTest(unittest.TestCase):
             path.unlink()
             path.write_bytes(b'archive')
             self.assertEqual(archive_state(path, 'invalid'), 'expected_hash_invalid')
+            path.unlink()
+            self.assertEqual(archive_state(path, 'invalid'), 'missing')
+            path.mkdir()
+            self.assertEqual(archive_state(path, 'invalid'), 'not_regular')
+            path.rmdir()
+            path.write_bytes(b'archive')
             if os.geteuid() != 0:
                 path.chmod(0)
                 try:
