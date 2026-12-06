@@ -310,7 +310,7 @@ elif [[ $span == duplicate || $span == conflict ]]; then
   if [[ $span == duplicate ]]; then
     source_receipts+=(cancelled-request.json plan-replay.json)
   else
-    source_receipts+=(conflict-refusal.json)
+    source_receipts+=(conflict-refusal.json pull-gate.json)
   fi
 else
   source_receipts+=(support-loop-updated_source.json)

@@ -129,21 +129,35 @@ if args.kind == 'duplicate':
                      'native-after.json', 'source-projection.json')
 else:
     conflict = read('conflict-refusal.json')
+    gate = read('pull-gate.json')
+    assert set(gate) == {'schema', 'kind', 'operation_id', 'target_reference',
+        'original_docker_sha256', 'pull_wait_observed', 'source_probes_before_release',
+        'phase_before_release', 'checkpoint_before_release',
+        'mutation_started_before_release', 'release_requested', 'docker_binary_restored'}
+    assert gate['schema'] == 1 and gate['kind'] == 'pre_protection_pull_gate'
+    assert gate['operation_id'] == operation['operation_id']
+    assert gate['target_reference'] == 'ghcr.io/adamgreenwell/wayfindr@' + pair['target_index']
+    assert isinstance(gate['original_docker_sha256'], str) and len(gate['original_docker_sha256']) == 64
+    assert all(char in '0123456789abcdef' for char in gate['original_docker_sha256'])
+    assert gate['pull_wait_observed'] is gate['source_probes_before_release'] is True
+    assert gate['phase_before_release'] == 'downloading'
+    assert gate['checkpoint_before_release'] == 'target_download_intent'
+    assert gate['mutation_started_before_release'] is False
+    assert gate['release_requested'] is gate['docker_binary_restored'] is True
     assert conflict['schema'] == 1 and conflict['kind'] == scenario_id
     assert conflict['http'] == 409 and conflict['reason'] == 'helper_refused:operation_busy'
     assert conflict['operation_id'] == operation['operation_id']
     assert conflict['plan_id'] == operation['plan_id']
     assert conflict['original_request_id'] == operation['request_id']
     assert conflict['conflicting_request_id'] != conflict['original_request_id']
-    assert conflict['phase_at_start'] in {'downloading', 'protecting'}
-    assert conflict['phase_after_refusal'] in {'downloading', 'protecting', 'applying'}
-    assert conflict['checkpoint_after_refusal'] != 'migration_intent'
+    assert conflict['phase_at_start'] == conflict['phase_after_refusal'] == 'downloading'
+    assert conflict['checkpoint_after_refusal'] == 'target_download_intent'
     assert conflict['mutation_started'] is False and conflict['active_operation_preserved'] is True
     assert conflict['history_count'] == history['history_count'] == 1
     assert conflict['generation'] == history['generation']
     assert history['start_replay_http'] is None
     attempt_count = 3  # First Plan, different Plan refused, one original Start.
-    receipt_names = ('conflict-refusal.json', 'operation-history.json',
+    receipt_names = ('conflict-refusal.json', 'pull-gate.json', 'operation-history.json',
                      'native-after_fault.json', 'source-roles-before.json',
                      'source-roles-after_fault.json', 'support-loop-refused_source.json',
                      'refused-source-wss.json', 'native-after.json', 'source-projection.json')

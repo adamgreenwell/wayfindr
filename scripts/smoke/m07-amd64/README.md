@@ -11,10 +11,14 @@ The duplicate probe replays one Plan request, starts and cancels that operation
 with a replayed Cancel identity, and proves that no archive or migration was
 created. It then prepares a new operation, replays its Plan identity, completes
 one update, and replays its Start identity after terminal success. The conflict
-probe submits a different Plan identity immediately after the original Start
-is accepted, observes `409 helper_refused:operation_busy`, and then lets the
-original operation finish. Both probes verify source role IDs, nine run-keyed
-invariants, configured HTTPS, support flow and private WSS during refusal.
+probe holds the published helper at its exact target-image Docker pull on the
+disposable source guest. It submits a different Plan identity after the original
+Start is accepted, observes `409 helper_refused:operation_busy`, verifies the
+still-serving source, then releases the unchanged pull and restores the original
+Docker binary so the accepted operation can finish. The gate receipt records
+the exact published image reference, the held checkpoint, and the binary
+restoration. Both probes verify source role IDs, nine run-keyed invariants,
+configured HTTPS, support flow and private WSS during refusal.
 They require one accepted Start, backup, migration intent, migration
 verification and archive for the successful operation.
 

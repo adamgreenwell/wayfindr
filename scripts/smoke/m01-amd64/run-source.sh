@@ -211,9 +211,11 @@ if [[ $release_span == duplicate ]]; then
 elif [[ $release_span == conflict ]]; then
     run_step m07_arm_conflict python3 /root/m07-amd64/operator-requests.py arm_conflict \
         --base "$origin" --kind conflict
+    run_step m07_arm_pull bash /root/m07-amd64/docker-pull-gate.sh arm "$target_index"
 fi
 run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
 if [[ $release_span == conflict ]]; then
+    run_step m07_pull_held bash /root/m07-amd64/docker-pull-gate.sh held
     run_step m07_conflict python3 /root/m07-amd64/operator-requests.py conflict \
         --base "$origin" --kind conflict
     run_step m07_roles_after_refusal python3 /root/m07-amd64/collect-source-roles.py after_fault
@@ -223,6 +225,7 @@ if [[ $release_span == conflict ]]; then
     run_step m07_source_support bash "$harness/run-support-loop-patch.sh" \
         refused_source "$proof/operator/password.txt" "$source_tag"
     run_step m07_source_wss bash "$harness/verify-restored-wss.sh" refused_source
+    run_step m07_release_pull bash /root/m07-amd64/docker-pull-gate.sh release
 fi
 
 terminal=false
