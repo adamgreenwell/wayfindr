@@ -13,6 +13,28 @@ passed. Independent review matched each uploaded schema-2 case and bounded
 detail report to the committed bytes. Older numbered sections preserve their
 dated count claims.
 
+The six accepted AMD64 M01/M02 cells were rechecked after [PR #1352](https://github.com/adamgreenwell/wayfindr/pull/1352)
+made destination handoff-checker failures fatal. On exact main
+`bf2c39d6ccb8163ba2fcf980d25c57284805e19e`, fresh source and distinct
+restore VMs passed M01 stable patch
+([classic, attempt 2](https://github.com/adamgreenwell/wayfindr/actions/runs/47706945676/attempts/2),
+[containerd](https://github.com/adamgreenwell/wayfindr/actions/runs/47706953210)),
+M01 stable minor
+([classic](https://github.com/adamgreenwell/wayfindr/actions/runs/47706958435),
+[containerd](https://github.com/adamgreenwell/wayfindr/actions/runs/47706964482)),
+and M02 skipped span
+([both stores](https://github.com/adamgreenwell/wayfindr/actions/runs/47706970307)).
+Independent review matched each bounded report to its schema-2 case hash and
+verified explicit `handoff_check`, archive restore, nine data invariants,
+roles, TLS, private WebSocket, support, and postboot checks. The
+[first patch/classic attempt](https://github.com/adamgreenwell/wayfindr/actions/runs/47706945676/attempts/1)
+failed before restore at Plan; its cause is not visible in bounded output.
+Attempt 2 passed. These six rechecks add no cells: **48/100** remain accepted,
+and managed updates remain unqualified for production. The
+[qualification plan](../../managed-update-qualification.md) and
+[issue #1115 record](https://github.com/adamgreenwell/wayfindr/issues/1115#issuecomment-7465992996)
+retain the evidence boundary.
+
 ## December 6, 2026: AMD64/containerd published skipped span — forty-eighth of 100
 
 A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
