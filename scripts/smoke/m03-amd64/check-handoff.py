@@ -2,6 +2,7 @@
 """Validate a private ordinary-backup handoff before the fresh VM uses it."""
 
 import base64
+import gzip
 import hashlib
 import hmac
 import importlib.util
@@ -151,6 +152,11 @@ require(file_count > 0 and hashlib.sha256(root).hexdigest() == sha('source-host-
         and shared.certificate_der_sha(root)
             == before['app_snapshot']['tls_public_host_ca_sha256'],
         'host_ca_custody_invalid')
+# The shared check validates member names and the CA. Consume the full gzip
+# stream too, including its trailer, before handing it to the restore VM.
+with gzip.open(base / 'source-caddy-private-before.tar.gz', 'rb') as stream:
+    while stream.read(1024 * 1024):
+        pass
 require(sha('seaweedfs-4.55-linux-amd64.tar.gz')
         == 'f156c609eeaf9e5fcfeea33fd70411222005f83760aa95893c9d58eff006b45c',
         's3_server_artifact_invalid')

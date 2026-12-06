@@ -47,7 +47,21 @@ run_step() {
               printf 'M04_OWNER_ROLE %s inspect_unavailable\n' "$role" >&2
             fi
           done
+          if [[ $owner == source-build ]]; then
+            python3 "$harness/classify_source_build_failure.py" ||
+              printf 'M04_SOURCE_BUILD_REVERB_DIAG unavailable\n' >&2
+          fi
         fi
+      fi
+    elif [[ $label == both_refusals ]]; then
+      local detail reason
+      detail=$(sed -n 's/^M04_REFUSAL_STAGE //p' "$log" | tail -n 1)
+      reason=$(sed -n 's/^M04_REFUSAL_DETAIL //p' "$log" | tail -n 1)
+      if [[ $detail =~ ^(preflight|cli_refusal|cli_contract|authenticated_refusal|public_receipt)$ ]]; then
+        printf 'M04 refusal stage: %s.\n' "$detail" >&2
+      fi
+      if [[ $reason == metadata_rate_limited ]]; then
+        printf 'M04 refusal detail: metadata_rate_limited.\n' >&2
       fi
     fi
     return "$code"

@@ -96,19 +96,36 @@ for line in reversed(lines):
 PY
         )
         if [[ -n "$observer_reason" ]]; then category=$observer_reason; fi
+        if [[ "$name" == observer_plan && ${release_span:-} == long &&
+              "$category" == service_identity_unknown ]]; then
+            local role_diagnostics
+            role_diagnostics=$(python3 /root/m08-amd64/diagnose-service-identity.py 2>/dev/null || true)
+            grep -E '^M08_SERVICE_ROLE (web|queue|backup-queue|scheduler|reverb) (compose_unavailable|missing|multiple|id_malformed|inspect_unavailable|inspect_invalid|id_mismatch|project_mismatch|service_mismatch|running_invalid|image_invalid|valid_running|valid_stopped)$' \
+                <<<"$role_diagnostics" >&2 || true
+        fi
     fi
-    if [[ "$name" == operator_plan ]]; then
+    if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
-        local plan_state
+        local plan_state plan_step plan_http
         plan_state=$(grep -E '^M01_PLAN_STATE (accepted|preparing|blocked|reconciliation_required|unknown)/(accepted|prepare_started|plan_reported|unknown)/(prepare_failed|prepare_timeout|prepare_unavailable|prepare_output_invalid|prerequisites_unmet|identity_unverified|no_update_required|configuration_changed|execution_not_available|reconciliation_required|interrupted_prepare|other)$' "$log" | tail -1 || true)
         if [[ -n "$plan_state" ]]; then
             printf '%s\n' "$plan_state" >&2
             category=plan_unsettled
         fi
+        plan_step=$(grep -E '^M01_PLAN_STEP (workdir|csrf|reauthenticate|capabilities|submit|settle|review)$' "$log" | tail -1 || true)
+        if [[ -n "$plan_step" ]]; then printf '%s\n' "$plan_step" >&2; fi
+        plan_http=$(grep -E '^M01_PLAN_HTTP (console|reauthenticate|capabilities|submit|status|review)/(400|401|403|404|409|419|422|429|500|502|503|504|other)/(installation_ineligible|managed_update_busy|metadata_rate_limited|metadata_unavailable|operation_already_active|reauthentication_required|plan_not_ready|identity_unverified|configuration_changed|execution_not_available|other)$' "$log" | tail -1 || true)
+        if [[ -n "$plan_http" ]]; then
+            printf '%s\n' "$plan_http" >&2
+            category=plan_http_refused
+        fi
     fi
     if [[ "$name" == identity_guidance ]]; then
         grep -E '^M03_PLAN_DIAG (exit=[0-9]{1,3} status=(failed|identity_conflict|other|unreadable) reason=[a-z_]{1,60}|shape( status=(true|false) runtime=(true|false) recorded=(true|false) target=(true|false) managed=(true|false) blockers=(true|false) manual=(true|false)| unreadable))$' "$log" | tail -1 >&2 || true
         grep -E '^M03_PLAN_IDENTITY version=[0-9A-Za-z.+-]{1,40} commit=([0-9a-fA-F]{40}|unknown)$' "$log" | tail -1 >&2 || true
+    fi
+    if [[ "$name" == backup_s3_start || "$name" == ordinary_backup ]]; then
+        grep -E '^M03_BACKUP_S3_PROBE mode=(preflight|failed) config=(match|mismatch|unknown) archive=(not_checked|local_missing|remote_missing|remote_size_match|remote_size_mismatch|unknown) write=(true|false|unknown) exists=(present|missing|unknown) read=(match|mismatch|skipped) cleanup=(removed|left|not_needed|unknown)$' "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == ordinary_backup ]]; then
         grep -E '^M03_BACKUP_STAGE (refusal|backup_command|success_marker|remote_key|archive_copy|offsite_readback|archive_manifest) failed \([0-9]{1,3}\)$' "$log" | tail -1 >&2 || true
@@ -119,6 +136,14 @@ PY
     return "$code"
 }
 
+if [[ ${1:-} == resume ]]; then
+    [[ $(cat "$harness/span") == reboot ]]
+    source "$harness/release-config.sh"
+    origin="https://$(cat "$proof/guest-ip"):8443"
+    web=wayfindr-self-hosting-web-1
+    operation=$(cat "$proof/operator/operation-id.txt")
+    run_step m11_reboot_recovery python3 /root/m11-amd64/reboot.py recover "$operation"
+else
 run_step runtime bash "$harness/setup-runtime-classic.sh"
 source "$harness/release-config.sh"
 origin="https://$(cat "$proof/guest-ip"):8443"
@@ -133,7 +158,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity || $release_span == m14 ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -163,10 +188,15 @@ fi
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
     --source "$source_tag" --target "$target_tag" "${helper_args[@]}" --ack-disposable
+if [[ $release_span == restart ]]; then
+    run_step m10_early_restarts python3 /root/m10-amd64/run-restarts.py early
+fi
 if [[ $release_span == failures ]]; then
     source /root/m05-amd64/run-faults.sh
 elif [[ $release_span == disk || $release_span == backup ]]; then
     source /root/m06-amd64/run-fault.sh
+elif [[ $release_span == long ]]; then
+    source /root/m08-amd64/run-timeout.sh
 elif [[ $release_span == duplicate || $release_span == conflict ]]; then
     run_step m07_roles_before python3 /root/m07-amd64/collect-source-roles.py before
     if [[ $release_span == duplicate ]]; then
@@ -215,41 +245,74 @@ fi
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
     --operation "$operation" --output /root/m01-observer-plan-private.json
 run_step copy_observer_plan cp /root/m01-observer-plan-private.json "$proof/observer-plan-private.json"
-if [[ $release_span == m14 ]]; then
-    run_step m14_http_refusals python3 /root/m14-amd64/operator-probe.py post_plan --base "$origin"
-    run_step m14_socket_refusals python3 /root/m14-amd64/socket-probe.py
-    run_step m14_roles_after_refusals python3 /root/m14-amd64/collect-source-roles.py after_fault
-    run_step m14_fixture_after_refusals docker exec -w /app/apps/server "$web" \
-        php /tmp/m01-verify.php after_fault
-    run_step m14_snapshot_after_refusals python3 "$harness/collect-stage.py" after_fault
-    run_step m14_support_before_start bash "$harness/run-support-loop-patch.sh" \
-        refused_source "$proof/operator/password.txt" "$source_tag"
-    run_step m14_wss_before_start bash "$harness/verify-restored-wss.sh" refused_source
-    run_step m14_browser_auth_before_start python3 /root/m14-amd64/browser-auth.py \
-        before_start --base "$origin"
-elif [[ $release_span == duplicate ]]; then
-    run_step m07_replay_plan python3 /root/m07-amd64/operator-requests.py replay_plan \
-        --base "$origin" --kind duplicate
-elif [[ $release_span == conflict ]]; then
-    run_step m07_arm_conflict python3 /root/m07-amd64/operator-requests.py arm_conflict \
-        --base "$origin" --kind conflict
-    run_step m07_arm_pull bash /root/m07-amd64/docker-pull-gate.sh arm "$target_index"
+if [[ $release_span == migration ]]; then
+    run_step m12_interrupted_migration python3 /root/m12-amd64/run-interrupted.py
+elif [[ $release_span == restart ]]; then
+    run_step m10_migration_restart python3 /root/m10-amd64/run-restarts.py migration
+else
+    if [[ $release_span == m14 ]]; then
+        run_step m14_http_refusals python3 /root/m14-amd64/operator-probe.py post_plan --base "$origin"
+        run_step m14_socket_refusals python3 /root/m14-amd64/socket-probe.py
+        run_step m14_roles_after_refusals python3 /root/m14-amd64/collect-source-roles.py after_fault
+        run_step m14_fixture_after_refusals docker exec -w /app/apps/server "$web" \
+            php /tmp/m01-verify.php after_fault
+        run_step m14_snapshot_after_refusals python3 "$harness/collect-stage.py" after_fault
+        run_step m14_support_before_start bash "$harness/run-support-loop-patch.sh" \
+            refused_source "$proof/operator/password.txt" "$source_tag"
+        run_step m14_wss_before_start bash "$harness/verify-restored-wss.sh" refused_source
+        run_step m14_browser_auth_before_start python3 /root/m14-amd64/browser-auth.py \
+            before_start --base "$origin"
+    fi
+    if [[ $release_span == long ]]; then
+        run_step m08_settled_writer_start python3 /root/m08-amd64/writer.py start settled
+    fi
+    if [[ $release_span == duplicate ]]; then
+        run_step m07_replay_plan python3 /root/m07-amd64/operator-requests.py replay_plan \
+            --base "$origin" --kind duplicate
+    elif [[ $release_span == conflict ]]; then
+        run_step m07_arm_conflict python3 /root/m07-amd64/operator-requests.py arm_conflict \
+            --base "$origin" --kind conflict
+        run_step m07_arm_pull bash /root/m07-amd64/docker-pull-gate.sh arm "$target_index"
+    fi
+    if [[ $release_span == reboot ]]; then
+        python3 /root/m11-amd64/reboot.py watch "$operation" >"$proof/logs/m11_watch.log" 2>&1 &
+        watcher=$!
+        trap 'kill "$watcher" 2>/dev/null || true' EXIT
+    fi
+    if [[ $release_span == network ]]; then
+        run_step browser_disconnect python3 /root/m09-amd64/browser-network.py disconnect --base "$origin" --work "$proof/operator"
+    else
+        run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+    fi
+    if [[ $release_span == reboot ]]; then
+        if ! wait "$watcher"; then
+            echo 'M11 checkpoint watcher failed; private guest log retained.' >&2
+            exit 1
+        fi
+        trap - EXIT
+        test -s "$proof/m11-before-reboot.json"
+        echo 'M11 source paused at target restart intent; host reboot required.'
+        exit 0
+    fi
+    if [[ $release_span == long ]]; then
+        run_step m08_settled_drained python3 /root/m08-amd64/observe.py drained "$operation"
+        run_step m08_settled_writer_commit python3 /root/m08-amd64/writer.py wait settled
+    fi
+    if [[ $release_span == conflict ]]; then
+        run_step m07_pull_held bash /root/m07-amd64/docker-pull-gate.sh held
+        run_step m07_conflict python3 /root/m07-amd64/operator-requests.py conflict \
+            --base "$origin" --kind conflict
+        run_step m07_roles_after_refusal python3 /root/m07-amd64/collect-source-roles.py after_fault
+        run_step m07_fixture_after_refusal docker exec -w /app/apps/server "$web" \
+            php /tmp/m01-verify.php after_fault
+        run_step m07_snapshot_after_refusal python3 "$harness/collect-stage.py" after_fault
+        run_step m07_source_support bash "$harness/run-support-loop-patch.sh" \
+            refused_source "$proof/operator/password.txt" "$source_tag"
+        run_step m07_source_wss bash "$harness/verify-restored-wss.sh" refused_source
+        run_step m07_release_pull bash /root/m07-amd64/docker-pull-gate.sh release
+    fi
 fi
-run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
-if [[ $release_span == conflict ]]; then
-    run_step m07_pull_held bash /root/m07-amd64/docker-pull-gate.sh held
-    run_step m07_conflict python3 /root/m07-amd64/operator-requests.py conflict \
-        --base "$origin" --kind conflict
-    run_step m07_roles_after_refusal python3 /root/m07-amd64/collect-source-roles.py after_fault
-    run_step m07_fixture_after_refusal docker exec -w /app/apps/server "$web" \
-        php /tmp/m01-verify.php after_fault
-    run_step m07_snapshot_after_refusal python3 "$harness/collect-stage.py" after_fault
-    run_step m07_source_support bash "$harness/run-support-loop-patch.sh" \
-        refused_source "$proof/operator/password.txt" "$source_tag"
-    run_step m07_source_wss bash "$harness/verify-restored-wss.sh" refused_source
-    run_step m07_release_pull bash /root/m07-amd64/docker-pull-gate.sh release
 fi
-
 terminal=false
 for attempt in {1..180}; do
     status=$(/usr/local/bin/wayfindr-updater status --operation "$operation" --json)
@@ -284,10 +347,24 @@ if [[ $release_span == m14 ]]; then
     run_step m14_browser_auth_updated python3 /root/m14-amd64/browser-auth.py \
         updated_source --base "$origin"
 fi
+if [[ $release_span == network ]]; then
+    run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source
+fi
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
 if [[ $release_span == m14 ]]; then
     run_step m14_final python3 /root/m14-amd64/final-check.py "$operation"
+fi
+if [[ $release_span == reboot ]]; then
+    run_step m11_target_wss bash "$harness/verify-restored-wss.sh" updated_source
+    run_step m11_reboot_final python3 /root/m11-amd64/reboot.py final "$operation"
+fi
+if [[ $release_span == network ]]; then
+    run_step browser_reconnect python3 /root/m09-amd64/browser-network.py reconnect --base "$origin" --work "$proof/operator"
+fi
+if [[ $release_span == long ]]; then
+    run_step m08_both_committed python3 /root/m08-amd64/writer.py both-committed
+    run_step m08_final python3 /root/m08-amd64/observe.py final "$operation"
 fi
 if [[ $release_span == backup ]]; then
     run_step m06_protective_offsite bash /root/m06-amd64/verify-protective-offsite.sh "$operation"
