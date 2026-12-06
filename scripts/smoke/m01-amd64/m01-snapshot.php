@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 
 try {
     $stage = $argv[1] ?? '';
-    if (! in_array($stage, ['before', 'after_metadata', 'after_pull', 'after', 'post_erasure', 'restored'], true)) {
+    if (! in_array($stage, ['before', 'after_metadata', 'after_pull', 'after_fault', 'after', 'post_erasure', 'restored'], true)) {
         throw new RuntimeException('stage_invalid');
     }
     $state = json_decode((string) file_get_contents('/app/apps/server/storage/app/m01-private.json'), true, 512, JSON_THROW_ON_ERROR);

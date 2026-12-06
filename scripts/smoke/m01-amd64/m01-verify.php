@@ -108,7 +108,7 @@ function m01_attachment_ok(array $record, string $runKey, int $accountId, int $s
 
 try {
     $stage = $argv[1] ?? '';
-    if (! in_array($stage, ['before', 'after_metadata', 'after_pull', 'after', 'post_erasure', 'restored'], true)) {
+    if (! in_array($stage, ['before', 'after_metadata', 'after_pull', 'after_fault', 'after', 'post_erasure', 'restored'], true)) {
         throw new RuntimeException('invalid_stage');
     }
     $state = json_decode((string) file_get_contents(M01_PRIVATE), true, 512, JSON_THROW_ON_ERROR);

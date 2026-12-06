@@ -122,6 +122,8 @@ run_step s3_binary bash "$harness/download-s3.sh"
 run_step s3_start bash "$harness/configure-s3-patch.sh"
 if [[ $release_span == identity ]]; then
     run_step backup_s3_start bash /root/m03-amd64/configure-backup-s3.sh
+elif [[ $release_span == backup ]]; then
+    run_step backup_s3_start bash /root/m06-amd64/configure-backup-s3.sh
 fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
@@ -150,6 +152,8 @@ run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --instal
     --source "$source_tag" --target "$target_tag" "${helper_args[@]}" --ack-disposable
 if [[ $release_span == failures ]]; then
     source /root/m05-amd64/run-faults.sh
+elif [[ $release_span == disk || $release_span == backup ]]; then
+    source /root/m06-amd64/run-fault.sh
 fi
 if [[ $release_span == identity ]]; then
     run_step source_roles_before python3 /root/m03-amd64/collect-source-roles.py before
@@ -211,6 +215,9 @@ run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verif
 run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" "$target_tag"
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+if [[ $release_span == backup ]]; then
+    run_step m06_protective_offsite bash /root/m06-amd64/verify-protective-offsite.sh "$operation"
+fi
 
 # The synthetic erasure deliberately occurs after the protective archive.
 run_step erase_victim docker exec -w /app/apps/server "$web" php /tmp/m01-erase.php after-snapshot
