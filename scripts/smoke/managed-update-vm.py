@@ -233,17 +233,27 @@ class Host:
                   '-f', str(install / 'compose.updater.yml')]
         records = {}
         for service in SERVICES:
-            identifier = run(compose + ['ps', '--all', '--quiet', '--no-trunc', service])
-            if not re.fullmatch(r'[0-9a-f]{64}', identifier):
+            identifiers = run(compose + ['ps', '--all', '--quiet', '--no-trunc', service]).splitlines()
+            if (not identifiers or len(identifiers) > 32 or len(set(identifiers)) != len(identifiers)
+                    or any(not re.fullmatch(r'[0-9a-f]{64}', item) for item in identifiers)):
                 raise Refusal('service_identity_unknown')
-            raw = run(self.docker + ['inspect', '--format',
-                '{"id":{{json .Id}},"image":{{json .Image}},"running":{{json .State.Running}},"project":{{json (index .Config.Labels "com.docker.compose.project")}},"service":{{json (index .Config.Labels "com.docker.compose.service")}}}', identifier])
-            record = self.api.strict_json(raw.encode(), 'service_identity_unknown')
-            if (set(record) != {'id', 'image', 'running', 'project', 'service'} or record['id'] != identifier
-                    or record['project'] != 'wayfindr-self-hosting' or record['service'] != service
-                    or type(record['running']) is not bool or not self.api.DIGEST.fullmatch(record['image'])):
+            regular = []
+            for identifier in identifiers:
+                raw = run(self.docker + ['inspect', '--format',
+                    '{"id":{{json .Id}},"image":{{json .Image}},"running":{{json .State.Running}},"project":{{json (index .Config.Labels "com.docker.compose.project")}},"service":{{json (index .Config.Labels "com.docker.compose.service")}},"oneoff":{{json (index .Config.Labels "com.docker.compose.oneoff")}}}', identifier])
+                record = self.api.strict_json(raw.encode(), 'service_identity_unknown')
+                if (set(record) != {'id', 'image', 'running', 'project', 'service', 'oneoff'}
+                        or record['id'] != identifier or record['project'] != 'wayfindr-self-hosting'
+                        or record['service'] != service or type(record['oneoff']) is not str
+                        or record['oneoff'] not in {'True', 'False'}
+                        or type(record['running']) is not bool or type(record['image']) is not str
+                        or not self.api.DIGEST.fullmatch(record['image'])):
+                    raise Refusal('service_identity_unknown')
+                if record['oneoff'] == 'False':
+                    regular.append({key: record[key] for key in ('id', 'image', 'running')})
+            if len(regular) != 1:
                 raise Refusal('service_identity_unknown')
-            records[service] = {key: record[key] for key in ('id', 'image', 'running')}
+            records[service] = regular[0]
         return records
 
 
