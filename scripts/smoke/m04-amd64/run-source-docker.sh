@@ -47,6 +47,10 @@ run_step() {
               printf 'M04_OWNER_ROLE %s inspect_unavailable\n' "$role" >&2
             fi
           done
+          if [[ $owner == source-build ]]; then
+            python3 "$harness/classify_source_build_failure.py" ||
+              printf 'M04_SOURCE_BUILD_REVERB_DIAG unavailable\n' >&2
+          fi
         fi
       fi
     fi
