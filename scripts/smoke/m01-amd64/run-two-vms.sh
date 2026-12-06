@@ -346,6 +346,7 @@ elif [[ $span == long ]]; then
     refused-source-wss.json native-after_fault.json m08-source-roles-before.json
     m08-writer-init.json m08-writer-timeout-start.json m08-writer-timeout-held.json
     m08-writer-timeout-commit.json m08-timeout-held.json m08-timeout-recovered.json
+    m08-timeout-oneoff-cleanup.json
     m08-writer-settled-start.json m08-writer-settled-held.json
     m08-writer-settled-commit.json m08-settled-drained.json
     m08-writers-both-committed.json m08-long-jobs.json

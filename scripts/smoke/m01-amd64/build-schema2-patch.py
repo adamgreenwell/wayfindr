@@ -266,7 +266,8 @@ elif span == 'restart':
     scenario_receipts+=('helper-upgrade.json',)
 if span == 'long':
     scenario_receipts+=('helper-upgrade.json','m08-long-jobs.json','m08-timeout-held.json',
-                        'm08-timeout-recovered.json','m08-settled-drained.json',
+                        'm08-timeout-recovered.json','m08-timeout-oneoff-cleanup.json',
+                        'm08-settled-drained.json',
                         'm08-writer-timeout-commit.json','m08-writer-settled-commit.json')
 scenario['observer_receipt_sha256']=sha_many(*scenario_receipts)
 scenario['source_artifact_id']='artifact-1'
