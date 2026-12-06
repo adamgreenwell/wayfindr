@@ -133,7 +133,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == migration ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -215,19 +215,23 @@ elif [[ $release_span == conflict ]]; then
         --base "$origin" --kind conflict
     run_step m07_arm_pull bash /root/m07-amd64/docker-pull-gate.sh arm "$target_index"
 fi
-run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
-if [[ $release_span == conflict ]]; then
-    run_step m07_pull_held bash /root/m07-amd64/docker-pull-gate.sh held
-    run_step m07_conflict python3 /root/m07-amd64/operator-requests.py conflict \
-        --base "$origin" --kind conflict
-    run_step m07_roles_after_refusal python3 /root/m07-amd64/collect-source-roles.py after_fault
-    run_step m07_fixture_after_refusal docker exec -w /app/apps/server "$web" \
-        php /tmp/m01-verify.php after_fault
-    run_step m07_snapshot_after_refusal python3 "$harness/collect-stage.py" after_fault
-    run_step m07_source_support bash "$harness/run-support-loop-patch.sh" \
-        refused_source "$proof/operator/password.txt" "$source_tag"
-    run_step m07_source_wss bash "$harness/verify-restored-wss.sh" refused_source
-    run_step m07_release_pull bash /root/m07-amd64/docker-pull-gate.sh release
+if [[ $release_span == migration ]]; then
+    run_step m12_interrupted_migration python3 /root/m12-amd64/run-interrupted.py
+else
+    run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+    if [[ $release_span == conflict ]]; then
+        run_step m07_pull_held bash /root/m07-amd64/docker-pull-gate.sh held
+        run_step m07_conflict python3 /root/m07-amd64/operator-requests.py conflict \
+            --base "$origin" --kind conflict
+        run_step m07_roles_after_refusal python3 /root/m07-amd64/collect-source-roles.py after_fault
+        run_step m07_fixture_after_refusal docker exec -w /app/apps/server "$web" \
+            php /tmp/m01-verify.php after_fault
+        run_step m07_snapshot_after_refusal python3 "$harness/collect-stage.py" after_fault
+        run_step m07_source_support bash "$harness/run-support-loop-patch.sh" \
+            refused_source "$proof/operator/password.txt" "$source_tag"
+        run_step m07_source_wss bash "$harness/verify-restored-wss.sh" refused_source
+        run_step m07_release_pull bash /root/m07-amd64/docker-pull-gate.sh release
+    fi
 fi
 
 terminal=false
