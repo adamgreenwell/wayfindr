@@ -18,8 +18,10 @@ try {
     $run = App\Models\BackupRun::query()->where('archive_path', $path)
         ->where('status', App\Models\BackupRun::STATUS_SUCCEEDED)->sole();
     $key = $run->offsite_key;
+    $expectedKey = '~^wayfindr-backups/[a-f0-9]{16}/protective/'.preg_quote($operation, '~')
+        .'/wayfindr-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{6}\.tar\.gz$~D';
     if ($run->offsite_disk !== 'backups' || ! is_string($key)
-        || ! preg_match('~^wayfindr-backups/[a-f0-9]{16}/wayfindr-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{6}\.tar\.gz$~D', $key)) {
+        || ! preg_match($expectedKey, $key)) {
         throw new RuntimeException('offsite_record_invalid');
     }
     $local = file_get_contents($path);
