@@ -29,6 +29,40 @@ run_step() {
     elif grep -Eiq 'rate.limit|too many requests' "$log"; then category=rate_limited
     elif grep -Eiq '404|not found' "$log"; then category=not_found
     fi
+    if [[ "$name" == observer_adopt ]]; then
+        # The published observer emits a fixed refusal code as JSON. Keep its
+        # private log in the guest and expose only these non-sensitive codes.
+        local observer_reason
+        observer_reason=$(python3 - "$log" <<'PY'
+import json
+import sys
+
+allowed = {
+    'published_artifacts_unavailable', 'source_identity_mismatch',
+    'operation_already_active', 'helper_identity_unverified',
+    'helper_provenance_unverified', 'disposable_marker_invalid',
+    'observation_unavailable',
+}
+with open(sys.argv[1], 'rb') as source:
+    source.seek(0, 2)
+    source.seek(max(0, source.tell() - 8192))
+    lines = source.read().decode('utf-8', errors='replace').splitlines()
+for line in reversed(lines):
+    try:
+        result = json.loads(line)
+    except ValueError:
+        continue
+    if (isinstance(result, dict) and result.get('schema') == 1
+            and result.get('qualification') is False
+            and result.get('status') == 'blocked'
+            and isinstance(result.get('reason'), str)
+            and result['reason'] in allowed):
+        print(result['reason'])
+        break
+PY
+        )
+        if [[ -n "$observer_reason" ]]; then category=$observer_reason; fi
+    fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"
 }
