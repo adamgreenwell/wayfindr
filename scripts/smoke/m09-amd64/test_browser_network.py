@@ -84,7 +84,10 @@ class BrowserNetworkTest(unittest.TestCase):
                 self.assertEqual(_action, 'status')
                 self.assertEqual(_operation, operation)
                 request_id = (work / 'start-request-id.txt').read_text()
-                revision, phase = (7, 'downloading') if not observations else (8, 'protecting')
+                # The first checkpoint can remain unchanged through a slow
+                # artifact download before the host writes its next revision.
+                revision, phase = ((7, 'downloading') if len(observations) <= 150
+                                   else (8, 'protecting'))
                 observations.append(revision)
                 return {'generation': generation,
                         'operation': {'operation_id': operation, 'plan_id': plan,
@@ -100,6 +103,7 @@ class BrowserNetworkTest(unittest.TestCase):
             with patch.object(MODULE, 'PROOF', root), \
                  patch.object(MODULE, 'Browser', Browser), \
                  patch.object(MODULE, 'helper', helper), \
+                 patch.object(MODULE.time, 'sleep', return_value=None), \
                  patch.object(MODULE.socket, 'create_connection', return_value=Context()), \
                  patch.object(MODULE.ssl, 'create_default_context', return_value=TLSContext()):
                 MODULE.disconnect('https://127.0.0.1:8443', work)
@@ -117,6 +121,7 @@ class BrowserNetworkTest(unittest.TestCase):
             self.assertFalse(receipt['http_response_read'])
             self.assertEqual(receipt['host_acceptance_revision'], 7)
             self.assertEqual(receipt['post_disconnect_revision'], 8)
+            self.assertGreater(len(observations), 150)
 
     def test_fresh_reconnect_uses_reads_and_rejects_duplicate_start_event(self):
         with tempfile.TemporaryDirectory() as temporary:

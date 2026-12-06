@@ -156,7 +156,9 @@ def disconnect(base, work):
             tls.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))
 
     continued = None
-    for _ in range(150):
+    # The parent source runner gives a healthy update fifteen minutes to settle.
+    # Artifact download and preparation can hold one revision for most of it.
+    for _ in range(180):
         observed = helper('status', operation_id)
         op = observed['operation']
         assert op['operation_id'] == operation_id and observed['generation'] == first['generation']
@@ -164,8 +166,8 @@ def disconnect(base, work):
             assert op['phase'] in ACTIVE | {'succeeded'}
             continued = {'phase': op['phase'], 'revision': op['revision']}
             break
-        time.sleep(0.2)
-    assert continued is not None, 'Host did not advance after browser disconnect within 30 seconds'
+        time.sleep(5)
+    assert continued is not None, 'Host did not advance after browser disconnect within fifteen minutes'
     save(PROOF / 'browser-disconnect.json', {
         'schema': 1, 'case': 'browser_network_loss', 'operation_id': operation_id,
         'plan_id': plan_id, 'start_request_id': request_id,
