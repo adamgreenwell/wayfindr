@@ -123,7 +123,7 @@ run_step snapshot_before python3 "$harness/collect-stage.py" before
 
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
-    --source "$source_tag" --target "$target_tag" --helper-release v1.7.0 --ack-disposable
+    --source "$source_tag" --target "$target_tag" --helper-release "$source_tag" --ack-disposable
 run_step operator_plan python3 "$harness/m01-patch-operator.py" plan --base "$origin" --work "$proof/operator"
 operation=$(cat "$proof/operator/operation-id.txt")
 # The published observer requires a root-owned, non-writable ancestor chain;

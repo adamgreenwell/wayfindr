@@ -20,12 +20,12 @@ done
 [[ -s $proof/source-caddy-private-before.tar.gz && -s $proof/source-image.json ]]
 [[ -s $proof/seaweedfs-4.55-linux-amd64.tar.gz ]]
 [[ -s /etc/caddy/Caddyfile && -s /usr/local/share/ca-certificates/wayfindr-m01-lab.crt ]]
-[[ -s /root/wayfindr-v1.7.0-distribution/scripts/self-host/protection_archive.py ]]
+[[ -s /root/wayfindr-source-distribution/scripts/self-host/protection_archive.py ]]
 install -d -m 0700 "$handoff"
 cp "$protection/archive.tar.gz" "$handoff/archive.tar.gz"
 cp "$protection/receipt.json" "$handoff/receipt.json"
 cp "$protection/keys.json" "$handoff/keys.json"
-cp /root/wayfindr-v1.7.0-distribution/scripts/self-host/protection_archive.py "$handoff/protection_archive.py"
+cp /root/wayfindr-source-distribution/scripts/self-host/protection_archive.py "$handoff/protection_archive.py"
 cp "$proof/source-image.json" "$handoff/source-image.json"
 for stage in before after post_erasure; do
     cp "$proof/native-$stage.json" "$handoff/native-$stage.json"
