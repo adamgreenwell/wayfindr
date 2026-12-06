@@ -96,14 +96,28 @@ for line in reversed(lines):
 PY
         )
         if [[ -n "$observer_reason" ]]; then category=$observer_reason; fi
+        if [[ "$name" == observer_plan && ${release_span:-} == long &&
+              "$category" == service_identity_unknown ]]; then
+            local role_diagnostics
+            role_diagnostics=$(python3 /root/m08-amd64/diagnose-service-identity.py 2>/dev/null || true)
+            grep -E '^M08_SERVICE_ROLE (web|queue|backup-queue|scheduler|reverb) (compose_unavailable|missing|multiple|id_malformed|inspect_unavailable|inspect_invalid|id_mismatch|project_mismatch|service_mismatch|running_invalid|image_invalid|valid_running|valid_stopped)$' \
+                <<<"$role_diagnostics" >&2 || true
+        fi
     fi
-    if [[ "$name" == operator_plan ]]; then
+    if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
-        local plan_state
+        local plan_state plan_step plan_http
         plan_state=$(grep -E '^M01_PLAN_STATE (accepted|preparing|blocked|reconciliation_required|unknown)/(accepted|prepare_started|plan_reported|unknown)/(prepare_failed|prepare_timeout|prepare_unavailable|prepare_output_invalid|prerequisites_unmet|identity_unverified|no_update_required|configuration_changed|execution_not_available|reconciliation_required|interrupted_prepare|other)$' "$log" | tail -1 || true)
         if [[ -n "$plan_state" ]]; then
             printf '%s\n' "$plan_state" >&2
             category=plan_unsettled
+        fi
+        plan_step=$(grep -E '^M01_PLAN_STEP (workdir|csrf|reauthenticate|capabilities|submit|settle|review)$' "$log" | tail -1 || true)
+        if [[ -n "$plan_step" ]]; then printf '%s\n' "$plan_step" >&2; fi
+        plan_http=$(grep -E '^M01_PLAN_HTTP (console|reauthenticate|capabilities|submit|status|review)/(400|401|403|404|409|419|422|429|500|502|503|504|other)/(installation_ineligible|managed_update_busy|metadata_rate_limited|metadata_unavailable|operation_already_active|reauthentication_required|plan_not_ready|identity_unverified|configuration_changed|execution_not_available|other)$' "$log" | tail -1 || true)
+        if [[ -n "$plan_http" ]]; then
+            printf '%s\n' "$plan_http" >&2
+            category=plan_http_refused
         fi
     fi
     if [[ "$name" == identity_guidance ]]; then
