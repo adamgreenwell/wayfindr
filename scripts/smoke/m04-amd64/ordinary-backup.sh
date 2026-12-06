@@ -15,8 +15,9 @@ grep -Fxq 'Backup complete.' "$proof/ordinary-backup-private.log"
 remote_key=$(sed -n 's/^  Offsite copy uploaded to \[backups\]: //p' \
   "$proof/ordinary-backup-private.log")
 [[ $remote_key =~ ^wayfindr-backups/[a-f0-9]{16}/wayfindr-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{6}\.tar\.gz$ ]]
-name=${remote_key##*/}
-docker cp "$web:/tmp/m04-backup/$name" "$proof/archive.tar.gz"
+# BackupService writes the local archive below its per-install prefix, which
+# is also the offsite key for this ordinary backup.
+docker cp "$web:/tmp/m04-backup/$remote_key" "$proof/archive.tar.gz"
 archive_sha=$(sha256sum "$proof/archive.tar.gz" | cut -d' ' -f1)
 archive_bytes=$(stat -c %s "$proof/archive.tar.gz")
 [[ $archive_sha =~ ^[a-f0-9]{64}$ && $archive_bytes -gt 1000 ]]
