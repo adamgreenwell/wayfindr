@@ -30,7 +30,9 @@ run_step() {
         printf 'M03 restore stage passed: %s\n' "$name"
     else
         local code=$?
-        if [[ $name == caddy_custody ]]; then
+        if [[ $name == handoff_check ]]; then
+            m03_caddy_emit_handoff_reason "$log"
+        elif [[ $name == caddy_custody ]]; then
             m03_caddy_emit_archive_marks "$log"
             grep -E '^M03_CADDY_STAGE (stop|remove|extract|ownership|install_config|install_ca|refresh_trust|validate|start|expected_leaf|leaf_readback|leaf_verify) failed \([0-9]{1,3}\)$' "$log" 2>/dev/null | tail -1 >&2 || true
             grep -E '^M03_CADDY_EXTRACT_REASON (archive_unavailable|destination_missing|archive_corrupt|archive_probe_unavailable|extract_output_unavailable|no_space|permission_denied|path_conflict|read_only|metadata_restore|path_missing|unclassified)$' "$log" 2>/dev/null | tail -1 >&2 || true
@@ -76,7 +78,7 @@ caddy_step() {
 }
 
 check_bundle() {
-    python3 - "$bundle" "$bundle.sha256" "$proof/handoff" <<'PY'
+    if ! python3 - "$bundle" "$bundle.sha256" "$proof/handoff" <<'PY'
 import hashlib,os,pathlib,re,sys,tarfile
 bundle,checksum,out=map(pathlib.Path,sys.argv[1:])
 expected=checksum.read_text().strip()
@@ -98,13 +100,27 @@ with tarfile.open(bundle,'r:gz') as archive:
             while data:=source.read(1024*1024):
                 dest.write(data)
 PY
-    operation=$(jq -er .operation_id "$proof/handoff/identity-refusal-receipt.json")
-    [[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+    then
+        printf 'M03_HANDOFF_REASON bundle_extract_failed\n' >&2
+        return 1
+    fi
+    operation=$(jq -er .operation_id "$proof/handoff/identity-refusal-receipt.json") || {
+        printf 'M03_HANDOFF_REASON operation_invalid\n' >&2
+        return 1
+    }
+    m03_caddy_require_operation "$operation" || return 1
     PYTHONDONTWRITEBYTECODE=1 python3 /root/m03-amd64/check-handoff.py \
-        "$proof/handoff" "$operation" >/dev/null
-    caddy_expected_sha=$(jq -er \
-        '.files["source-caddy-private-before.tar.gz"] | select(test("^[0-9a-f]{64}$"))' \
-        "$proof/handoff/handoff-files.json")
+        "$proof/handoff" "$operation" >/dev/null || {
+        printf 'M03_HANDOFF_REASON handoff_validation_failed\n' >&2
+        return 1
+    }
+    # run_step invokes this function in an if condition, so Bash ignores
+    # errexit here. Each handoff check must fail explicitly.
+    if ! caddy_expected_sha=$(m03_caddy_manifest_sha \
+        "$proof/handoff/handoff-files.json"); then
+        printf 'M03_HANDOFF_REASON caddy_hash_unavailable\n' >&2
+        return 1
+    fi
     printf '%s\n' "$operation" >"$proof/operation-id.txt"
 }
 
