@@ -336,7 +336,8 @@ elif [[ $span == duplicate || $span == conflict ]]; then
 elif [[ $m13 == true ]]; then
   source_receipts+=(target-image.json helper-upgrade.json m13-source-roles.json
     m13-fault.json m13-held-fixture.json m13-held.json m13-repair.json
-    m13-recovered.json updated-source-wss.json support-loop-updated_source.json)
+    m13-recovered.json m13-broadcast-auth.json updated-source-wss.json
+    support-loop-updated_source.json)
   if [[ $span == stale ]]; then
     source_receipts+=(m13-queue-stop-intent.json m13-queue-stopped.json)
   fi

@@ -75,7 +75,8 @@ def source_roles():
 
 def target_roles(operation):
     ids = command('docker', 'ps', '-a', '-q', '--no-trunc',
-                  '--filter', 'label=io.wayfindr.managed-operation=' + operation)
+                  '--filter', 'label=io.wayfindr.managed-operation=' + operation,
+                  '--filter', 'label=com.docker.compose.oneoff=False')
     target_image = read('target-image.json')['local_image_id']
     result = {}
     for cid in ids.splitlines():
@@ -359,6 +360,13 @@ def recovered(operation, kind):
     assert all(wss[key] is True for key in
                ('configured_wss', 'private_subscription_authenticated',
                 'published_nonce_received', 'peer_verification'))
+    auth = read('m13-broadcast-auth.json')
+    assert auth['schema'] == 1 and auth['stage'] == 'updated_source'
+    assert auth['operation_id'] == operation
+    assert auth['auth_status'] == 200 and auth['unauthenticated_status'] == 401
+    assert all(auth[key] is True for key in
+               ('browser_session_authenticated', 'private_conversation_authorized',
+                'auth_response_format_verified', 'unauthenticated_request_refused'))
     save('m13-recovered.json', {'schema': 1, 'scenario': SCENARIOS[kind],
                                 'operation_id': operation, 'phase': op['phase'],
                                 'checkpoint': op['checkpoint'], 'revision': op['revision'],
@@ -368,6 +376,7 @@ def recovered(operation, kind):
                                 'holds_released': True, 'all_nine_invariants_verified': True,
                                 'source_proxy_and_tls_restored': True,
                                 'target_support_and_private_wss_verified': True,
+                                'user_session_broadcast_authorization_verified': True,
                                 'recovered_at': now()})
 
 

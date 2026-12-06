@@ -271,6 +271,7 @@ run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
 if [[ $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
     run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source
+    run_step m13_broadcast_auth python3 /root/m13-amd64/verify-broadcast-auth.py "$operation"
     run_step m13_recovered python3 /root/m13-amd64/fault.py recovered "$operation" "$release_span"
 fi
 if [[ $release_span == backup ]]; then

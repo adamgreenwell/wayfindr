@@ -23,8 +23,9 @@ Each run requires `recovery_required` on the original operation, both holds,
 archive custody, and a migration receipt before repair. A direct fixture check
 reads the held target data. `recover-apply` must succeed on that same operation;
 the target role IDs, migration receipt, and archive stay bound. The updated
-source then passes the support loop, nine invariant snapshot, and configured
-private WSS probe. A separate VM restores the original archive, repeats the
+source then passes the support loop, nine invariant snapshot, configured
+private WSS probe, and a real agent-session `/broadcasting/auth` check with an
+unauthenticated refusal. A separate VM restores the original archive, repeats the
 snapshot and WSS checks, and passes a cold boot with a changed boot ID.
 
 Only bounded JSON receipts enter the public artifact directory. The credential,

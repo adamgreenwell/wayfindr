@@ -52,6 +52,7 @@ source, target = read('source-image.json'), read('target-image.json')
 before, after, erased, restored = (read('native-' + stage + '.json') for stage in
                                    ('before', 'after', 'post_erasure', 'restored'))
 updated_wss = read('updated-source-wss.json')
+auth = read('m13-broadcast-auth.json')
 restored_wss = read('restored-wss.json')
 boot = read('restore-post-restart-boot.json')
 op = held['operation']
@@ -83,7 +84,8 @@ assert final['executor_generation'] == projected['generation']
 assert all(recovered[key] is True for key in
            ('same_operation', 'same_target_role_ids', 'migration_receipt_unchanged',
             'archive_custody_unchanged', 'holds_released', 'all_nine_invariants_verified',
-            'source_proxy_and_tls_restored', 'target_support_and_private_wss_verified'))
+            'source_proxy_and_tls_restored', 'target_support_and_private_wss_verified',
+            'user_session_broadcast_authorization_verified'))
 assert recovered['phase'] == 'succeeded' and recovered['checkpoint'] == 'serving_verified'
 assert recovered['revision'] == final['revision']
 assert roles_before['schema'] == 1 and roles_before['roles'] == held['source_roles'] == projected['source_role_ids']
@@ -132,6 +134,13 @@ for wss, stage in ((updated_wss, 'updated_source'), (restored_wss, 'independent_
     assert all(wss[key] is True for key in
                ('configured_wss', 'private_subscription_authenticated',
                 'published_nonce_received', 'peer_verification'))
+assert auth['schema'] == 1 and auth['stage'] == 'updated_source'
+assert auth['operation_id'] == op['operation_id']
+assert auth['auth_status'] == 200 and auth['unauthenticated_status'] == 401
+assert all(auth[key] is True for key in
+           ('browser_session_authenticated', 'private_conversation_authorized',
+            'auth_response_format_verified', 'unauthenticated_request_refused'))
+assert held['held_at'] <= auth['verified_at'] <= recovered['recovered_at']
 assert fault['armed_at'] <= held['held_at'] <= repair['repaired_at'] <= recovered['recovered_at']
 assert before['app_snapshot']['observed_at_utc'] <= fault['armed_at']
 assert held['held_at'] <= after['app_snapshot']['observed_at_utc'] <= recovered['recovered_at']
@@ -154,7 +163,8 @@ scenario['synthetic_before'] = {key: value['before'] for key, value in report['s
 scenario['synthetic_after'] = {key: value['after'] for key, value in report['synthetic']['invariants'].items()}
 scenario['observer_receipt_sha256'] = sha_many(
     'm13-fault.json', 'm13-held-fixture.json', 'm13-held.json',
-    'm13-repair.json', 'm13-recovered.json', 'updated-source-wss.json')
+    'm13-repair.json', 'm13-recovered.json', 'updated-source-wss.json',
+    'm13-broadcast-auth.json')
 serving = scenario['serving']
 serving.update(posture='maintenance', artifact_id=None, postgres_verified=True,
                redis_verified=True, configured_origin_verified=False,
@@ -172,7 +182,8 @@ report['scenarios'] = [scenario]
 report['run_id'] = str(uuid.uuid5(uuid.NAMESPACE_URL,
                                   'wayfindr-m13-amd64-' + kind + '-' + op['operation_id']))
 report['environments'][0]['observer_receipt_sha256'] = sha_many(
-    'native-before.json', 'm13-held.json', 'native-after.json')
+    'native-before.json', 'm13-held.json', 'native-after.json',
+    'm13-broadcast-auth.json')
 assert report['backup']['archive_sha256'] == report['restore']['archive_sha256']
 assert report['restore']['artifact_id'] == 'artifact-1'
 assert report['restore']['independent_vm'] is True and report['restore']['succeeded'] is True
@@ -190,7 +201,8 @@ detail = {
                  'recovered_revision': final['revision'], 'holds_released': True,
                  'same_target_role_ids': True, 'migration_receipt_unchanged': True,
                  'archive_custody_unchanged': True, 'all_nine_invariants_verified': True,
-                 'target_private_wss_verified': True},
+                 'target_private_wss_verified': True,
+                 'user_session_broadcast_authorization_verified': True},
     'independent_restore': {'distinct_machine': True, 'cold_boot_changed_boot_id': True,
                             'source_archive_sha256': report['backup']['archive_sha256'],
                             'all_nine_invariants_verified': True,
