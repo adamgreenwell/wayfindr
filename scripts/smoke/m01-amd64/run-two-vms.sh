@@ -253,7 +253,7 @@ copy_harness() {
   elif [[ $span == disk || $span == backup ]]; then
     guest_ssh 'sudo install -d -m 0700 /root/m06-amd64 && sudo cp -a /home/evidence/m06-amd64/. /root/m06-amd64/ && sudo chmod -R go-rwx /root/m06-amd64'
   elif [[ $span == restart ]]; then
-    guest_ssh 'sudo install -d -m 0700 /root/m10-amd64 && sudo cp -a /home/evidence/m10-amd64/. /root/m10-amd64/ && sudo chmod -R go-rwx /root/m10-amd64'
+    guest_ssh 'sudo install -d -m 0700 /root/m10-amd64 && sudo cp -a /home/evidence/m10-amd64/. /root/m10-amd64/ && sudo chown -R root:root /root/m10-amd64 && sudo chmod -R go-rwx /root/m10-amd64'
   fi
   guest_ssh "sudo sh -c 'printf %s $store > /root/m01-amd64/store'"
   guest_ssh "sudo sh -c 'printf %s $span > /root/m01-amd64/span'"
