@@ -19,9 +19,9 @@ from uuid import uuid4
 
 span = Path('/root/m01-amd64/span').read_text().strip()
 assert span in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'backup',
-                'network', 'restart', 'long', 'duplicate', 'conflict', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'}
+                'network', 'restart', 'long', 'duplicate', 'conflict', 'reboot', 'migration', 'm14', 'm15', 'stale', 'origin', 'realtime'}
 pair_name = ('patch' if span in {'failures', 'disk', 'backup', 'network', 'duplicate', 'conflict'}
-             else 'identity' if span in {'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'} else span)
+             else 'identity' if span in {'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'} else 'minor' if span == 'm15' else span)
 pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[pair_name]
 
 

@@ -163,7 +163,9 @@ if [[ $release_span == skipped || $release_span == identity || $release_span == 
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
 run_step operator_setup python3 "$harness/m01-patch-operator.py" setup --base "$origin" --work "$proof/operator"
-run_step enrolled_source bash "$harness/verify-enrolled-patch.sh"
+if [[ $release_span != m15 ]]; then
+    run_step enrolled_source bash "$harness/verify-enrolled-patch.sh"
+fi
 
 web=wayfindr-self-hosting-web-1
 for script in m01-fixture.php m01-verify.php m01-erase.php m01-snapshot.php; do
@@ -184,10 +186,29 @@ fi
 if [[ $release_span == skipped ]]; then
     run_step skipped_publication python3 "$harness/verify-skipped-published.py"
 fi
+if [[ $release_span == m15 ]]; then
+    # A real, pre-Start Plan leaves a durable blocked record without applying
+    # or interrupting the source. A separate session keeps the later Start's
+    # request identity independent of this old-helper journal record.
+    install -d -m 0700 "$proof/operator-old"
+    install -m 0600 "$proof/operator/password.txt" "$proof/operator-old/password.txt"
+    install -m 0600 "$proof/operator/cookies.txt" "$proof/operator-old/cookies.txt"
+    run_step m15_old_plan python3 "$harness/m01-patch-operator.py" plan --base "$origin" --work "$proof/operator-old"
+    run_step m15_old_journal_before python3 /root/m15-amd64/journal.py before --base "$origin"
+    run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
+    run_step m15_old_journal_after python3 /root/m15-amd64/journal.py after --base "$origin"
+    run_step m15_fixture_after_upgrade docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php after_fault
+    run_step m15_snapshot_after_upgrade python3 "$harness/collect-stage.py" after_fault
+    run_step enrolled_source bash "$harness/verify-enrolled-patch.sh"
+    helper_args=(--helper-release v1.7.2 --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
+fi
 
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
     --source "$source_tag" --target "$target_tag" "${helper_args[@]}" --ack-disposable
+if [[ $release_span == m15 ]]; then
+    run_step m15_helper_provenance python3 /root/m15-amd64/helper-proof.py
+fi
 if [[ $release_span == restart ]]; then
     run_step m10_early_restarts python3 /root/m10-amd64/run-restarts.py early
 fi

@@ -10,11 +10,33 @@ guest_ca=/usr/local/share/ca-certificates/wayfindr-m01-lab.crt
 app_url="https://$(cat "$proof_dir/guest-ip"):8443"
 web_id=$("${compose[@]}" ps -q web)
 expected_helper=0.11.0
-if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 || $release_span == stale || $release_span == origin || $release_span == realtime ]]; then expected_helper=0.11.1; fi
+if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 || $release_span == m15 || $release_span == stale || $release_span == origin || $release_span == realtime ]]; then expected_helper=0.11.1; fi
 systemctl is-active --quiet wayfindr-updater.service
-/usr/local/bin/wayfindr-updater history --json | jq -e '(.operations | length) == 0 and .active_operation == null'
-"${compose[@]}" exec -T web php artisan wayfindr:updater-status --json </dev/null |
-    jq -e --arg helper "$expected_helper" '.status | select(.active_operation==null and .operation==null and .helper_version==$helper) | {helper_version, authenticated_status:true, active_operation, operation}' >"$proof_dir/application-helper-status.json"
+if [[ $release_span == m15 ]]; then
+    old_operation=$(jq -er .operation_id "$proof_dir/m15-old-journal-after.json")
+    old_plan=$(jq -er .plan_id "$proof_dir/m15-old-journal-after.json")
+    /usr/local/bin/wayfindr-updater history --json |
+        jq -e --arg id "$old_operation" --arg plan "$old_plan" \
+            '(.operations | length)==1 and .active_operation==null and
+             .operations[0].operation_id==$id and .operations[0].plan_id==$plan and
+             .operations[0].phase=="blocked" and .operations[0].checkpoint=="plan_reported" and
+             .operations[0].error=="execution_not_available" and .operations[0].mutation_started==false' \
+        >/dev/null
+    "${compose[@]}" exec -T web php artisan wayfindr:updater-status --json </dev/null |
+        jq -e --arg helper "$expected_helper" --arg id "$old_operation" --arg plan "$old_plan" \
+            '.status | select(.active_operation==null and .helper_version==$helper and
+                              .operation.operation_id==$id and .operation.plan_id==$plan and
+                              .operation.phase=="blocked" and .operation.checkpoint=="plan_reported" and
+                              .operation.error=="execution_not_available" and
+                              .operation.mutation_started==false) |
+             {helper_version, authenticated_status:true, active_operation,
+              operation:(.operation | {operation_id,request_id,plan_id,phase,checkpoint,error,revision,mutation_started})}' \
+        >"$proof_dir/application-helper-status.json"
+else
+    /usr/local/bin/wayfindr-updater history --json | jq -e '(.operations | length) == 0 and .active_operation == null'
+    "${compose[@]}" exec -T web php artisan wayfindr:updater-status --json </dev/null |
+        jq -e --arg helper "$expected_helper" '.status | select(.active_operation==null and .operation==null and .helper_version==$helper) | {helper_version, authenticated_status:true, active_operation, operation}' >"$proof_dir/application-helper-status.json"
+fi
 
 # Use the installed reviewed helper’s own isolated capture and origin verifier;
 # keep effective key bytes only in memory on this guest and emit only verdicts.
