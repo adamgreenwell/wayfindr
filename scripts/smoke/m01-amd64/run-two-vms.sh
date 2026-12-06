@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
-# Run one published AMD64/classic M01 patch in separate source and restore VMs.
+# Run one published AMD64 M01 patch in separate source and restore VMs.
 set -euo pipefail
+
+store=${WAYFINDR_M01_AMD64_STORE:-classic}
+[[ $store == classic || $store == containerd ]]
+if [[ $store == classic ]]; then
+  store_label='classic overlay2'
+  template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json
+else
+  store_label='containerd'
+  template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-containerd-schema2.json
+fi
 
 if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -m)" != x86_64 ]]; then
   echo 'This probe requires a GitHub-hosted AMD64 Linux runner.' >&2
@@ -106,8 +116,9 @@ EOF
 }
 
 check_docker_guest() {
-  guest_ssh 'sudo bash -s' <<'GUEST'
+  guest_ssh "sudo env WAYFINDR_M01_STORE=$store bash -s" <<'GUEST'
 set -euo pipefail
+[[ $WAYFINDR_M01_STORE == classic || $WAYFINDR_M01_STORE == containerd ]]
 export DEBIAN_FRONTEND=noninteractive
 stage=guest_disk
 trap 'printf "Docker guest preflight failed at %s.\n" "$stage" >&2' ERR
@@ -133,25 +144,30 @@ stage=docker_version
 apt-cache madison docker-ce | awk '{print $3}' | grep -Fqx "$docker_version"
 stage=docker_install
 install -d -m 0755 /etc/docker
-printf '%s\n' '{"features":{"containerd-snapshotter":false},"storage-driver":"overlay2"}' >/etc/docker/daemon.json
+if [[ $WAYFINDR_M01_STORE == classic ]]; then
+  printf '%s\n' '{"features":{"containerd-snapshotter":false},"storage-driver":"overlay2"}' >/etc/docker/daemon.json
+else
+  printf '%s\n' '{"features":{"containerd-snapshotter":true}}' >/etc/docker/daemon.json
+fi
 apt-get install -y -qq --no-install-recommends "docker-ce=$docker_version" "docker-ce-cli=$docker_version" containerd.io docker-buildx-plugin docker-compose-plugin
 stage=docker_service
 systemctl enable --now docker.service
 systemctl restart docker.service
 test "$(systemctl is-active docker)" = active
-stage=classic_store
-docker info --format '{{json .}}' | python3 -c 'import json,sys; info=json.load(sys.stdin); status=dict(info["DriverStatus"] or ()); assert info["Driver"]=="overlay2" and "driver-type" not in status'
+stage=image_store
+docker info --format '{{json .}}' | python3 -c 'import json,os,sys; info=json.load(sys.stdin); status=dict(info["DriverStatus"] or ()); store=os.environ["WAYFINDR_M01_STORE"]; assert (info["Driver"]=="overlay2" and "driver-type" not in status) if store=="classic" else status.get("driver-type")=="io.containerd.snapshotter.v1"'
 stage=empty_inventory
 test -z "$(docker ps -aq)"
 stage=report
 python3 - <<'PY'
 import json
+import os
 import shutil
 import subprocess
 print(json.dumps({
     'engine': subprocess.check_output(['docker', 'version', '--format', '{{.Server.Version}}'], text=True).strip(),
     'compose': subprocess.check_output(['docker', 'compose', 'version', '--short'], text=True).strip(),
-    'store': 'classic overlay2',
+    'store': 'classic overlay2' if os.environ['WAYFINDR_M01_STORE']=='classic' else 'containerd',
     'free_bytes': shutil.disk_usage('/var/lib').free,
     'empty': True,
 }, sort_keys=True))
@@ -178,6 +194,7 @@ copy_harness() {
   scp "${scp_options[@]}" scripts/smoke/support-loop.sh evidence@127.0.0.1:m01-amd64/support-loop.sh
   scp "${scp_options[@]}" scripts/self-host/update_vm_preflight.py evidence@127.0.0.1:m01-amd64/scoped-public-fetch.py
   guest_ssh 'sudo install -d -m 0700 /root/m01-amd64 && sudo cp -a /home/evidence/m01-amd64/. /root/m01-amd64/ && sudo chmod -R go-rwx /root/m01-amd64'
+  guest_ssh "sudo sh -c 'printf %s $store > /root/m01-amd64/store'"
 }
 
 public_receipt() {
@@ -256,10 +273,10 @@ stop_guest
 
 python3 scripts/smoke/m01-amd64/build-schema2-patch.py \
   --evidence-dir "$workdir/public" \
-  --template docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json \
-  --output "$workdir/public/m01-amd64-classic-schema2.json"
+  --template "$template" --store "$store" \
+  --output "$workdir/public/m01-amd64-$store-schema2.json"
 set +e
-validation=$(python3 scripts/self-host/update_vm_evidence.py "$workdir/public/m01-amd64-classic-schema2.json" 2>&1)
+validation=$(python3 scripts/self-host/update_vm_evidence.py "$workdir/public/m01-amd64-$store-schema2.json" 2>&1)
 validation_code=$?
 set -e
 if [[ $validation_code != 2 ]] || ! python3 - "$validation" <<'PY'
@@ -274,14 +291,14 @@ then
   printf 'M01 AMD64 local validation failed: %s\n' "$validation" >&2
   exit 1
 fi
-python3 - "$workdir/public/report.json" "$workdir/public/m01-amd64-classic-schema2.json" "$source_id" "$restore_id" "$handoff_sha" "$source_docker" "$restore_docker" <<'PY'
+python3 - "$workdir/public/report.json" "$workdir/public/m01-amd64-$store-schema2.json" "$source_id" "$restore_id" "$handoff_sha" "$source_docker" "$restore_docker" "$store_label" "$store" <<'PY'
 import hashlib,json,sys
 from pathlib import Path
 report=Path(sys.argv[1]); case=Path(sys.argv[2])
 source=json.loads(sys.argv[6]); restore=json.loads(sys.argv[7])
-assert all(guest['engine']=='29.1.3' and guest['store']=='classic overlay2' and guest['empty']
+assert all(guest['engine']=='29.1.3' and guest['store']==sys.argv[8] and guest['empty']
            for guest in (source,restore))
-result={'schema':1,'scope':'m01_stable_patch_amd64_classic',
+result={'schema':1,'scope':'m01_stable_patch_amd64_'+sys.argv[9],
         'source_machine_id':sys.argv[3], 'restore_machine_id':sys.argv[4],
         'private_handoff_sha256':sys.argv[5],
         'schema2_sha256':hashlib.sha256(case.read_bytes()).hexdigest(),
@@ -289,5 +306,5 @@ result={'schema':1,'scope':'m01_stable_patch_amd64_classic',
         'independent_cold_boot':True,'local_case_issues':[],
         'full_matrix_complete':False,'managed_update_cases_added':1}
 report.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-print('Published AMD64/classic M01 patch and independent restore passed; one bounded case qualified.')
+print('Published AMD64/'+sys.argv[9]+' M01 patch and independent restore passed; one bounded case qualified.')
 PY

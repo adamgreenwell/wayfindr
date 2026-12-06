@@ -3,6 +3,8 @@ set -euo pipefail
 umask 077
 
 proof_dir=/var/tmp/wayfindr-m01-proof
+store=$(cat /root/m01-amd64/store)
+[[ $store == classic || $store == containerd ]]
 guest_ca=/usr/local/share/ca-certificates/wayfindr-m01-lab.crt
 source_commit=4b9c621da22c8528173fb585d324ba4afd958f19
 source_ref=ghcr.io/adamgreenwell/wayfindr:1.7.0@sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840
@@ -35,11 +37,17 @@ for version in source target; do
     config=$(docker buildx imagetools inspect --raw "ghcr.io/adamgreenwell/wayfindr@$manifest" |
         jq -er '.config.digest | select(test("^sha256:[0-9a-f]{64}$"))')
     if [[ $version == target ]]; then [[ $config == "$target_config" ]]; fi
-    docker image inspect "$ref" | jq -e --arg index "$index" --arg config "$config" --arg revision "$commit"         '.[0] | select(.Id == $config and .Os == "linux" and .Architecture == "amd64" and
+    docker image inspect "$ref" | jq -e --arg index "$index" --arg config "$config" --arg revision "$commit" --arg store "$store"         '.[0] | select(.Id == (if $store=="classic" then $config else $index end) and .Os == "linux" and .Architecture == "amd64" and
         .Config.Labels["org.opencontainers.image.revision"] == $revision and
         .Config.Labels["org.opencontainers.image.source"] == "https://github.com/adamgreenwell/wayfindr" and
         (.RepoDigests | index("ghcr.io/adamgreenwell/wayfindr@"+$index)))' >/dev/null
-    jq -cn --arg index "$index" --arg manifest "$manifest" --arg config "$config" --arg revision "$commit"         '{index_digest:$index,platform_manifest_digest:$manifest,config_digest:$config,local_image_id:$config,platform:"linux/amd64",revision:$revision,store:"classic overlay2"}' |
+    descriptor=$(docker image inspect "$ref" | jq -c '.[0].Descriptor // null')
+    if [[ $store == containerd ]]; then
+        jq -e --arg index "$index" '.digest==$index and .mediaType=="application/vnd.oci.image.index.v1+json" and (.size|type)=="number" and .size>0' <<<"$descriptor" >/dev/null
+    else
+        [[ $descriptor == null ]]
+    fi
+    jq -cn --arg index "$index" --arg manifest "$manifest" --arg config "$config" --arg revision "$commit" --arg store "$store" --argjson descriptor "$descriptor"         '{index_digest:$index,platform_manifest_digest:$manifest,config_digest:$config,local_image_id:(if $store=="classic" then $config else $index end),local_image_descriptor:$descriptor,platform:"linux/amd64",revision:$revision,store:(if $store=="classic" then "classic overlay2" else "containerd" end)}' |
         tee "$proof_dir/$version-image.json"
 done
 

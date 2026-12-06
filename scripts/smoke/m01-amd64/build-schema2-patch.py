@@ -12,7 +12,10 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--evidence-dir', type=Path, required=True)
 parser.add_argument('--template', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--store', choices=('classic', 'containerd'), required=True)
 args = parser.parse_args()
+store = args.store
+store_label = 'classic overlay2' if store == 'classic' else 'containerd'
 root = args.evidence_dir
 old_path = args.template
 read = lambda name: json.loads((root / name).read_text())
@@ -49,11 +52,20 @@ assert op['release_tag']=='v1.7.1' and projected['active_operation'] is None
 assert projected['helper_version']=='0.11.0'
 assert source['index_digest']==report['artifacts'][0]['index_digest']
 assert source['revision']==report['artifacts'][0]['commit']
-assert source['platform']=='linux/amd64' and source['store']=='classic overlay2'
-assert source['local_image_id']==source['config_digest']
+assert source['platform']=='linux/amd64' and source['store']==store_label
+assert source['local_image_id']==(source['config_digest'] if store=='classic' else source['index_digest'])
 assert target['index_digest']==report['artifacts'][1]['index_digest']
 assert target['revision']==report['artifacts'][1]['commit']
-assert target['platform']=='linux/amd64' and target['store']=='classic overlay2'
+assert target['platform']=='linux/amd64' and target['store']==store_label
+assert target['local_image_id']==(target['config_digest'] if store=='classic' else target['index_digest'])
+for image in (source,target):
+    descriptor=image.get('local_image_descriptor')
+    if store=='classic':
+        assert descriptor is None
+    else:
+        assert descriptor['digest']==image['index_digest']
+        assert descriptor['mediaType']=='application/vnd.oci.image.index.v1+json'
+        assert isinstance(descriptor['size'],int) and descriptor['size']>0
 
 started=before['app_snapshot']['observed_at_utc']
 source_finished=projected['support_loop_completed_at']
@@ -71,7 +83,7 @@ source_artifact['execution_platform']='linux/amd64'
 source_artifact['platform_manifest_digest']=source['platform_manifest_digest']
 source_artifact['config_digest']=source['config_digest']
 source_artifact['local_image_id']=source['local_image_id']
-source_artifact['local_image_descriptor']=None
+source_artifact['local_image_descriptor']=source.get('local_image_descriptor')
 target_artifact=copy.deepcopy(source_artifact)
 target_artifact.update({
     'id':'artifact-2', 'tag':'v1.7.1', 'commit':target['revision'],
@@ -83,15 +95,15 @@ target_artifact.update({
     'history_sha256':projected['target_artifact']['history_sha256'],
     'actions_sha256':projected['target_artifact']['actions_sha256'],
     'local_image_id':target['local_image_id'],
-    'local_image_descriptor':None,
+    'local_image_descriptor':target.get('local_image_descriptor'),
     'execution_reference':'ghcr.io/adamgreenwell/wayfindr:1.7.1@'+target['index_digest'],
 })
 report['artifacts']=[source_artifact,target_artifact]
 
 env_source,env_restore=report['environments']
 env_source['architecture']=env_restore['architecture']='amd64'
-env_source['image_store']='classic'
-env_restore['image_store']='classic'
+env_source['image_store']=store
+env_restore['image_store']=store
 env_source['boot_id_before']=env_source['boot_id_after']=before['boot_id']
 env_source['observer_receipt_sha256']=sha('native-before.json')
 env_restore['boot_id_before']=restored['boot_id']
@@ -145,7 +157,7 @@ def serving(image, artifact_id, ids, before_ids=None, support_receipts=()):
         entry['before_id']=None if before_ids is None else before_ids[role]
         entry['after_id']=ids[role]
         entry['image_digest']=image['local_image_id']
-        entry['platform_manifest_digest']=None
+        entry['platform_manifest_digest']=image['platform_manifest_digest'] if store=='containerd' else None
         entry['healthy']=True
         entry['process_verified']=True
     return result

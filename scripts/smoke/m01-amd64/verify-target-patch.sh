@@ -11,9 +11,10 @@ ref=ghcr.io/adamgreenwell/wayfindr:1.7.1@${index}
 app_url="https://$(cat "$proof/guest-ip"):8443"
 cd /opt/wayfindr
 
-[[ $(docker info --format '{{.Driver}}') == overlay2 ]]
+store=$(cat /root/m01-amd64/store)
+docker info --format '{{json .}}' | python3 -c 'import json,sys; info=json.load(sys.stdin); status=dict(info["DriverStatus"] or ()); store=sys.argv[1]; assert (info["Driver"]=="overlay2" and "driver-type" not in status) if store=="classic" else status.get("driver-type")=="io.containerd.snapshotter.v1"' "$store"
 jq -e --arg ref "$ref" '.services | [.web,.queue,."backup-queue",.scheduler,.reverb] | all(.[]; .image==$ref)' compose.updater.yml >/dev/null
-docker image inspect "$ref" | jq -e --arg index "$index" --arg config "$config" --arg revision c47a3d6f342d4ba98c11b1e7353942320b45f0ec '.[0] | select(.Id==$config and .Architecture=="amd64" and .Os=="linux" and .Config.Labels["org.opencontainers.image.revision"]==$revision and (.RepoDigests | index("ghcr.io/adamgreenwell/wayfindr@"+$index)))' >/dev/null
+docker image inspect "$ref" | jq -e --arg index "$index" --arg config "$config" --arg store "$store" --arg revision c47a3d6f342d4ba98c11b1e7353942320b45f0ec '.[0] | select(.Id==(if $store=="classic" then $config else $index end) and .Architecture=="amd64" and .Os=="linux" and .Config.Labels["org.opencontainers.image.revision"]==$revision and (.RepoDigests | index("ghcr.io/adamgreenwell/wayfindr@"+$index)))' >/dev/null
 /usr/local/bin/wayfindr-updater status --operation "$op" --json >"$proof/target-helper-status-private.json"
 jq -e --arg op "$op" --arg index "$index" --arg platform "$platform" --arg config "$config" '.active_operation==null and .operation.operation_id==$op and .operation.phase=="succeeded" and .operation.checkpoint=="serving_verified" and .operation.protection.phase=="retained" and .operation.protection.custody_verified and .operation.protection.external_attachment_disks==1 and .operation.protection.local_attachment_disks==1 and .operation.apply.index_digest==$index and .operation.apply.platform_manifest_digest==$platform and .operation.apply.config_digest==$config and .operation.apply.migration_started and .operation.apply.migration_verified and .operation.apply.services_verified and .operation.apply.origin_verified and .operation.apply.configuration_committed and .operation.apply.phase=="verified"' "$proof/target-helper-status-private.json" >/dev/null
 archive_sha=$(jq -er '.operation.protection.archive_sha256' "$proof/target-helper-status-private.json")
@@ -22,7 +23,7 @@ printf '%s  %s\n' "$archive_sha" "$archive" | sha256sum -c - >/dev/null
 [[ $(stat -c %s "$archive") == $(jq -er '.operation.protection.archive_bytes' "$proof/target-helper-status-private.json") ]]
 curl --noproxy '*' --fail --silent --show-error --max-time 15 --output /dev/null "$app_url/up"
 /usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME=/nonexistent PYTHONDONTWRITEBYTECODE=1 \
-    /usr/bin/python3 - "$app_url" "$config" <<'PY'
+    /usr/bin/python3 - "$app_url" "$(jq -er .local_image_id "$proof/target-image.json")" <<'PY'
 import json,sys
 sys.path.insert(0, '/usr/local/lib/wayfindr-updater')
 import update_apply,updater
@@ -42,4 +43,4 @@ keys=engine.base.effective_keys(ids['web'])
 update_apply.origin_proof(app_url,keys,None,identity,False,updater)
 print(json.dumps({'canonical_target_roles':len(ids),'distinct_service_ids':True,'fresh_signed_origin_proof':True,'normal_guest_trust':True,'source':identity,'helper_version':updater.VERSION,'helper_protocol':updater.PROTOCOL},sort_keys=True))
 PY
-echo 'Pinned AMD64/classic target, retained archive, migrations, five live roles and signed origin verified.'
+echo "Pinned AMD64/$store target, retained archive, migrations, five live roles and signed origin verified."
