@@ -34,6 +34,7 @@ jobs:
       - name: Run published patch and independent restore
         env:
           WAYFINDR_M01_AMD64_DIR: ${{ runner.temp }}/m01-amd64-classic
+          WAYFINDR_M01_GITHUB_API_TOKEN: ${{ github.token }}
         run: bash scripts/smoke/m01-amd64/run-two-vms.sh
       - name: Retain bounded public receipts
         if: ${{ always() }}
