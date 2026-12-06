@@ -9,7 +9,7 @@ import traceback
 
 
 SPAN = Path('/root/m01-amd64/span').read_text().strip()
-DISTRIBUTION = Path('/root/wayfindr-target-distribution' if SPAN in {'skipped', 'identity'}
+DISTRIBUTION = Path('/root/wayfindr-target-distribution' if SPAN in {'skipped', 'identity', 'long'}
                     else '/root/wayfindr-source-distribution')
 OBSERVER = DISTRIBUTION / 'scripts/smoke/managed-update-vm.py'
 FETCH_MODULE = Path('/root/m01-amd64/scoped-public-fetch.py')
