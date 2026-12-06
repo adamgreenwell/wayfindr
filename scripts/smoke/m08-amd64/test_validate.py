@@ -32,6 +32,8 @@ class LongJobReceipts(unittest.TestCase):
             'm08-writers-both-committed.json': {'committed_rows': 2},
             'helper-upgrade.json': {'from_helper_version': '0.11.0',
                                     'helper_version': '0.11.1',
+                                    'schema': 1, 'protocol': 1,
+                                    'bundle_sha256': '78656c907003d1fd119faf1402b0265c324f09b6f156513a36301ae50ff41c2c',
                                     'preserved': True, 'application_changed': False},
             'source-image.json': {'local_image_id': 'sha256:' + 'f' * 64},
             'm08-source-roles-before.json': {'schema': 1,
@@ -149,6 +151,12 @@ class LongJobReceipts(unittest.TestCase):
 
     def test_restore_must_survive_cold_boot(self):
         self.records['m08-restored-after-boot-writers.json']['boot_id'] = 'boot-a'
+        self.write()
+        with self.assertRaises(AssertionError):
+            validate(self.root, self.pair, self.projected)
+
+    def test_helper_must_match_published_bundle(self):
+        self.records['helper-upgrade.json']['bundle_sha256'] = '0' * 64
         self.write()
         with self.assertRaises(AssertionError):
             validate(self.root, self.pair, self.projected)

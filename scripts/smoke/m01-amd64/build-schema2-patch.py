@@ -39,7 +39,7 @@ else:
 source = read('source-image.json')
 skipped = read('skipped-image.json') if span == 'skipped' else None
 skipped_published = read('skipped-published.json') if span == 'skipped' else None
-helper_upgrade = read('helper-upgrade.json') if span == 'skipped' else None
+helper_upgrade = read('helper-upgrade.json') if span in ('skipped', 'long') else None
 projected = read('source-projection.json')
 target = projected['target_image']
 restore_roles = read('restored-roles.json')['roles']
@@ -80,11 +80,12 @@ assert target['platform_manifest_digest']==pair['target_amd64_manifest']
 assert target['config_digest']==pair['target_amd64_config']
 assert target['platform']=='linux/amd64' and target['store']==store_label
 assert target['local_image_id']==(target['config_digest'] if store=='classic' else target['index_digest'])
-if skipped is not None:
+if helper_upgrade is not None:
     assert helper_upgrade['schema']==1 and helper_upgrade['from_helper_version']=='0.11.0'
     assert helper_upgrade['helper_version']=='0.11.1' and helper_upgrade['protocol']==1
     assert helper_upgrade['preserved'] is True and helper_upgrade['application_changed'] is False
     assert helper_upgrade['bundle_sha256']=='78656c907003d1fd119faf1402b0265c324f09b6f156513a36301ae50ff41c2c'
+if skipped is not None:
     assert skipped_published['schema'] == 1 and skipped_published['status'] == 'ready'
     assert skipped_published['public_release_metadata'] is True
     assert skipped_published['source_tree_declarations'] is True
@@ -260,7 +261,7 @@ scenario_receipts=('native-after.json','source-projection.json')
 if skipped is not None:
     scenario_receipts+=('skipped-image.json','skipped-published.json','helper-upgrade.json')
 if span == 'long':
-    scenario_receipts+=('m08-long-jobs.json','m08-timeout-held.json',
+    scenario_receipts+=('helper-upgrade.json','m08-long-jobs.json','m08-timeout-held.json',
                         'm08-timeout-recovered.json','m08-settled-drained.json',
                         'm08-writer-timeout-commit.json','m08-writer-settled-commit.json')
 scenario['observer_receipt_sha256']=sha_many(*scenario_receipts)

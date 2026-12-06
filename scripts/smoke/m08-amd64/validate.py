@@ -18,7 +18,9 @@ def validate(root: Path, pair: dict, projected: dict) -> None:
     assert read('m08-writer-init.json')['table_initialized'] is True
     assert read('m08-writers-both-committed.json')['committed_rows'] == 2
     helper = read('helper-upgrade.json')
+    assert helper['schema'] == 1 and helper['protocol'] == 1
     assert helper['from_helper_version'] == '0.11.0' and helper['helper_version'] == '0.11.1'
+    assert helper['bundle_sha256'] == '78656c907003d1fd119faf1402b0265c324f09b6f156513a36301ae50ff41c2c'
     assert helper['preserved'] is True and helper['application_changed'] is False
 
     before_roles = read('m08-source-roles-before.json')
