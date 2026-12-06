@@ -1,5 +1,31 @@
 #!/usr/bin/env bash
-# Guest-private stderr enters here; only one fixed class leaves this function.
+# Guest-private stderr and archive state enter here; only fixed classes leave.
+
+m03_caddy_archive_state() {
+    local archive=$1 expected=$2 observed
+    if [[ ! $expected =~ ^[0-9a-f]{64}$ ]]; then
+        printf 'expected_hash_invalid\n'
+    elif [[ -L $archive || ( -e $archive && ! -f $archive ) ]]; then
+        printf 'not_regular\n'
+    elif [[ ! -e $archive ]]; then
+        printf 'missing\n'
+    elif [[ ! -r $archive ]]; then
+        printf 'unreadable\n'
+    elif ! observed=$(sha256sum -- "$archive" 2>/dev/null); then
+        printf 'hash_unavailable\n'
+    else
+        observed=${observed%% *}
+        if [[ $observed == "$expected" ]]; then
+            printf 'hash_match\n'
+        else
+            printf 'hash_mismatch\n'
+        fi
+    fi
+}
+
+m03_caddy_emit_archive_marks() {
+    grep -E '^M03_CADDY_ARCHIVE (after_stop|after_remove|before_extract|after_failed_extract) (hash_match|missing|unreadable|not_regular|hash_mismatch|hash_unavailable|expected_hash_invalid)$' "$1" >&2 2>/dev/null || true
+}
 
 m03_caddy_log_has() {
     local pattern=$1 path
