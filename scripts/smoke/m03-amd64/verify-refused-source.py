@@ -32,7 +32,10 @@ assert op['revision'] == refusal['revision']
 assert op['release_tag'] == 'v1.7.2'
 assert op['operator']['start'] is None
 assert 'apply' not in op and 'protection' not in op
-assert op['source'] is None and op['target'] is None
+assert op['source'] == {'version': '1.7.1', 'commit': source['revision']}
+assert op['target'] == {'tag': 'v1.7.2', 'version': '1.7.2',
+                        'commit': target['revision'],
+                        'image_digest': target['index_digest']}
 assert refusal['review_and_start_refused'] == {
     'review': {'status': 409, 'reason': 'plan_not_ready'},
     'start': {'status': 409, 'reason': 'plan_not_ready'}}
