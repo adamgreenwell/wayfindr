@@ -8,7 +8,15 @@ test "$(uname -m)" = x86_64
 test "$(cat /root/m01-amd64/span)" = identity
 proof=/var/tmp/wayfindr-m01-proof
 bundle=/var/tmp/wayfindr-m03-handoff.tar.gz
+caddy_archive="$proof/handoff/source-caddy-private-before.tar.gz"
 install -d -m 0700 "$proof" "$proof/logs" "$proof/handoff"
+source /root/m03-amd64/classify-caddy-extract.sh
+
+record_caddy_archive() {
+    local checkpoint=$1 state
+    state=$(m03_caddy_archive_state "$caddy_archive" "$caddy_expected_sha")
+    printf 'M03_CADDY_ARCHIVE %s %s\n' "$checkpoint" "$state" >&2
+}
 
 run_step() {
     local name=$1
@@ -16,12 +24,16 @@ run_step() {
     local log="$proof/logs/$name.log"
     test ! -e "$log"
     if "$@" >"$log" 2>&1; then
+        if [[ $name == caddy_custody ]]; then
+            m03_caddy_emit_archive_marks "$log"
+        fi
         printf 'M03 restore stage passed: %s\n' "$name"
     else
         local code=$?
         if [[ $name == caddy_custody ]]; then
-            grep -E '^M03_CADDY_STAGE (stop|remove|extract|ownership|install_config|install_ca|refresh_trust|validate|start|expected_leaf|leaf_readback|leaf_verify) failed \([0-9]{1,3}\)$' "$log" | tail -1 >&2 || true
-            grep -E '^M03_CADDY_EXTRACT_REASON (archive_unavailable|destination_missing|archive_corrupt|archive_probe_unavailable|extract_output_unavailable|no_space|permission_denied|path_conflict|read_only|metadata_restore|path_missing|unclassified)$' "$log" | tail -1 >&2 || true
+            m03_caddy_emit_archive_marks "$log"
+            grep -E '^M03_CADDY_STAGE (stop|remove|extract|ownership|install_config|install_ca|refresh_trust|validate|start|expected_leaf|leaf_readback|leaf_verify) failed \([0-9]{1,3}\)$' "$log" 2>/dev/null | tail -1 >&2 || true
+            grep -E '^M03_CADDY_EXTRACT_REASON (archive_unavailable|destination_missing|archive_corrupt|archive_probe_unavailable|extract_output_unavailable|no_space|permission_denied|path_conflict|read_only|metadata_restore|path_missing|unclassified)$' "$log" 2>/dev/null | tail -1 >&2 || true
         fi
         printf 'M03 restore stage failed: %s (exit %s).\n' "$name" "$code" >&2
         return "$code"
@@ -39,6 +51,7 @@ caddy_step() {
         else
             code=$?
         fi
+        record_caddy_archive after_failed_extract
         # The list probe is diagnostic only. Its own I/O failure must never be
         # reported as corruption of the already-validated private archive.
         if tar -tzf "$proof/handoff/source-caddy-private-before.tar.gz" \
@@ -47,7 +60,6 @@ caddy_step() {
         else
             probe_status=$?
         fi
-        source /root/m03-amd64/classify-caddy-extract.sh
         reason=$(m03_caddy_extract_reason \
             "$proof/handoff/source-caddy-private-before.tar.gz" /var/lib/caddy \
             "$private_log" "$probe_status" "$list_log") || reason=unclassified
@@ -90,14 +102,19 @@ PY
     [[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
     PYTHONDONTWRITEBYTECODE=1 python3 /root/m03-amd64/check-handoff.py \
         "$proof/handoff" "$operation" >/dev/null
+    caddy_expected_sha=$(jq -er \
+        '.files["source-caddy-private-before.tar.gz"] | select(test("^[0-9a-f]{64}$"))' \
+        "$proof/handoff/handoff-files.json")
     printf '%s\n' "$operation" >"$proof/operation-id.txt"
 }
 
 restore_caddy_custody() {
     caddy_step stop systemctl stop caddy || return $?
+    record_caddy_archive after_stop
     caddy_step remove rm -rf /var/lib/caddy/.local/share/caddy || return $?
-    caddy_step extract tar -C /var/lib/caddy -xzf \
-        "$proof/handoff/source-caddy-private-before.tar.gz" || return $?
+    record_caddy_archive after_remove
+    record_caddy_archive before_extract
+    caddy_step extract tar -C /var/lib/caddy -xzf "$caddy_archive" || return $?
     caddy_step ownership chown -R caddy:caddy /var/lib/caddy/.local || return $?
     caddy_step install_config install -m 0644 "$proof/handoff/source-Caddyfile" \
         /etc/caddy/Caddyfile || return $?
@@ -180,7 +197,9 @@ restore_archive() {
 }
 
 run_step handoff_check check_bundle
+record_caddy_archive handoff_verified
 run_step runtime bash /root/m01-amd64/setup-runtime-classic.sh
+record_caddy_archive after_runtime
 source /root/m01-amd64/release-config.sh
 run_step caddy_custody restore_caddy_custody
 cp "$proof/handoff/seaweedfs-4.55-linux-amd64.tar.gz" \
