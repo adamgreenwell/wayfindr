@@ -49,6 +49,17 @@ def validate(root: Path, pair: dict, projected: dict) -> None:
     assert recovered['source_nine_invariants_verified'] is True
     assert recovered['source_origin_support_wss_verified'] is True
     assert recovered['application_gate_released'] is True
+    cleanup = read('m08-timeout-oneoff-cleanup.json')
+    assert set(cleanup) == {'schema', 'operation_id', 'backup_exit_code',
+                            'exact_backup_oneoff_verified', 'source_image_verified',
+                            'five_source_roles_intact', 'active_operation_absent',
+                            'one_stopped_oneoff_removed', 'observed_at'}
+    assert cleanup['schema'] == 1 and cleanup['operation_id'] == first
+    assert type(cleanup['backup_exit_code']) is int and cleanup['backup_exit_code'] == 79
+    assert all(cleanup[key] is True for key in (
+        'exact_backup_oneoff_verified', 'source_image_verified',
+        'five_source_roles_intact', 'active_operation_absent',
+        'one_stopped_oneoff_removed'))
 
     settled = report['settled']
     drained = settled['drained']
@@ -91,6 +102,8 @@ def validate(root: Path, pair: dict, projected: dict) -> None:
     assert stamp(held['observed_at']) - stamp(held['writer']['started_at']) >= timedelta(seconds=120)
     assert stamp(timeout['writer_commit']['commit_observed_at']) - stamp(held['writer']['started_at']) >= timedelta(seconds=185)
     assert stamp(timeout['writer_commit']['commit_observed_at']) <= stamp(recovered['observed_at'])
+    assert stamp(recovered['observed_at']) <= stamp(cleanup['observed_at'])
+    assert stamp(cleanup['observed_at']) <= stamp(read('m08-writer-settled-start.json')['observed_at'])
     assert stamp(drained['observed_at']) < stamp(settled['writer_commit']['commit_observed_at'])
     assert stamp(settled['writer_commit']['commit_observed_at']) - stamp(drained['writer']['started_at']) >= timedelta(seconds=60)
     assert projected['operation']['phase'] == 'succeeded'

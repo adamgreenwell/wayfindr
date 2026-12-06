@@ -66,6 +66,12 @@ class LongJobReceipts(unittest.TestCase):
             'source_origin_support_wss_verified': True,
             'application_gate_released': True,
             'observed_at': '2026-12-06T00:03:35Z'}
+        timeout_cleanup = {
+            'schema': 1, 'operation_id': FIRST, 'backup_exit_code': 79,
+            'exact_backup_oneoff_verified': True, 'source_image_verified': True,
+            'five_source_roles_intact': True, 'active_operation_absent': True,
+            'one_stopped_oneoff_removed': True,
+            'observed_at': '2026-12-06T00:03:40Z'}
         settled_drained = {
             'operation_id': SECOND, 'phase': 'applying', 'checkpoint': 'drained',
             'maintenance_owned': True, 'mutation_started': False, 'archive_absent': True,
@@ -86,6 +92,7 @@ class LongJobReceipts(unittest.TestCase):
         self.records.update({
             'm08-timeout-held.json': timeout_held,
             'm08-timeout-recovered.json': timeout_recovered,
+            'm08-timeout-oneoff-cleanup.json': timeout_cleanup,
             'm08-settled-drained.json': settled_drained,
             'm08-writer-timeout-start.json': {
                 'branch': 'timeout', 'backend_pid': 101, 'transaction_active': True,
@@ -128,6 +135,19 @@ class LongJobReceipts(unittest.TestCase):
         self.write()
         with self.assertRaises(AssertionError):
             validate(self.root, self.pair, self.projected)
+
+    def test_cleanup_receipt_must_prove_exact_stopped_oneoff_before_second_plan(self):
+        for key, value in (('exact_backup_oneoff_verified', False),
+                           ('backup_exit_code', 0),
+                           ('operation_id', SECOND),
+                           ('observed_at', '2026-12-06T00:04:01Z')):
+            with self.subTest(key=key):
+                original = self.records['m08-timeout-oneoff-cleanup.json'][key]
+                self.records['m08-timeout-oneoff-cleanup.json'][key] = value
+                self.write()
+                with self.assertRaises(AssertionError):
+                    validate(self.root, self.pair, self.projected)
+                self.records['m08-timeout-oneoff-cleanup.json'][key] = original
 
     def test_successful_post_drain_login_is_rejected(self):
         self.records['m08-long-jobs.json']['settled']['drained']['http_after_drain']['login'] = 200

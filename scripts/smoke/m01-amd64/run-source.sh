@@ -180,9 +180,7 @@ fi
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
     --source "$source_tag" --target "$target_tag" "${helper_args[@]}" --ack-disposable
-if [[ $release_span == migration ]]; then
-    run_step m12_interrupted_migration python3 /root/m12-amd64/run-interrupted.py
-elif [[ $release_span == restart ]]; then
+if [[ $release_span == restart ]]; then
     run_step m10_early_restarts python3 /root/m10-amd64/run-restarts.py early
 fi
 if [[ $release_span == failures ]]; then
@@ -239,7 +237,9 @@ fi
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
     --operation "$operation" --output /root/m01-observer-plan-private.json
 run_step copy_observer_plan cp /root/m01-observer-plan-private.json "$proof/observer-plan-private.json"
-if [[ $release_span == restart ]]; then
+if [[ $release_span == migration ]]; then
+    run_step m12_interrupted_migration python3 /root/m12-amd64/run-interrupted.py
+elif [[ $release_span == restart ]]; then
     run_step m10_migration_restart python3 /root/m10-amd64/run-restarts.py migration
 else
     if [[ $release_span == long ]]; then
