@@ -16,7 +16,7 @@ import sys
 
 PROOF = Path("/var/tmp/wayfindr-m01-proof")
 WEB = "wayfindr-self-hosting-web-1"
-STAGES = {"before", "after_metadata", "after_pull", "after", "post_erasure", "restored"}
+STAGES = {"before", "after_metadata", "after_pull", "after_fault", "after", "post_erasure", "restored"}
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 
 
