@@ -18,6 +18,16 @@ and separate [five green merged-main checks](https://github.com/adamgreenwell/wa
 passed. Independent review matched both uploaded cases and detail reports to
 their committed bytes. Historical numbered sections retain their dated counts.
 
+Evidence boundary: the six AMD64 M01/M02 cells below (M01 stable patch and
+stable minor, M02 skipped span, each on classic and containerd) used a restore
+wrapper that could print `handoff_check passed` after a failed destination-side
+handoff checker. That line alone does not independently prove destination-side
+checker success. Source handoff checks, transfer hashes, and downstream data,
+roles, TLS, WebSocket, and cold-boot checks support the accepted cases; no
+failed invariant was found, so the bounded baseline remains **48/100**. If
+final qualification requires independent destination-side checker proof,
+rerun these cells with the corrected restore harness and retain its checker result.
+
 ## December 6 AMD64/containerd M02 published skipped span — forty-eighth of 100
 
 Separate fresh Ubuntu 24.04 AMD64/containerd guests exercised a direct,
