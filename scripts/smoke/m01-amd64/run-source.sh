@@ -158,7 +158,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -237,7 +237,9 @@ fi
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
     --operation "$operation" --output /root/m01-observer-plan-private.json
 run_step copy_observer_plan cp /root/m01-observer-plan-private.json "$proof/observer-plan-private.json"
-if [[ $release_span == restart ]]; then
+if [[ $release_span == migration ]]; then
+    run_step m12_interrupted_migration python3 /root/m12-amd64/run-interrupted.py
+elif [[ $release_span == restart ]]; then
     run_step m10_migration_restart python3 /root/m10-amd64/run-restarts.py migration
 else
     if [[ $release_span == long ]]; then
@@ -290,7 +292,6 @@ else
     fi
 fi
 fi
-
 terminal=false
 for attempt in {1..180}; do
     status=$(/usr/local/bin/wayfindr-updater status --operation "$operation" --json)

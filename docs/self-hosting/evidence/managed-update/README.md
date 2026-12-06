@@ -395,6 +395,34 @@ independent non-author human acceptance
 remain open. Managed updates remain unqualified for production; private
 receipts, credentials, handoff, and VM disks stay outside this repo.
 
+## AMD64 M12 interrupted migration harness (pending run)
+
+The main-only [M12 AMD64 workflow](../../../../.github/workflows/m12-amd64-interrupted-migration-qualification.yml)
+proposes separate classic and containerd `interrupted_migration` cells using
+published `v1.7.1` and `v1.7.2` artifacts. A disposable source guest binds a
+root-owned wrapper over Docker's executable for the exact named migration
+one-off and its `--action=migrate` argv. The wrapper holds that call before
+container creation; a PostgreSQL
+relation lock is granted first, and then the original Docker binary launches
+the one-off once. Gate signals stay in the helper's shared `/run/wayfindr-updater`
+directory, while the executable original Docker copy lives in root-owned
+`/usr/local/bin`. The controller checks the mounted wrapper inside the helper's
+mount namespace before Start, restarting that service first if needed, and
+checks the restored binary there after the interruption. It verifies the lock
+wait, interrupts the enrolled helper at durable `migration_intent`, and compares
+the exact one-off container ID, complete migration receipt and durable intent
+event count before and after
+explicit recovery. Source archive custody, held maintenance, five source role
+IDs and nine fixture invariants are checked before a private handoff to a
+fresh restore guest and a cold boot.
+The source guest also checks the HTTPS origin's verified TLS and held 502/503
+response before and after helper interruption.
+
+The workflow has not been dispatched while shared Caddy restore diagnosis is
+open. Neither AMD64 store cell is counted. The published target has zero
+pending DDL, so a future successful run will cover the migration command and
+recovery boundary, not interrupted DDL.
+
 ## December 5, 2026: ARM64/containerd interrupted migration — thirty-fourth of 100
 
 A fresh published `v1.7.1` source used Docker's containerd image store,
