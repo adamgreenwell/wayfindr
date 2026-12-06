@@ -64,6 +64,10 @@ assert roles_before == projected['source_role_ids']
 assert len(roles_before) == len(set(roles_before.values())) == 5
 assert fault['source_serving_verified'] is True
 assert fault['start_replayed'] is False and fault['protective_archive_created'] is False
+assert fault['failed_protection'] == {
+    'phase': 'resuming', 'custody_verified': False, 'services_recovered': True,
+    'hold_owned': False, 'archive_sha256': None, 'manifest_sha256': None,
+    'archive_bytes': None}
 assert before['machine_id'] == after_fault['machine_id'] == after['machine_id']
 assert before['boot_id'] == after_fault['boot_id'] == after['boot_id']
 assert before['machine_id'] != restored['machine_id']

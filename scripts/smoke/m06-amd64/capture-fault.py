@@ -67,7 +67,13 @@ assert op['source'] == {'version': pair['source_tag'][1:], 'commit': pair['sourc
 assert op['target'] == {'tag': pair['target_tag'], 'version': pair['target_tag'][1:],
                         'commit': pair['target_commit'], 'image_digest': pair['target_index']}
 assert op['plan_id'] and op['operator']['start'] is not None
-assert op.get('protection') is None
+protection = op['protection']
+assert isinstance(protection, dict)
+assert protection['phase'] == 'resuming'
+assert protection['custody_verified'] is False and protection['services_recovered'] is True
+assert protection['hold_owned'] is False
+assert protection['archive_sha256'] is None and protection['manifest_sha256'] is None
+assert protection['archive_bytes'] is None
 assert not (Path('/var/lib/wayfindr-updater/protection') / operation_id / 'archive.tar.gz').exists()
 apply = op['apply']
 assert apply['phase'] == 'fallback' and apply['error'] == error
@@ -89,10 +95,15 @@ apply_keys = ('phase', 'index_digest', 'platform_manifest_digest', 'config_diges
               'services_verified', 'origin_verified', 'hold_owned',
               'configuration_committed', 'error')
 projected['apply'] = {key: apply[key] for key in apply_keys}
+# Schema-2 omits failed helper custody from operation; the bounded receipt below
+# retains the observed failure facts for independent review.
 projected['protection'] = None
 out = {'schema': 1, 'kind': kind + '_failure', 'operation': projected,
        'helper_version': status['helper_version'], 'generation': status['generation'],
        'injection': injection, 'source_role_ids': roles_after,
+       'failed_protection': {key: protection[key] for key in
+           ('phase', 'custody_verified', 'services_recovered', 'hold_owned',
+            'archive_sha256', 'manifest_sha256', 'archive_bytes')},
        'source_serving_verified': True, 'protective_archive_created': False,
        'start_replayed': False}
 path = proof / 'fault-refusal.json'
