@@ -87,9 +87,13 @@ with bundle.open('rb') as stream:
     assert hashlib.file_digest(stream,'sha256').hexdigest()==expected
 with tarfile.open(bundle,'r:gz') as archive:
     members=archive.getmembers()
-    files=[m for m in members if m.name!='./']
+    roots=[m for m in members if m.name=='.']
+    files=[m for m in members if m.name!='.']
+    # tarfile normalizes GNU tar's leading './' directory member to '.'.
+    assert len(roots)==1 and roots[0].isdir()
     assert len(files)==24 and len(members)==25
     assert all(m.isfile() and re.fullmatch(r'\./[A-Za-z0-9_.-]+',m.name)
+               and m.name[2:] not in {'.','..'}
                and 0<m.size<=128*1024*1024 for m in files)
     assert len({m.name for m in files})==len(files)
     for member in files:
