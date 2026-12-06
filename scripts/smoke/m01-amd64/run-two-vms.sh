@@ -176,6 +176,7 @@ check_guest() {
 copy_harness() {
   scp "${scp_options[@]}" -r scripts/smoke/m01-amd64 evidence@127.0.0.1:m01-amd64
   scp "${scp_options[@]}" scripts/smoke/support-loop.sh evidence@127.0.0.1:m01-amd64/support-loop.sh
+  scp "${scp_options[@]}" scripts/self-host/update_vm_preflight.py evidence@127.0.0.1:m01-amd64/scoped-public-fetch.py
   guest_ssh 'sudo install -d -m 0700 /root/m01-amd64 && sudo cp -a /home/evidence/m01-amd64/. /root/m01-amd64/ && sudo chmod -R go-rwx /root/m01-amd64'
 }
 

@@ -10,6 +10,7 @@ import traceback
 
 DISTRIBUTION = Path('/root/wayfindr-v1.7.0-distribution')
 OBSERVER = DISTRIBUTION / 'scripts/smoke/managed-update-vm.py'
+FETCH_MODULE = Path('/root/m01-amd64/scoped-public-fetch.py')
 TOKEN_PATH = Path('/root/m01-amd64/github-api-token')
 SAFE_CLASSES = {
     'AttributeError', 'ConnectionError', 'FileNotFoundError', 'IndexError',
@@ -19,10 +20,14 @@ SAFE_CLASSES = {
 
 
 def main():
-    # The published preflight accepts an injected fetch and sends credentials
-    # only to its fixed GitHub API URLs. Remove the guest file before Plan.
+    # The published assessor accepts a fetch callback. The checked-out fetch
+    # implementation supports API-only auth and retains the same URL, redirect,
+    # timeout and body bounds. Remove the guest credential before Plan.
     token = TOKEN_PATH.read_text(encoding='ascii')
     TOKEN_PATH.unlink()
+    fetch_spec = importlib.util.spec_from_file_location('m01_scoped_public_fetch', FETCH_MODULE)
+    fetch_module = importlib.util.module_from_spec(fetch_spec)
+    fetch_spec.loader.exec_module(fetch_module)
     spec = importlib.util.spec_from_file_location('m01_published_observer', OBSERVER)
     observer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(observer)
@@ -39,7 +44,7 @@ def main():
 
             def scoped_assess(source, target, fetch=None, *, helper_tag=None):
                 nonlocal gate_reasons
-                scoped_fetch = fetch or (lambda url: loaded.public_fetch(url, api_token=token))
+                scoped_fetch = fetch or (lambda url: fetch_module.public_fetch(url, api_token=token))
                 report = original_assess(source, target, scoped_fetch, helper_tag=helper_tag)
                 if report.get('status') == 'blocked':
                     gate_reasons = [{'code': item['code'], 'role': item['role']}
