@@ -85,7 +85,14 @@ else:
     assert op['source'] == {'version': pair['source_tag'][1:], 'commit': pair['source_commit']}
     assert op['target'] == {'tag': pair['target_tag'], 'version': pair['target_tag'][1:],
                             'commit': pair['target_commit'], 'image_digest': pair['target_index']}
-    assert 'protection' not in op or op['protection'] is None
+    protection = op['protection']
+    assert isinstance(protection, dict)
+    assert protection['phase'] == 'resuming'
+    assert protection['custody_verified'] is False and protection['services_recovered'] is True
+    assert protection['hold_owned'] is False
+    assert all(protection[key] is None for key in
+               ('archive_sha256', 'manifest_sha256', 'archive_bytes',
+                'offsite_uploaded', 'offsite_verification'))
     apply = op['apply']
     assert apply['phase'] == 'fallback' and apply['error'] == 'artifact_verification_failed'
     assert apply['migration_started'] is False and apply['migration_verified'] is False
@@ -103,6 +110,10 @@ else:
            'direct_pull_denied': True, 'target_uncached': True,
            'target_uncached_after_start': True,
            'start_replayed': False, 'protective_archive_created': False,
+           'failed_protection': {key: protection[key] for key in
+               ('phase', 'custody_verified', 'services_recovered', 'hold_owned',
+                'archive_sha256', 'manifest_sha256', 'archive_bytes',
+                'offsite_uploaded', 'offsite_verification')},
            'source_role_ids': roles_after, 'source_serving_verified': True}
     path = proof / 'pull-refusal.json'
 assert not path.exists()

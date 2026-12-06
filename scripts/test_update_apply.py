@@ -483,6 +483,14 @@ class ApplyTests(unittest.TestCase):
         self.apply()
         self.assertEqual("failed_safe", self.status()["operation"]["phase"])
         self.assertEqual("apply_timeout", self.status()["operation"]["apply"]["error"])
+        protection = self.status()["operation"]["protection"]
+        self.assertEqual("resuming", protection["phase"])
+        self.assertFalse(protection["custody_verified"])
+        self.assertTrue(protection["services_recovered"])
+        self.assertFalse(protection["hold_owned"])
+        for key in ("archive_sha256", "manifest_sha256", "archive_bytes",
+                    "offsite_uploaded", "offsite_verification"):
+            self.assertIsNone(protection[key])
         self.assertIsNone(self.status()["active_operation"])
         self.assertLess(self.engine.calls.index("source_origin_preflight"), self.engine.calls.index("enter"))
         self.assertIn("origin_held", self.engine.calls)
