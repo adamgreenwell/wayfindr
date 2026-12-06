@@ -106,6 +106,43 @@ class CaddyExtractClassifierTest(unittest.TestCase):
                                      f'accepted:{expected}\n' if accepted else 'rejected\n')
                     self.assertEqual(result.stderr, '')
 
+    def test_only_allowlisted_handoff_reason_leaves_private_log(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'private-handoff.log'
+            secret = hashlib.sha256(b'private archive').hexdigest()
+            log.write_text('jq: /private/handoff-files.json: parse error\n'
+                           'M03_HANDOFF_REASON bundle_extract_failed\n'
+                           f'M03_HANDOFF_REASON caddy_hash_unavailable {secret}\n'
+                           'M03_HANDOFF_REASON caddy_hash_unavailable\n'
+                           f'{secret} /private/source-caddy-private-before.tar.gz\n')
+            result = subprocess.run(
+                ['bash', '-c', 'source "$1"; m03_caddy_emit_handoff_reason "$2"',
+                 'bash', str(CLASSIFIER), str(log)],
+                capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout, '')
+            self.assertEqual(result.stderr,
+                             'M03_HANDOFF_REASON caddy_hash_unavailable\n')
+            self.assertNotIn(secret, result.stderr)
+            self.assertNotIn('/private/', result.stderr)
+
+            for reason in ('bundle_extract_failed', 'operation_invalid',
+                           'handoff_validation_failed', 'caddy_hash_unavailable'):
+                with self.subTest(reason=reason):
+                    log.write_text(f'M03_HANDOFF_REASON {reason}\n'
+                                   f'private stderr /private/ {secret}\n')
+                    result = subprocess.run(
+                        ['bash', '-c', 'source "$1"; m03_caddy_emit_handoff_reason "$2"',
+                         'bash', str(CLASSIFIER), str(log)],
+                        capture_output=True, text=True, check=True)
+                    self.assertEqual(result.stderr, f'M03_HANDOFF_REASON {reason}\n')
+
+            log.unlink()
+            missing = subprocess.run(
+                ['bash', '-c', 'source "$1"; m03_caddy_emit_handoff_reason "$2"',
+                 'bash', str(CLASSIFIER), str(log)],
+                capture_output=True, text=True, check=True)
+            self.assertEqual((missing.stdout, missing.stderr), ('', ''))
+
     def test_archive_type_readability_and_hash_errors_remain_fixed_classes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

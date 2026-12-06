@@ -8,6 +8,11 @@ m03_caddy_manifest_sha() {
     printf '%s\n' "$expected"
 }
 
+m03_caddy_emit_handoff_reason() {
+    grep -E '^M03_HANDOFF_REASON (bundle_extract_failed|operation_invalid|handoff_validation_failed|caddy_hash_unavailable)$' "$1" 2>/dev/null |
+        tail -1 >&2 || true
+}
+
 m03_caddy_archive_state() {
     local archive=$1 expected=$2 observed
     if [[ -L $archive || ( -e $archive && ! -f $archive ) ]]; then
