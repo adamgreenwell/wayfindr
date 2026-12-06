@@ -36,6 +36,10 @@ if ! jq -e --arg source c47a3d6f342d4ba98c11b1e7353942320b45f0ec \
         "M03_PLAN_DIAG shape status=\(.status == "identity_conflict") runtime=\(.source.runtime_version == "1.7.1" and .source.runtime_commit == $source) recorded=\(.source.recorded_version == "1.7.1" and .source.recorded_commit == $conflict) target=\(.target.tag == "v1.7.2") managed=\(.managed.eligible == false) blockers=\((.managed.blockers | index("source_state_identity_mismatch") != null and index("release_identity_conflict") != null)) manual=\(.manual.prerequisites_clear == false)"
     ' "$proof/identity-guidance-private.json" 2>/dev/null ||
         printf 'M03_PLAN_DIAG shape unreadable\n'
+    jq -r '
+        "M03_PLAN_IDENTITY version=\(if (.source.runtime_version | type) == "string" and (.source.runtime_version | test("^[0-9A-Za-z.+-]{1,40}$")) then .source.runtime_version else "unknown" end) commit=\(if (.source.runtime_commit | type) == "string" and (.source.runtime_commit | test("^[0-9a-fA-F]{40}$")) then .source.runtime_commit else "unknown" end)"
+    ' "$proof/identity-guidance-private.json" 2>/dev/null ||
+        printf 'M03_PLAN_IDENTITY version=unknown commit=unknown\n'
     exit 1
 fi
 jq '{schema:1,plan_status:.status,source:{runtime_version:.source.runtime_version,

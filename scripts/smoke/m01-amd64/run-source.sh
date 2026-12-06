@@ -108,6 +108,7 @@ PY
     fi
     if [[ "$name" == identity_guidance ]]; then
         grep -E '^M03_PLAN_DIAG (exit=[0-9]{1,3} status=(failed|identity_conflict|other|unreadable) reason=[a-z_]{1,60}|shape( status=(true|false) runtime=(true|false) recorded=(true|false) target=(true|false) managed=(true|false) blockers=(true|false) manual=(true|false)| unreadable))$' "$log" | tail -1 >&2 || true
+        grep -E '^M03_PLAN_IDENTITY version=[0-9A-Za-z.+-]{1,40} commit=([0-9a-fA-F]{40}|unknown)$' "$log" | tail -1 >&2 || true
     fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"
