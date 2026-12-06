@@ -267,13 +267,18 @@ for name in native-restored.json support-loop-independent_restore.json restored-
   public_receipt "$name"
 done
 restore_boot_before=$(guest_ssh 'cat /proc/sys/kernel/random/boot_id')
+reboot_requested_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 guest_ssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
 rebooted=false
 for _ in {1..180}; do
   # SSH can drop between separate probes while systemd is completing reboot.
   # Retry the entire readiness and boot-ID read as one guarded connection.
   if boot_now=$(guest_ssh 'cloud-init status --wait >/dev/null && test -s /etc/machine-id && cat /proc/sys/kernel/random/boot_id' 2>/dev/null); then
-    if [[ $boot_now =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ && $boot_now != "$restore_boot_before" ]]; then rebooted=true; break; fi
+    if [[ $boot_now =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ && $boot_now != "$restore_boot_before" ]]; then
+      reboot_observed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+      rebooted=true
+      break
+    fi
   fi
   sleep 2
 done
@@ -294,6 +299,18 @@ done
 [[ $verified == true ]]
 echo 'M01 cold boot stage passed: restore_verification.'
 public_receipt restore-post-restart-boot.json
+if [[ $span == skipped ]]; then
+  python3 - "$workdir/public/restore-post-restart-boot.json" "$reboot_requested_at" "$reboot_observed_at" "$restore_boot_before" <<'PY'
+import json,sys
+from pathlib import Path
+path=Path(sys.argv[1])
+record=json.loads(path.read_text())
+assert sys.argv[2] <= sys.argv[3] and record['boot_id'] != sys.argv[4]
+record['reboot_requested_at']=sys.argv[2]
+record['reboot_observed_at']=sys.argv[3]
+path.write_text(json.dumps(record,sort_keys=True,indent=2)+'\n')
+PY
+fi
 stop_guest
 
 python3 scripts/smoke/m01-amd64/build-schema2-patch.py \

@@ -134,6 +134,8 @@ target_artifact.update({
     'execution_reference':'ghcr.io/adamgreenwell/wayfindr:'+pair['target_tag'].removeprefix('v')+'@'+target['index_digest'],
 })
 if skipped is not None:
+    target_artifact['resolved_at']=datetime.fromtimestamp(
+        projected['target_artifact']['resolved_at'], timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     skipped_artifact=copy.deepcopy(report['artifacts'][1])
     assert skipped_artifact['manifest_sha256']==skipped_published['skipped_manifest_sha256']
     skipped_artifact.update({
@@ -160,6 +162,10 @@ env_restore['boot_id_before']=restored['boot_id']
 assert restored_boot['machine_id']==restored['machine_id']
 env_restore['boot_id_after']=restored_boot['boot_id']
 assert env_restore['boot_id_before']!=env_restore['boot_id_after']
+if skipped is not None:
+    env_restore['reboot_requested_at']=restored_boot['reboot_requested_at']
+    env_restore['reboot_observed_at']=restored_boot['reboot_observed_at']
+    assert started <= env_restore['reboot_requested_at'] <= env_restore['reboot_observed_at'] <= finished
 env_restore['observer_receipt_sha256']=sha_many('native-restored.json','restore-post-restart-boot.json')
 
 invariants={}
