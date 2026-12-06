@@ -13,8 +13,16 @@ docker exec -w /app/apps/server "$web" php artisan wayfindr:update-plan \
     2>"$proof/identity-guidance-stderr-private.log"
 code=$?
 set -e
-test "$code" -eq 78
-jq -e --arg source c47a3d6f342d4ba98c11b1e7353942320b45f0ec \
+if [[ "$code" -ne 78 ]]; then
+    # The full response stays on the disposable VM. Only fixed result codes
+    # may reach the GitHub job log when this preflight fails.
+    jq -r --argjson code "$code" '
+        "M03_PLAN_DIAG exit=\($code) status=\(if .status == "failed" then "failed" elif .status == "identity_conflict" then "identity_conflict" else "other" end) reason=\(if (.reason | type) == "string" and (.reason | test("^[a-z_]{1,60}$")) then .reason else "none" end)"
+    ' "$proof/identity-guidance-private.json" 2>/dev/null ||
+        printf 'M03_PLAN_DIAG exit=%s status=unreadable reason=none\n' "$code"
+    exit 1
+fi
+if ! jq -e --arg source c47a3d6f342d4ba98c11b1e7353942320b45f0ec \
     --arg conflict 4b9c621da22c8528173fb585d324ba4afd958f19 '
     .status=="identity_conflict" and .source.runtime_version=="1.7.1" and
     .source.runtime_commit==$source and .source.recorded_version=="1.7.1" and
@@ -22,7 +30,14 @@ jq -e --arg source c47a3d6f342d4ba98c11b1e7353942320b45f0ec \
     .managed.eligible==false and
     (.managed.blockers | index("source_state_identity_mismatch")!=null and
                          index("release_identity_conflict")!=null) and
-    .manual.prerequisites_clear==false' "$proof/identity-guidance-private.json" >/dev/null
+    .manual.prerequisites_clear==false' "$proof/identity-guidance-private.json" >/dev/null; then
+    jq -r --arg source c47a3d6f342d4ba98c11b1e7353942320b45f0ec \
+        --arg conflict 4b9c621da22c8528173fb585d324ba4afd958f19 '
+        "M03_PLAN_DIAG shape status=\(.status == "identity_conflict") runtime=\(.source.runtime_version == "1.7.1" and .source.runtime_commit == $source) recorded=\(.source.recorded_version == "1.7.1" and .source.recorded_commit == $conflict) target=\(.target.tag == "v1.7.2") managed=\(.managed.eligible == false) blockers=\((.managed.blockers | index("source_state_identity_mismatch") != null and index("release_identity_conflict") != null)) manual=\(.manual.prerequisites_clear == false)"
+    ' "$proof/identity-guidance-private.json" 2>/dev/null ||
+        printf 'M03_PLAN_DIAG shape unreadable\n'
+    exit 1
+fi
 jq '{schema:1,plan_status:.status,source:{runtime_version:.source.runtime_version,
     runtime_commit:.source.runtime_commit,recorded_version:.source.recorded_version,
     recorded_commit:.source.recorded_commit},target_tag:.target.tag,
