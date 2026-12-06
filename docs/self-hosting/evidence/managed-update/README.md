@@ -1,5 +1,33 @@
 # Managed-update qualification evidence
 
+## December 6, 2026: AMD64/classic published stable minor — forty-fourth of 100
+
+A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47621470513)
+used separate, fresh Ubuntu 24.04 source and restore guests with Docker 29.1.3,
+Compose 5.8.1, and classic `overlay2`. The source installed published `v1.6.0`
+and its official helper 0.11.0. One authenticated Plan and Start reached the
+published `v1.7.0` target at `succeeded / serving_verified`. All five target
+roles used the verified AMD64 image. Signed HTTPS and authenticated private
+WSS passed.
+
+Nine populated synthetic invariants passed before and after the update. A
+visitor was erased after the protective archive, and its tombstone was
+observed. A private, hash-checked handoff restored the `v1.6.0` source on
+the independent guest. Nine post-erasure invariants, both attachment stores,
+five running roles, original TLS/proxy identity, HTTPS, private WSS, and the
+support loop passed. A cold boot changed the restore guest's boot ID; nine
+invariants, services, and the original signed origin passed again. The public
+[schema-2 case](2026-12-06-m01-stable-minor-amd64-classic-schema2.json) and
+[bounded run detail](2026-12-06-m01-stable-minor-amd64-classic-detail.json)
+bind the release images, independent restore, and post-restart checks. The
+case SHA-256 is `3db3eba7f12fb060940176563bed37a08f9ec5e21c245f23fc7f7cdc2cd40fb4`.
+
+The M01 case has zero local issues. The full validator exits `2` for the
+remaining scenarios and platform/store cells. This adds one bounded cell,
+bringing the proposed accepted matrix to **44/100** after this evidence change
+passes main CI. Browser-session broadcast authorization and managed-update
+reboot remain separate gates. Managed updates remain unqualified for production.
+
 ## December 6, 2026: AMD64/containerd published stable patch — forty-third of 100
 
 A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47613531978)
