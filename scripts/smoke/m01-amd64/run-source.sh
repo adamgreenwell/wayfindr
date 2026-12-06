@@ -150,7 +150,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity || $release_span == long ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -172,6 +172,9 @@ fi
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
     --source "$source_tag" --target "$target_tag" "${helper_args[@]}" --ack-disposable
+if [[ $release_span == restart ]]; then
+    run_step m10_early_restarts python3 /root/m10-amd64/run-restarts.py early
+fi
 if [[ $release_span == failures ]]; then
     source /root/m05-amd64/run-faults.sh
 elif [[ $release_span == disk || $release_span == backup ]]; then
@@ -226,38 +229,42 @@ fi
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
     --operation "$operation" --output /root/m01-observer-plan-private.json
 run_step copy_observer_plan cp /root/m01-observer-plan-private.json "$proof/observer-plan-private.json"
-if [[ $release_span == long ]]; then
-    run_step m08_settled_writer_start python3 /root/m08-amd64/writer.py start settled
-fi
-if [[ $release_span == duplicate ]]; then
-    run_step m07_replay_plan python3 /root/m07-amd64/operator-requests.py replay_plan \
-        --base "$origin" --kind duplicate
-elif [[ $release_span == conflict ]]; then
-    run_step m07_arm_conflict python3 /root/m07-amd64/operator-requests.py arm_conflict \
-        --base "$origin" --kind conflict
-    run_step m07_arm_pull bash /root/m07-amd64/docker-pull-gate.sh arm "$target_index"
-fi
-if [[ $release_span == network ]]; then
-    run_step browser_disconnect python3 /root/m09-amd64/browser-network.py disconnect --base "$origin" --work "$proof/operator"
+if [[ $release_span == restart ]]; then
+    run_step m10_migration_restart python3 /root/m10-amd64/run-restarts.py migration
 else
-    run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
-fi
-if [[ $release_span == long ]]; then
-    run_step m08_settled_drained python3 /root/m08-amd64/observe.py drained "$operation"
-    run_step m08_settled_writer_commit python3 /root/m08-amd64/writer.py wait settled
-fi
-if [[ $release_span == conflict ]]; then
-    run_step m07_pull_held bash /root/m07-amd64/docker-pull-gate.sh held
-    run_step m07_conflict python3 /root/m07-amd64/operator-requests.py conflict \
-        --base "$origin" --kind conflict
-    run_step m07_roles_after_refusal python3 /root/m07-amd64/collect-source-roles.py after_fault
-    run_step m07_fixture_after_refusal docker exec -w /app/apps/server "$web" \
-        php /tmp/m01-verify.php after_fault
-    run_step m07_snapshot_after_refusal python3 "$harness/collect-stage.py" after_fault
-    run_step m07_source_support bash "$harness/run-support-loop-patch.sh" \
-        refused_source "$proof/operator/password.txt" "$source_tag"
-    run_step m07_source_wss bash "$harness/verify-restored-wss.sh" refused_source
-    run_step m07_release_pull bash /root/m07-amd64/docker-pull-gate.sh release
+    if [[ $release_span == long ]]; then
+        run_step m08_settled_writer_start python3 /root/m08-amd64/writer.py start settled
+    fi
+    if [[ $release_span == duplicate ]]; then
+        run_step m07_replay_plan python3 /root/m07-amd64/operator-requests.py replay_plan \
+            --base "$origin" --kind duplicate
+    elif [[ $release_span == conflict ]]; then
+        run_step m07_arm_conflict python3 /root/m07-amd64/operator-requests.py arm_conflict \
+            --base "$origin" --kind conflict
+        run_step m07_arm_pull bash /root/m07-amd64/docker-pull-gate.sh arm "$target_index"
+    fi
+    if [[ $release_span == network ]]; then
+        run_step browser_disconnect python3 /root/m09-amd64/browser-network.py disconnect --base "$origin" --work "$proof/operator"
+    else
+        run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+    fi
+    if [[ $release_span == long ]]; then
+        run_step m08_settled_drained python3 /root/m08-amd64/observe.py drained "$operation"
+        run_step m08_settled_writer_commit python3 /root/m08-amd64/writer.py wait settled
+    fi
+    if [[ $release_span == conflict ]]; then
+        run_step m07_pull_held bash /root/m07-amd64/docker-pull-gate.sh held
+        run_step m07_conflict python3 /root/m07-amd64/operator-requests.py conflict \
+            --base "$origin" --kind conflict
+        run_step m07_roles_after_refusal python3 /root/m07-amd64/collect-source-roles.py after_fault
+        run_step m07_fixture_after_refusal docker exec -w /app/apps/server "$web" \
+            php /tmp/m01-verify.php after_fault
+        run_step m07_snapshot_after_refusal python3 "$harness/collect-stage.py" after_fault
+        run_step m07_source_support bash "$harness/run-support-loop-patch.sh" \
+            refused_source "$proof/operator/password.txt" "$source_tag"
+        run_step m07_source_wss bash "$harness/verify-restored-wss.sh" refused_source
+        run_step m07_release_pull bash /root/m07-amd64/docker-pull-gate.sh release
+    fi
 fi
 
 terminal=false

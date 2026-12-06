@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one bounded schema-2 M01 or M02 case from observed receipts."""
+"""Build one bounded schema-2 successful update case from observed receipts."""
 import argparse
 import copy
 from datetime import datetime, timezone
@@ -13,14 +13,16 @@ parser.add_argument('--evidence-dir', type=Path, required=True)
 parser.add_argument('--template', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--store', choices=('classic', 'containerd'), required=True)
-parser.add_argument('--span', choices=('patch', 'minor', 'skipped', 'long'), default='patch')
+parser.add_argument('--span', choices=('patch', 'minor', 'skipped', 'restart', 'long'), default='patch')
 args = parser.parse_args()
 store = args.store
 span = args.span
-pair_name = 'identity' if span == 'long' else span
+pair_name = 'identity' if span in ('restart', 'long') else span
 pair = json.loads(Path(__file__).with_name('release-pairs.json').read_text())[pair_name]
-scenario_id = 'skipped_span' if span == 'skipped' else 'long_jobs' if span == 'long' else 'stable_' + span
-run_namespace = 'wayfindr-m02-skipped' if span == 'skipped' else 'wayfindr-m08-long' if span == 'long' else 'wayfindr-m01-' + span
+scenario_id = ('helper_restart' if span == 'restart' else 'long_jobs' if span == 'long'
+               else 'skipped_span' if span == 'skipped' else 'stable_' + span)
+run_namespace = ('wayfindr-m10-restart' if span == 'restart' else 'wayfindr-m08-long' if span == 'long'
+                 else 'wayfindr-m02-skipped' if span == 'skipped' else 'wayfindr-m01-' + span)
 store_label = 'classic overlay2' if store == 'classic' else 'containerd'
 root = args.evidence_dir
 old_path = args.template
@@ -39,7 +41,7 @@ else:
 source = read('source-image.json')
 skipped = read('skipped-image.json') if span == 'skipped' else None
 skipped_published = read('skipped-published.json') if span == 'skipped' else None
-helper_upgrade = read('helper-upgrade.json') if span in ('skipped', 'long') else None
+helper_upgrade = read('helper-upgrade.json') if span in {'skipped', 'restart', 'long'} else None
 projected = read('source-projection.json')
 target = projected['target_image']
 restore_roles = read('restored-roles.json')['roles']
@@ -64,7 +66,7 @@ assert op['phase']=='succeeded' and op['checkpoint']=='serving_verified'
 assert op['source']['version']==pair['source_tag'].removeprefix('v')
 assert op['target']['version']==pair['target_tag'].removeprefix('v')
 assert op['release_tag']==pair['target_tag'] and projected['active_operation'] is None
-assert projected['helper_version']==('0.11.1' if span in ('skipped', 'long') else '0.11.0')
+assert projected['helper_version']==('0.11.1' if span in {'skipped', 'restart', 'long'} else '0.11.0')
 if span == 'long':
     import sys
     sys.path.insert(0, str(Path(__file__).parent.parent / 'm08-amd64'))
@@ -169,7 +171,7 @@ env_restore['boot_id_before']=restored['boot_id']
 assert restored_boot['machine_id']==restored['machine_id']
 env_restore['boot_id_after']=restored_boot['boot_id']
 assert env_restore['boot_id_before']!=env_restore['boot_id_after']
-if skipped is not None or span == 'long':
+if span in {'skipped', 'restart', 'long'}:
     env_restore['reboot_requested_at']=restored_boot['reboot_requested_at']
     env_restore['reboot_observed_at']=restored_boot['reboot_observed_at']
     assert started <= env_restore['reboot_requested_at'] <= env_restore['reboot_observed_at'] <= finished
@@ -253,13 +255,15 @@ restore.update({
 
 scenario=report['scenarios'][0]
 assert scenario['skipped_artifact_ids']==(['artifact-2'] if skipped is not None else [])
-assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if span in ('skipped', 'long') else '0.11.0')
+assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if span in {'skipped', 'restart', 'long'} else '0.11.0')
 scenario['id']=scenario_id
 scenario['started_at']=started
 scenario['finished_at']=source_finished
 scenario_receipts=('native-after.json','source-projection.json')
 if skipped is not None:
     scenario_receipts+=('skipped-image.json','skipped-published.json','helper-upgrade.json')
+elif span == 'restart':
+    scenario_receipts+=('helper-upgrade.json',)
 if span == 'long':
     scenario_receipts+=('helper-upgrade.json','m08-long-jobs.json','m08-timeout-held.json',
                         'm08-timeout-recovered.json','m08-settled-drained.json',
