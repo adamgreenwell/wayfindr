@@ -6,10 +6,12 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Even forty-eight accepted bounded cases do not complete the matrix.
+separately. Even fifty bounded cases do not complete the matrix.
 
-The accepted baseline is **48/100**. The previous 46 counted both distinct
-ARM64/containerd M14 cells in the [merged report](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json),
+This evidence change records **50/100** bounded cells once it merges and its
+separate main CI passes. Until that gate, the accepted baseline is **48/100**.
+The previous 46 counted both distinct ARM64/containerd M14 cells in the
+[merged report](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json),
 accepted through [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280)
 and its [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209).
 The two AMD64 M02 cases below were retained by [PR #1314](https://github.com/adamgreenwell/wayfindr/pull/1314).
@@ -37,8 +39,47 @@ and postboot checks on the distinct VM. Case-local validator issues were empty.
 The [first patch/classic attempt](https://github.com/adamgreenwell/wayfindr/actions/runs/47706945676/attempts/1)
 failed before restore at Plan (`blocked/prepare_started/prepare_failed`); its
 bounded output does not reveal the cause. Attempt 2 passed. These are rechecks
-of existing cells, so the accepted baseline remains **48/100**; the full
-matrix and independent non-author acceptance remain open.
+of existing cells, so those six remain counted in the **48/100** pre-M03
+baseline; the full matrix and independent non-author acceptance remain open.
+
+## December 6 AMD64 M03 recorded identity conflict — forty-ninth and fiftieth of 100
+
+The [two-store GitHub-hosted KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47709199798)
+used distinct fresh AMD64 source and restore guests for classic `overlay2`
+and containerd, each with Docker 29.1.3 and Compose 5.8.1. A deliberately
+conflicting recorded commit against the running published `v1.7.1` image made
+the published `v1.7.2` Plan report `identity_conflict` with both identity
+blockers. The helper blocked at `plan_reported / identity_unverified` before
+mutation; authenticated Review and Start refused with `409 / plan_not_ready`.
+The original five roles, signed HTTPS, private WSS, support flow, and nine
+populated invariants stayed intact. This covers an **unverified recorded
+source identity**, not a genuinely old unsupported running image.
+
+After refusal, each source made an ordinary manual backup, verified exact
+offsite bytes, and erased one synthetic visitor. Each private handoff passed
+the destination-side checker on a distinct empty guest. Caddy archive hash
+custody, original keys, ordinary source restore, both attachment stores,
+post-erasure invariants, five original roles, TLS/proxy identity, signed HTTPS,
+private WSS, and support passed. A cold boot changed each restore boot ID and
+passed S3 readiness and invariant verification again. [PR #1353](https://github.com/adamgreenwell/wayfindr/pull/1353)
+repaired the archive-root check; its separate
+[five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47707194730)
+passed before the VM run.
+
+The [classic schema-2 case](evidence/managed-update/2026-12-06-m03-legacy-identity-amd64-classic-schema2.json)
+and [detail](evidence/managed-update/2026-12-06-m03-legacy-identity-amd64-classic-detail.json)
+have case SHA-256 `b45bf12b5fb041664edb58ed622c9673dd2ffa94abf218f5f7bd1e9b5b578039`
+and uploaded artifact digest
+`sha256:a70cd3f2118df19f14fa359721b5ef24e6bc83844337b05ee44b6f764436ee56`.
+The [containerd schema-2 case](evidence/managed-update/2026-12-06-m03-legacy-identity-amd64-containerd-schema2.json)
+and [detail](evidence/managed-update/2026-12-06-m03-legacy-identity-amd64-containerd-detail.json)
+have case SHA-256 `c9e609bd77a7305006961223442e38828b16e12bc0b5cb2205c4fe5f645300cf`
+and uploaded artifact digest
+`sha256:fd817d0e262fbc11da28490f44268b27dcf86cc56ac573d4dcb814468e9d6b0c`.
+Both local `legacy_identity` cases have zero issues. The full validator exits
+`2` for the remaining scenarios and platform/store cells. The wider matrix
+and independent non-author acceptance remain open. This evidence PR's separate
+main CI gates the increase from **48/100** to **50/100**.
 
 ## December 6 AMD64/containerd M02 published skipped span — forty-eighth of 100
 

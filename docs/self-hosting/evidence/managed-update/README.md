@@ -1,7 +1,9 @@
 # Managed-update qualification evidence
 
-The current accepted baseline is **48/100**. The previous 46 counted both
-distinct ARM64/containerd M14 cells, `authorization` and `protocol_boundary`,
+This evidence change records **50/100** bounded cells once it merges and its
+separate main CI passes. Until that gate, the accepted baseline is **48/100**.
+The previous 46 counted both distinct ARM64/containerd M14 cells,
+`authorization` and `protocol_boundary`,
 in the [merged two-scenario report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json).
 [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280) and its
 [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209)
@@ -29,11 +31,79 @@ verified explicit `handoff_check`, archive restore, nine data invariants,
 roles, TLS, private WebSocket, support, and postboot checks. The
 [first patch/classic attempt](https://github.com/adamgreenwell/wayfindr/actions/runs/47706945676/attempts/1)
 failed before restore at Plan; its cause is not visible in bounded output.
-Attempt 2 passed. These six rechecks add no cells: **48/100** remain accepted,
-and managed updates remain unqualified for production. The
+Attempt 2 passed. These six rechecks add no cells to the **48/100** pre-M03
+baseline, and managed updates remain unqualified for production. The
 [qualification plan](../../managed-update-qualification.md) and
 [issue #1115 record](https://github.com/adamgreenwell/wayfindr/issues/1115#issuecomment-7465992996)
 retain the evidence boundary.
+
+## December 6, 2026: AMD64/containerd recorded identity conflict — fiftieth of 100
+
+The [two-store GitHub-hosted KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47709199798)
+used separate fresh Ubuntu 24.04 AMD64 source and restore guests with Docker
+29.1.3, Compose 5.8.1, and the containerd image store. The source ran the
+published `v1.7.1` image and helper 0.11.1. A controlled recorded-commit
+conflict made the published `v1.7.2` Plan return `identity_conflict` with
+`source_state_identity_mismatch` and `release_identity_conflict`. The helper
+blocked at `plan_reported` with `identity_unverified` before mutation;
+authenticated Review and Start both refused with `409 / plan_not_ready`.
+The five original roles, signed HTTPS, private WSS, support flow, and nine
+populated synthetic invariants remained intact.
+
+After that refusal, an **ordinary manual backup**, not a managed protection
+archive, was checked locally and offsite. A post-archive visitor erasure was
+replayed on a distinct empty restore guest. The private handoff passed its
+destination-side checker; the Caddy archive kept the expected hash after
+stop and removal and immediately before extraction. Original keys, the source
+archive, both attachment stores, nine post-erasure invariants, original TLS/proxy identity,
+five source roles, signed HTTPS, private WSS, and support passed. A cold boot
+changed the restore boot ID and passed S3 readiness and the one-shot invariant
+verification. The public [schema-2 case](2026-12-06-m03-legacy-identity-amd64-containerd-schema2.json)
+and [bounded detail](2026-12-06-m03-legacy-identity-amd64-containerd-detail.json)
+bind the distinct guests, published image identities, and restore. The case
+SHA-256 is `c9e609bd77a7305006961223442e38828b16e12bc0b5cb2205c4fe5f645300cf`;
+the detail SHA-256 is `7cca2f74319d8293f14bd2bf4606a8d528f5c23f0d137097db8d0911f302a6dc`.
+Uploaded public artifact `16013652408` has digest
+`sha256:fd817d0e262fbc11da28490f44268b27dcf86cc56ac573d4dcb814468e9d6b0c`.
+
+The local `legacy_identity` case has zero issues. The full validator exits `2`
+for remaining matrix cells; independent non-author acceptance remains open.
+This proves an **unverified recorded source identity**, not a genuinely old
+unsupported running image. [PR #1353](https://github.com/adamgreenwell/wayfindr/pull/1353)
+repaired the destination archive-root check, and its separate
+[five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47707194730)
+passed before this VM run. This evidence PR and its separate main CI are the
+acceptance gate for this cell.
+
+## December 6, 2026: AMD64/classic recorded identity conflict — forty-ninth of 100
+
+The same [KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47709199798)
+used distinct fresh AMD64/classic `overlay2` source and restore guests. A
+controlled recorded-commit conflict against the running published `v1.7.1`
+image made the `v1.7.2` Plan report `identity_conflict`; the helper blocked at
+`plan_reported / identity_unverified` without mutation, and Review and Start
+both refused. The source retained all five roles, signed HTTPS, private WSS,
+support, and nine populated invariants.
+
+An ordinary manual backup after refusal passed exact offsite byte checks. A
+post-archive erasure was replayed on the independent restore guest. Its
+destination handoff check and Caddy archive hash custody passed before the
+original keys and source archive were restored without force. Nine surviving
+invariants, both attachment stores, five source roles, TLS/proxy identity,
+signed HTTPS, private WSS, and support passed. A cold boot changed the restore
+boot ID and retained the checks after S3 readiness. The public
+[schema-2 case](2026-12-06-m03-legacy-identity-amd64-classic-schema2.json)
+and [bounded detail](2026-12-06-m03-legacy-identity-amd64-classic-detail.json)
+record the source and restore identities. The case SHA-256 is
+`b45bf12b5fb041664edb58ed622c9673dd2ffa94abf218f5f7bd1e9b5b578039`;
+the detail SHA-256 is `d4a18f25febbac74ae9280522d45510d6cde296b0c6d4efc705c956eb0b145b5`.
+Uploaded public artifact `16011569964` has digest
+`sha256:a70cd3f2118df19f14fa359721b5ef24e6bc83844337b05ee44b6f764436ee56`.
+
+The local M03 case has zero issues. The full matrix remains unqualified and
+independent non-author acceptance remains open. This is a recorded-identity
+conflict, not an unsupported old running image. Count this cell only after the
+evidence PR merges and its separate main CI passes.
 
 ## December 6, 2026: AMD64/containerd published skipped span — forty-eighth of 100
 
