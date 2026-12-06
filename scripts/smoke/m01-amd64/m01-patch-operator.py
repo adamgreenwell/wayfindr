@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import ssl
 import sys
@@ -18,8 +19,8 @@ from uuid import uuid4
 
 span = Path('/root/m01-amd64/span').read_text().strip()
 assert span in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'backup',
-                'long', 'duplicate', 'conflict'}
-pair_name = ('patch' if span in {'failures', 'disk', 'backup', 'duplicate', 'conflict'}
+                'network', 'long', 'duplicate', 'conflict'}
+pair_name = ('patch' if span in {'failures', 'disk', 'backup', 'network', 'duplicate', 'conflict'}
              else 'identity' if span == 'long' else span)
 pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[pair_name]
 
@@ -78,10 +79,36 @@ def call(path, body=None, csrf=None, form=False):
         raw = error.read()
         try:
             details = json.loads(raw)
-            error.refusal_reason = details.get("reason")
-            print(path, error.code, details.get("reason"), flush=True)
+            reason = details.get("reason") if isinstance(details, dict) else None
+            error.refusal_reason = reason
+            print(path, error.code, reason, flush=True)
         except (TypeError, ValueError):
+            reason = None
             print(path, error.code, flush=True)
+        if args.action in {"plan", "metadata"}:
+            path_name = {
+                "/operator/updates/console": "console",
+                "/operator/updates/reauthenticate": "reauthenticate",
+                "/operator/updates": "capabilities",
+                "/operator/updates/plan": "submit",
+            }.get(path)
+            if path_name is None and re.fullmatch(
+                    r"/operator/updates/[0-9a-f-]{36}/review", path):
+                path_name = "review"
+            if path_name is None and path.startswith("/operator/updates/status?"):
+                path_name = "status"
+            if path_name is not None:
+                status = str(error.code) if error.code in {
+                    400, 401, 403, 404, 409, 419, 422, 429, 500, 502, 503, 504
+                } else "other"
+                reason = reason if isinstance(reason, str) and reason in {
+                    "installation_ineligible", "managed_update_busy",
+                    "metadata_rate_limited", "metadata_unavailable",
+                    "operation_already_active", "reauthentication_required",
+                    "plan_not_ready", "identity_unverified",
+                    "configuration_changed", "execution_not_available",
+                } else "other"
+                print(f"M01_PLAN_HTTP {path_name}/{status}/{reason}", flush=True)
         raise
     cookies.save(ignore_discard=True, ignore_expires=True)
     (work / "cookies.txt").chmod(0o600)
@@ -137,19 +164,25 @@ if args.action == "setup":
     print("Synthetic operator created; no update plan or Start submitted.")
 
 elif args.action in {"plan", "metadata"}:
+    print("M01_PLAN_STEP workdir", flush=True)
     assert (work / "password.txt").exists()
     assert not (work / "operation-id.txt").exists()
+    print("M01_PLAN_STEP csrf", flush=True)
     token = csrf()
+    print("M01_PLAN_STEP reauthenticate", flush=True)
     reauthenticate(token)
+    print("M01_PLAN_STEP capabilities", flush=True)
     _, raw = call("/operator/updates")
     capabilities = json.loads(raw)
     assert capabilities["managed_execution_available"], capabilities.get("reason")
     save("capabilities.json", capabilities)
+    print("M01_PLAN_STEP submit", flush=True)
     _, raw = call("/operator/updates/plan", {"release_tag": pair['target_tag'], "request_id": str(uuid4())}, token)
     initial = json.loads(raw)["snapshot"]
     operation_id = initial["operation"]["operation_id"]
     save("operation-id.txt", operation_id)
     save("plan-initial.json", initial)
+    print("M01_PLAN_STEP settle", flush=True)
     # Published preparation may spend more than two minutes resolving registry
     # metadata on a cold containerd guest. Keep polling the same operation.
     for _ in range(150):
@@ -197,6 +230,7 @@ elif args.action in {"plan", "metadata"}:
         save('identity-refusal-receipt.json', receipt)
         print(json.dumps(receipt, sort_keys=True))
     else:
+        print("M01_PLAN_STEP review", flush=True)
         if (operation["checkpoint"] != "plan_reported" or operation["phase"] != "blocked"
                 or operation["error"] != "execution_not_available"):
             emit_plan_state(operation)

@@ -5,6 +5,14 @@ proof=/var/tmp/wayfindr-m01-proof
 public=/var/tmp/wayfindr-m04-public
 owner=$(cat /root/m04-amd64/owner)
 [[ $owner == external-docker || $owner == source-build || $owner == deployment-platform ]]
+refusal_stage=preflight
+on_exit() {
+  local code=$?
+  if (( code != 0 )); then
+    printf 'M04_REFUSAL_STAGE %s\n' "$refusal_stage" >&2
+  fi
+}
+trap on_exit EXIT
 install -d -m 0700 "$public"
 python3 /root/m04-amd64/host-snapshot.py "$proof/host-before-cli.json"
 expected=update_available
@@ -18,6 +26,7 @@ case $owner in
   deployment-platform)
     expected_guidance='Update Wayfindr through the deployment platform that manages this installation.' ;;
 esac
+refusal_stage=cli_refusal
 for attempt in {1..4}; do
   set +e
   docker exec -w /app/apps/server wayfindr-self-hosting-web-1 \
@@ -30,7 +39,12 @@ for attempt in {1..4}; do
   [[ $attempt != 4 ]] || break
   sleep 60
 done
+if [[ $code == 1 ]] && jq -e '.status=="failed" and .reason=="metadata_rate_limited"' \
+    "$proof/plan-private.json" >/dev/null 2>&1; then
+  printf 'M04_REFUSAL_DETAIL metadata_rate_limited\n' >&2
+fi
 [[ $code == "$expected_exit" ]]
+refusal_stage=cli_contract
 source /root/m01-amd64/release-config.sh
 jq -e --arg status "$expected" --arg owner "$owner" --arg commit "$source_commit" \
   --arg guidance "$expected_guidance" \
@@ -44,10 +58,12 @@ jq -e --arg status "$expected" --arg owner "$owner" --arg commit "$source_commit
    "$proof/plan-private.json" >/dev/null
 python3 /root/m04-amd64/host-snapshot.py "$proof/host-after-cli.json"
 cmp "$proof/host-before-cli.json" "$proof/host-after-cli.json"
+refusal_stage=authenticated_refusal
 python3 /root/m04-amd64/host-snapshot.py "$proof/host-before-api.json"
 python3 /root/m04-amd64/operator-refusal.py "$proof/operator-refusal.json"
 python3 /root/m04-amd64/host-snapshot.py "$proof/host-after-api.json"
 cmp "$proof/host-before-api.json" "$proof/host-after-api.json"
+refusal_stage=public_receipt
 jq -n --arg owner "$owner" --arg status "$expected" --argjson exit "$code" \
   --slurpfile api "$proof/operator-refusal.json" \
   '{status:$status,planner_exit:$exit,reported_owner:$owner,

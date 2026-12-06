@@ -96,19 +96,36 @@ for line in reversed(lines):
 PY
         )
         if [[ -n "$observer_reason" ]]; then category=$observer_reason; fi
+        if [[ "$name" == observer_plan && ${release_span:-} == long &&
+              "$category" == service_identity_unknown ]]; then
+            local role_diagnostics
+            role_diagnostics=$(python3 /root/m08-amd64/diagnose-service-identity.py 2>/dev/null || true)
+            grep -E '^M08_SERVICE_ROLE (web|queue|backup-queue|scheduler|reverb) (compose_unavailable|missing|multiple|id_malformed|inspect_unavailable|inspect_invalid|id_mismatch|project_mismatch|service_mismatch|running_invalid|image_invalid|valid_running|valid_stopped)$' \
+                <<<"$role_diagnostics" >&2 || true
+        fi
     fi
-    if [[ "$name" == operator_plan ]]; then
+    if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
-        local plan_state
+        local plan_state plan_step plan_http
         plan_state=$(grep -E '^M01_PLAN_STATE (accepted|preparing|blocked|reconciliation_required|unknown)/(accepted|prepare_started|plan_reported|unknown)/(prepare_failed|prepare_timeout|prepare_unavailable|prepare_output_invalid|prerequisites_unmet|identity_unverified|no_update_required|configuration_changed|execution_not_available|reconciliation_required|interrupted_prepare|other)$' "$log" | tail -1 || true)
         if [[ -n "$plan_state" ]]; then
             printf '%s\n' "$plan_state" >&2
             category=plan_unsettled
         fi
+        plan_step=$(grep -E '^M01_PLAN_STEP (workdir|csrf|reauthenticate|capabilities|submit|settle|review)$' "$log" | tail -1 || true)
+        if [[ -n "$plan_step" ]]; then printf '%s\n' "$plan_step" >&2; fi
+        plan_http=$(grep -E '^M01_PLAN_HTTP (console|reauthenticate|capabilities|submit|status|review)/(400|401|403|404|409|419|422|429|500|502|503|504|other)/(installation_ineligible|managed_update_busy|metadata_rate_limited|metadata_unavailable|operation_already_active|reauthentication_required|plan_not_ready|identity_unverified|configuration_changed|execution_not_available|other)$' "$log" | tail -1 || true)
+        if [[ -n "$plan_http" ]]; then
+            printf '%s\n' "$plan_http" >&2
+            category=plan_http_refused
+        fi
     fi
     if [[ "$name" == identity_guidance ]]; then
         grep -E '^M03_PLAN_DIAG (exit=[0-9]{1,3} status=(failed|identity_conflict|other|unreadable) reason=[a-z_]{1,60}|shape( status=(true|false) runtime=(true|false) recorded=(true|false) target=(true|false) managed=(true|false) blockers=(true|false) manual=(true|false)| unreadable))$' "$log" | tail -1 >&2 || true
         grep -E '^M03_PLAN_IDENTITY version=[0-9A-Za-z.+-]{1,40} commit=([0-9a-fA-F]{40}|unknown)$' "$log" | tail -1 >&2 || true
+    fi
+    if [[ "$name" == backup_s3_start || "$name" == ordinary_backup ]]; then
+        grep -E '^M03_BACKUP_S3_PROBE mode=(preflight|failed) config=(match|mismatch|unknown) archive=(not_checked|local_missing|remote_missing|remote_size_match|remote_size_mismatch|unknown) write=(true|false|unknown) exists=(present|missing|unknown) read=(match|mismatch|skipped) cleanup=(removed|left|not_needed|unknown)$' "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == ordinary_backup ]]; then
         grep -E '^M03_BACKUP_STAGE (refusal|backup_command|success_marker|remote_key|archive_copy|offsite_readback|archive_manifest) failed \([0-9]{1,3}\)$' "$log" | tail -1 >&2 || true
@@ -220,7 +237,11 @@ elif [[ $release_span == conflict ]]; then
         --base "$origin" --kind conflict
     run_step m07_arm_pull bash /root/m07-amd64/docker-pull-gate.sh arm "$target_index"
 fi
-run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+if [[ $release_span == network ]]; then
+    run_step browser_disconnect python3 /root/m09-amd64/browser-network.py disconnect --base "$origin" --work "$proof/operator"
+else
+    run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+fi
 if [[ $release_span == long ]]; then
     run_step m08_settled_drained python3 /root/m08-amd64/observe.py drained "$operation"
     run_step m08_settled_writer_commit python3 /root/m08-amd64/writer.py wait settled
@@ -268,8 +289,14 @@ for script in m01-verify.php m01-erase.php m01-snapshot.php; do
 done
 run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php after
 run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" "$target_tag"
+if [[ $release_span == network ]]; then
+    run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source
+fi
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+if [[ $release_span == network ]]; then
+    run_step browser_reconnect python3 /root/m09-amd64/browser-network.py reconnect --base "$origin" --work "$proof/operator"
+fi
 if [[ $release_span == long ]]; then
     run_step m08_both_committed python3 /root/m08-amd64/writer.py both-committed
     run_step m08_final python3 /root/m08-amd64/observe.py final "$operation"
