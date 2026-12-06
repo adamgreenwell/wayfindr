@@ -33,7 +33,7 @@ run_step() {
 }
 
 check_bundle() {
-    python3 - "$bundle" "$bundle.sha256" "$proof/handoff" <<'PY'
+    python3 - "$bundle" "$bundle.sha256" "$proof/handoff" <<'PY' || return
 import hashlib, os, pathlib, re, sys, tarfile
 bundle, checksum, out = map(pathlib.Path, sys.argv[1:])
 expected = checksum.read_text().strip()
@@ -59,29 +59,30 @@ value=json.load(open(sys.argv[1],encoding='utf-8'))['operation_id']
 assert str(uuid.UUID(value)) == value
 print(value)
 PY
-)
-    PYTHONDONTWRITEBYTECODE=1 python3 "$harness/m01-patch-handoff-check.py" "$proof/handoff" "$operation" >/dev/null
+) || return
+    PYTHONDONTWRITEBYTECODE=1 python3 "$harness/m01-patch-handoff-check.py" "$proof/handoff" "$operation" >/dev/null || return
     printf '%s\n' "$operation" >"$proof/operation-id.txt"
 }
 
 restore_caddy_custody() {
-    systemctl stop caddy
-    rm -rf /var/lib/caddy/.local/share/caddy
-    tar -C /var/lib/caddy -xzf "$proof/handoff/source-caddy-private-before.tar.gz"
-    chown -R caddy:caddy /var/lib/caddy/.local
-    install -m 0644 "$proof/handoff/source-Caddyfile" /etc/caddy/Caddyfile
-    install -m 0644 "$proof/handoff/source-host-root.crt" /usr/local/share/ca-certificates/wayfindr-m01-lab.crt
-    update-ca-certificates >/dev/null
-    caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
-    systemctl start caddy
-    local expected observed
-    expected=$(jq -er .host_leaf_der_sha256 "$proof/handoff/native-before.json")
-    observed=$(openssl s_client -connect "$(cat "$proof/guest-ip"):8443" -verify_ip "$(cat "$proof/guest-ip")" -verify_return_error </dev/null 2>/dev/null | openssl x509 -outform der | sha256sum | cut -d' ' -f1)
+    systemctl stop caddy || return
+    rm -rf /var/lib/caddy/.local/share/caddy || return
+    tar -C /var/lib/caddy -xzf "$proof/handoff/source-caddy-private-before.tar.gz" || return
+    chown -R caddy:caddy /var/lib/caddy/.local || return
+    install -m 0644 "$proof/handoff/source-Caddyfile" /etc/caddy/Caddyfile || return
+    install -m 0644 "$proof/handoff/source-host-root.crt" /usr/local/share/ca-certificates/wayfindr-m01-lab.crt || return
+    update-ca-certificates >/dev/null || return
+    caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null || return
+    systemctl start caddy || return
+    local expected observed ip
+    expected=$(jq -er .host_leaf_der_sha256 "$proof/handoff/native-before.json") || return
+    ip=$(cat "$proof/guest-ip") || return
+    observed=$(openssl s_client -connect "$ip:8443" -verify_ip "$ip" -verify_return_error </dev/null 2>/dev/null | openssl x509 -outform der | sha256sum | cut -d' ' -f1) || return
     [[ "$observed" == "$expected" ]]
 }
 
 restore_keys() {
-    python3 - "$proof/handoff/keys.json" /opt/wayfindr/.env <<'PY'
+    python3 - "$proof/handoff/keys.json" /opt/wayfindr/.env <<'PY' || return
 import json,pathlib,sys
 keys=json.loads(pathlib.Path(sys.argv[1]).read_text())
 assert keys['schema']==1 and len(keys['previous'])==1
@@ -96,29 +97,29 @@ for key,value in values.items():
 path.write_text('\n'.join(lines)+'\n')
 path.chmod(0o600)
 PY
-    cd /opt/wayfindr
+    cd /opt/wayfindr || return
     docker compose --env-file .env -f compose.yml up -d --wait --wait-timeout 120 --no-deps --force-recreate web queue backup-queue scheduler reverb >/dev/null
 }
 
 copy_restore_inputs() {
     local web=wayfindr-self-hosting-web-1
     for script in m01-verify.php m01-snapshot.php m01-seed-restore-s3.php; do
-        docker cp "$harness/$script" "$web:/tmp/$script"
+        docker cp "$harness/$script" "$web:/tmp/$script" || return
     done
-    docker exec -u 0:0 -w /app/apps/server "$web" install -d -m 0770 -o 1000 -g 1000 storage/app/erasure-ledger
-    docker cp "$proof/handoff/m01-private.json" "$web:/app/apps/server/storage/app/m01-private.json"
+    docker exec -u 0:0 -w /app/apps/server "$web" install -d -m 0770 -o 1000 -g 1000 storage/app/erasure-ledger || return
+    docker cp "$proof/handoff/m01-private.json" "$web:/app/apps/server/storage/app/m01-private.json" || return
     local receipt
-    receipt=$(jq -er .erasure_receipt "$proof/handoff/m01-private.json")
-    [[ $receipt =~ ^[0-9a-f-]{36}$ ]]
-    docker cp "$proof/handoff/erasure-ledger.json" "$web:/app/apps/server/storage/app/erasure-ledger/$receipt.json"
-    docker exec -u 0:0 -w /app/apps/server "$web" chown 1000:1000 "storage/app/erasure-ledger/$receipt.json" storage/app/m01-private.json
-    docker cp "$proof/handoff/archive.tar.gz" "$web:/tmp/m01-protective-archive.tar.gz"
+    receipt=$(jq -er .erasure_receipt "$proof/handoff/m01-private.json") || return
+    [[ $receipt =~ ^[0-9a-f-]{36}$ ]] || return 1
+    docker cp "$proof/handoff/erasure-ledger.json" "$web:/app/apps/server/storage/app/erasure-ledger/$receipt.json" || return
+    docker exec -u 0:0 -w /app/apps/server "$web" chown 1000:1000 "storage/app/erasure-ledger/$receipt.json" storage/app/m01-private.json || return
+    docker cp "$proof/handoff/archive.tar.gz" "$web:/tmp/m01-protective-archive.tar.gz" || return
     docker exec -u 0:0 "$web" chown 1000:1000 /tmp/m01-protective-archive.tar.gz
 }
 
 restore_archive() {
     local web=wayfindr-self-hosting-web-1
-    docker exec -w /app/apps/server "$web" php /tmp/m01-seed-restore-s3.php
+    docker exec -w /app/apps/server "$web" php /tmp/m01-seed-restore-s3.php || return
     docker exec -w /app/apps/server "$web" php artisan wayfindr:restore /tmp/m01-protective-archive.tar.gz --no-interaction
 }
 
