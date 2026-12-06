@@ -35,24 +35,24 @@ run_step() {
   fi
 }
 check_bundle() {
-  python3 "$harness/extract-handoff.py" "$bundle" "$bundle.sha256" "$proof/handoff"
+  python3 "$harness/extract-handoff.py" "$bundle" "$bundle.sha256" "$proof/handoff" || return
   python3 "$harness/check-handoff.py" check "$proof/handoff" \
     >"$proof/handoff-verified.json"
 }
 restore_caddy() {
-  systemctl stop caddy
-  rm -rf /var/lib/caddy/.local/share/caddy
-  tar -C /var/lib/caddy -xzf "$proof/handoff/source-caddy-private-before.tar.gz"
-  chown -R caddy:caddy /var/lib/caddy/.local
-  install -m 0644 "$proof/handoff/source-Caddyfile" /etc/caddy/Caddyfile
+  systemctl stop caddy || return
+  rm -rf /var/lib/caddy/.local/share/caddy || return
+  tar -C /var/lib/caddy -xzf "$proof/handoff/source-caddy-private-before.tar.gz" || return
+  chown -R caddy:caddy /var/lib/caddy/.local || return
+  install -m 0644 "$proof/handoff/source-Caddyfile" /etc/caddy/Caddyfile || return
   install -m 0644 "$proof/handoff/source-host-root.crt" \
-    /usr/local/share/ca-certificates/wayfindr-m01-lab.crt
-  update-ca-certificates >/dev/null
-  caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
+    /usr/local/share/ca-certificates/wayfindr-m01-lab.crt || return
+  update-ca-certificates >/dev/null || return
+  caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null || return
   systemctl start caddy
 }
 restore_keys() {
-  python3 - "$proof/handoff/keys.json" /opt/wayfindr/.env <<'PY'
+  python3 - "$proof/handoff/keys.json" /opt/wayfindr/.env <<'PY' || return
 import json,sys
 from pathlib import Path
 keys=json.loads(Path(sys.argv[1]).read_text()); path=Path(sys.argv[2])
@@ -65,38 +65,42 @@ for key,value in values.items():
     else: lines.append(key+'='+value)
 path.write_text('\n'.join(lines)+'\n'); path.chmod(0o600)
 PY
-  cd /opt/wayfindr
+  cd /opt/wayfindr || return
   docker compose --env-file .env -f compose.yml up -d --wait --wait-timeout 180 \
     --no-deps --force-recreate web queue backup-queue scheduler reverb >/dev/null
 }
 copy_restore_inputs() {
   local web=wayfindr-self-hosting-web-1
   for script in m01-verify.php m01-snapshot.php m01-seed-restore-s3.php; do
-    docker cp "$m01/$script" "$web:/tmp/$script"
+    docker cp "$m01/$script" "$web:/tmp/$script" || return
   done
   docker exec -u 0:0 -w /app/apps/server "$web" \
-    install -d -m 0770 -o 1000 -g 1000 storage/app/erasure-ledger
+    install -d -m 0770 -o 1000 -g 1000 storage/app/erasure-ledger || return
   docker cp "$proof/handoff/m01-private.json" \
-    "$web:/app/apps/server/storage/app/m01-private.json"
-  receipt=$(jq -er .erasure_receipt "$proof/handoff/m01-private.json")
-  [[ $receipt =~ ^[0-9a-f-]{36}$ ]]
+    "$web:/app/apps/server/storage/app/m01-private.json" || return
+  local receipt
+  receipt=$(jq -er .erasure_receipt "$proof/handoff/m01-private.json") || return
+  [[ $receipt =~ ^[0-9a-f-]{36}$ ]] || return 1
   docker cp "$proof/handoff/erasure-ledger.json" \
-    "$web:/app/apps/server/storage/app/erasure-ledger/$receipt.json"
+    "$web:/app/apps/server/storage/app/erasure-ledger/$receipt.json" || return
   docker exec -u 0:0 -w /app/apps/server "$web" chown 1000:1000 \
-    "storage/app/erasure-ledger/$receipt.json" storage/app/m01-private.json
-  docker cp "$proof/handoff/archive.tar.gz" "$web:/tmp/m04-ordinary-archive.tar.gz"
+    "storage/app/erasure-ledger/$receipt.json" storage/app/m01-private.json || return
+  docker cp "$proof/handoff/archive.tar.gz" "$web:/tmp/m04-ordinary-archive.tar.gz" || return
   docker exec -u 0:0 "$web" chown 1000:1000 /tmp/m04-ordinary-archive.tar.gz
 }
 restore_archive() {
   local web=wayfindr-self-hosting-web-1
-  docker exec -w /app/apps/server "$web" php /tmp/m01-seed-restore-s3.php
+  docker exec -w /app/apps/server "$web" php /tmp/m01-seed-restore-s3.php || return
   docker exec -w /app/apps/server "$web" php artisan wayfindr:restore \
     /tmp/m04-ordinary-archive.tar.gz --no-interaction \
-    >"$proof/ordinary-restore-private.log" 2>&1
+    >"$proof/ordinary-restore-private.log" 2>&1 || return
   if [[ $owner == source-build ]]; then
     grep -Fq 'Versions could NOT be verified' "$proof/ordinary-restore-private.log"
   else
-    ! grep -Fq 'Versions could NOT be verified' "$proof/ordinary-restore-private.log"
+    local scan_status
+    grep -Fq 'Versions could NOT be verified' "$proof/ordinary-restore-private.log" &&
+      scan_status=0 || scan_status=$?
+    [[ $scan_status -eq 1 ]]
   fi
 }
 run_step handoff_check check_bundle
