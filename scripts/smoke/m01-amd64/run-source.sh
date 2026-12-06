@@ -79,6 +79,9 @@ if [[ "$terminal" != true ]]; then
 fi
 printf 'M01 source stage passed: managed_update\n'
 run_step target_verify bash "$harness/verify-target-patch.sh"
+for script in m01-verify.php m01-erase.php m01-snapshot.php; do
+    run_step "recopy_${script%.php}" docker cp "$harness/$script" "$web:/tmp/$script"
+done
 run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php after
 run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" v1.7.1
 run_step snapshot_after python3 "$harness/collect-stage.py" after
