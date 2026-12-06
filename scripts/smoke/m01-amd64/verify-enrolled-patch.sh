@@ -9,10 +9,12 @@ source_local_id=$(jq -er .local_image_id "$proof_dir/source-image.json")
 guest_ca=/usr/local/share/ca-certificates/wayfindr-m01-lab.crt
 app_url="https://$(cat "$proof_dir/guest-ip"):8443"
 web_id=$("${compose[@]}" ps -q web)
+expected_helper=0.11.0
+if [[ $release_span == skipped ]]; then expected_helper=0.11.1; fi
 systemctl is-active --quiet wayfindr-updater.service
 /usr/local/bin/wayfindr-updater history --json | jq -e '(.operations | length) == 0 and .active_operation == null'
 "${compose[@]}" exec -T web php artisan wayfindr:updater-status --json </dev/null |
-    jq -e '.status | select(.active_operation==null and .operation==null and .helper_version=="0.11.0") | {helper_version, authenticated_status:true, active_operation, operation}' >"$proof_dir/application-helper-status.json"
+    jq -e --arg helper "$expected_helper" '.status | select(.active_operation==null and .operation==null and .helper_version==$helper) | {helper_version, authenticated_status:true, active_operation, operation}' >"$proof_dir/application-helper-status.json"
 
 # Use the installed reviewed helper’s own isolated capture and origin verifier;
 # keep effective key bytes only in memory on this guest and emit only verdicts.

@@ -17,7 +17,7 @@ from urllib.request import build_opener, HTTPCookieProcessor, HTTPSHandler, Prox
 from uuid import uuid4
 
 span = Path('/root/m01-amd64/span').read_text().strip()
-assert span in {'patch', 'minor'}
+assert span in {'patch', 'minor', 'skipped'}
 pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[span]
 
 

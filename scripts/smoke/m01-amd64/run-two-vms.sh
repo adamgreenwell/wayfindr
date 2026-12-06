@@ -5,25 +5,31 @@ set -euo pipefail
 store=${WAYFINDR_M01_AMD64_STORE:-classic}
 [[ $store == classic || $store == containerd ]]
 span=${WAYFINDR_M01_AMD64_SPAN:-patch}
-[[ $span == patch || $span == minor ]]
+[[ $span == patch || $span == minor || $span == skipped ]]
 scenario_id=stable_$span
+if [[ $span == skipped ]]; then scenario_id=skipped_span; fi
 if [[ $store == classic ]]; then
   store_label='classic overlay2'
   if [[ $span == patch ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json
-  else
+  elif [[ $span == minor ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-minor-arm64-classic-schema2.json
+  else
+    template=docs/self-hosting/evidence/managed-update/2026-12-04-m02-skipped-span-arm64-classic-schema2.json
   fi
 else
   store_label='containerd'
   if [[ $span == patch ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m01-stable-patch-arm64-containerd-schema2.json
-  else
+  elif [[ $span == minor ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json
+  else
+    template=docs/self-hosting/evidence/managed-update/2026-12-05-m02-skipped-span-arm64-containerd-schema2.json
   fi
 fi
 case_file="m01-amd64-$store-schema2.json"
 if [[ $span == minor ]]; then case_file="m01-amd64-$store-minor-schema2.json"; fi
+if [[ $span == skipped ]]; then case_file="m02-amd64-$store-skipped-schema2.json"; fi
 
 if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -m)" != x86_64 ]]; then
   echo 'This probe requires a GitHub-hosted AMD64 Linux runner.' >&2
@@ -235,6 +241,11 @@ operation=$(guest_ssh 'sudo cat /var/tmp/wayfindr-m01-proof/operator/operation-i
 for name in source-image.json source-projection.json native-before.json native-after.json native-post_erasure.json support-loop-updated_source.json; do
   public_receipt "$name"
 done
+if [[ $span == skipped ]]; then
+  public_receipt skipped-image.json
+  public_receipt skipped-published.json
+  public_receipt helper-upgrade.json
+fi
 guest_ssh "sudo sh -c 'cp /var/tmp/wayfindr-m01-patch-handoff-$operation.tar.gz /home/evidence/m01-handoff.tar.gz && sha256sum /home/evidence/m01-handoff.tar.gz | cut -d\" \" -f1 > /home/evidence/m01-handoff.sha256 && chown evidence:evidence /home/evidence/m01-handoff.tar.gz /home/evidence/m01-handoff.sha256'"
 scp "${scp_options[@]}" evidence@127.0.0.1:m01-handoff.tar.gz "$workdir/m01-handoff.tar.gz"
 scp "${scp_options[@]}" evidence@127.0.0.1:m01-handoff.sha256 "$workdir/m01-handoff.sha256"
@@ -256,13 +267,18 @@ for name in native-restored.json support-loop-independent_restore.json restored-
   public_receipt "$name"
 done
 restore_boot_before=$(guest_ssh 'cat /proc/sys/kernel/random/boot_id')
+reboot_requested_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 guest_ssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
 rebooted=false
 for _ in {1..180}; do
   # SSH can drop between separate probes while systemd is completing reboot.
   # Retry the entire readiness and boot-ID read as one guarded connection.
   if boot_now=$(guest_ssh 'cloud-init status --wait >/dev/null && test -s /etc/machine-id && cat /proc/sys/kernel/random/boot_id' 2>/dev/null); then
-    if [[ $boot_now =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ && $boot_now != "$restore_boot_before" ]]; then rebooted=true; break; fi
+    if [[ $boot_now =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ && $boot_now != "$restore_boot_before" ]]; then
+      reboot_observed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+      rebooted=true
+      break
+    fi
   fi
   sleep 2
 done
@@ -283,6 +299,18 @@ done
 [[ $verified == true ]]
 echo 'M01 cold boot stage passed: restore_verification.'
 public_receipt restore-post-restart-boot.json
+if [[ $span == skipped ]]; then
+  python3 - "$workdir/public/restore-post-restart-boot.json" "$reboot_requested_at" "$reboot_observed_at" "$restore_boot_before" <<'PY'
+import json,sys
+from pathlib import Path
+path=Path(sys.argv[1])
+record=json.loads(path.read_text())
+assert sys.argv[2] <= sys.argv[3] and record['boot_id'] != sys.argv[4]
+record['reboot_requested_at']=sys.argv[2]
+record['reboot_observed_at']=sys.argv[3]
+path.write_text(json.dumps(record,sort_keys=True,indent=2)+'\n')
+PY
+fi
 stop_guest
 
 python3 scripts/smoke/m01-amd64/build-schema2-patch.py \
@@ -312,7 +340,8 @@ report=Path(sys.argv[1]); case=Path(sys.argv[2])
 source=json.loads(sys.argv[6]); restore=json.loads(sys.argv[7])
 assert all(guest['engine']=='29.1.3' and guest['store']==sys.argv[8] and guest['empty']
            for guest in (source,restore))
-result={'schema':1,'scope':'m01_stable_'+sys.argv[10]+'_amd64_'+sys.argv[9],
+scope=('m02_skipped_span' if sys.argv[10]=='skipped' else 'm01_stable_'+sys.argv[10])
+result={'schema':1,'scope':scope+'_amd64_'+sys.argv[9],
         'source_machine_id':sys.argv[3], 'restore_machine_id':sys.argv[4],
         'private_handoff_sha256':sys.argv[5],
         'schema2_sha256':hashlib.sha256(case.read_bytes()).hexdigest(),
@@ -320,5 +349,5 @@ result={'schema':1,'scope':'m01_stable_'+sys.argv[10]+'_amd64_'+sys.argv[9],
         'independent_cold_boot':True,'local_case_issues':[],
         'full_matrix_complete':False,'managed_update_cases_added':1}
 report.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-print('Published AMD64/'+sys.argv[9]+' M01 '+sys.argv[10]+' and independent restore passed; one bounded case qualified.')
+print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; one bounded case qualified.')
 PY

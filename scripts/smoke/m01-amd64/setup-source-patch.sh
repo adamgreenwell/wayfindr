@@ -24,8 +24,11 @@ if grep -q '^PHP_INI_SCAN_DIR=' .env; then exit 1; fi
 printf '\nPHP_INI_SCAN_DIR=:%s\n' "$trust_dir" >>.env
 
 docker pull --platform linux/amd64 "$source_ref"
+if [[ $release_span == skipped ]]; then docker pull --platform linux/amd64 "$skipped_ref"; fi
 docker pull --platform linux/amd64 "$target_ref"
-for version in source target; do
+versions=(source target)
+if [[ $release_span == skipped ]]; then versions=(source skipped target); fi
+for version in "${versions[@]}"; do
     declare -n ref="${version}_ref" commit="${version}_commit"
     index="${ref##*@}"
     manifest=$(docker buildx imagetools inspect --raw "$ref" |
@@ -33,6 +36,7 @@ for version in source target; do
     config=$(docker buildx imagetools inspect --raw "ghcr.io/adamgreenwell/wayfindr@$manifest" |
         jq -er '.config.digest | select(test("^sha256:[0-9a-f]{64}$"))')
     if [[ $version == target ]]; then [[ $manifest == "$target_platform" && $config == "$target_config" ]]; fi
+    if [[ $version == skipped ]]; then [[ $manifest == "$skipped_platform" && $config == "$skipped_config" ]]; fi
     docker image inspect "$ref" | jq -e --arg index "$index" --arg config "$config" --arg revision "$commit" --arg store "$store"         '.[0] | select(.Id == (if $store=="classic" then $config else $index end) and .Os == "linux" and .Architecture == "amd64" and
         .Config.Labels["org.opencontainers.image.revision"] == $revision and
         .Config.Labels["org.opencontainers.image.source"] == "https://github.com/adamgreenwell/wayfindr" and
