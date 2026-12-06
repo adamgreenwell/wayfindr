@@ -5,12 +5,13 @@ set -euo pipefail
 store=${WAYFINDR_M01_AMD64_STORE:-classic}
 [[ $store == classic || $store == containerd ]]
 span=${WAYFINDR_M01_AMD64_SPAN:-patch}
-[[ $span == patch || $span == minor || $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == duplicate || $span == conflict ]]
+[[ $span == patch || $span == minor || $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == long || $span == duplicate || $span == conflict ]]
 scenario_id=stable_$span
 if [[ $span == skipped ]]; then scenario_id=skipped_span; fi
 if [[ $span == identity ]]; then scenario_id=legacy_identity; fi
 if [[ $span == failures ]]; then scenario_id=metadata_failure; fi
 if [[ $span == disk || $span == backup ]]; then scenario_id=${span}_failure; fi
+if [[ $span == long ]]; then scenario_id=long_jobs; fi
 if [[ $span == duplicate ]]; then scenario_id=duplicate_requests; fi
 if [[ $span == conflict ]]; then scenario_id=conflicting_operations; fi
 if [[ $store == classic ]]; then
@@ -25,6 +26,8 @@ if [[ $store == classic ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m05-metadata-and-pull-failure-arm64-classic-schema2.json
   elif [[ $span == disk || $span == backup ]]; then
     template="docs/self-hosting/evidence/managed-update/2026-12-04-m06-$span-failure-arm64-classic-schema2.json"
+  elif [[ $span == long ]]; then
+    template=docs/self-hosting/evidence/managed-update/2026-12-04-m08-long-jobs-arm64-classic-schema2.json
   elif [[ $span == duplicate || $span == conflict ]]; then
     template="docs/self-hosting/evidence/managed-update/2026-12-04-m07-$(if [[ $span == duplicate ]]; then echo duplicate-requests; else echo conflicting-operations; fi)-arm64-classic-schema2.json"
   else
@@ -42,6 +45,8 @@ else
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m05-metadata-and-pull-failure-arm64-containerd-schema2.json
   elif [[ $span == disk || $span == backup ]]; then
     template="docs/self-hosting/evidence/managed-update/2026-12-05-m06-$span-failure-arm64-containerd-schema2.json"
+  elif [[ $span == long ]]; then
+    template=docs/self-hosting/evidence/managed-update/2026-12-05-m08-long-jobs-arm64-containerd-schema2.json
   elif [[ $span == duplicate || $span == conflict ]]; then
     template="docs/self-hosting/evidence/managed-update/2026-12-05-m07-$(if [[ $span == duplicate ]]; then echo duplicate-requests; else echo conflicting-operations; fi)-arm64-containerd-schema2.json"
   else
@@ -54,6 +59,7 @@ if [[ $span == skipped ]]; then case_file="m02-amd64-$store-skipped-schema2.json
 if [[ $span == identity ]]; then case_file="m03-amd64-$store-identity-schema2.json"; fi
 if [[ $span == failures ]]; then case_file="m05-amd64-$store-failures-schema2.json"; fi
 if [[ $span == disk || $span == backup ]]; then case_file="m06-amd64-$store-${span}-failure-schema2.json"; fi
+if [[ $span == long ]]; then case_file="m08-amd64-$store-long-jobs-schema2.json"; fi
 if [[ $span == duplicate || $span == conflict ]]; then case_file="m07-amd64-$store-${scenario_id}-schema2.json"; fi
 
 if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -m)" != x86_64 ]]; then
@@ -241,6 +247,8 @@ copy_harness() {
     scp "${scp_options[@]}" -r scripts/smoke/m05-amd64 evidence@127.0.0.1:m05-amd64
   elif [[ $span == disk || $span == backup ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m06-amd64 evidence@127.0.0.1:m06-amd64
+  elif [[ $span == long ]]; then
+    scp "${scp_options[@]}" -r scripts/smoke/m08-amd64 evidence@127.0.0.1:m08-amd64
   elif [[ $span == duplicate || $span == conflict ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m07-amd64 evidence@127.0.0.1:m07-amd64
   fi
@@ -253,6 +261,8 @@ copy_harness() {
     guest_ssh 'sudo install -d -m 0700 /root/m05-amd64 && sudo cp -a /home/evidence/m05-amd64/. /root/m05-amd64/ && sudo chmod -R go-rwx /root/m05-amd64'
   elif [[ $span == disk || $span == backup ]]; then
     guest_ssh 'sudo install -d -m 0700 /root/m06-amd64 && sudo cp -a /home/evidence/m06-amd64/. /root/m06-amd64/ && sudo chmod -R go-rwx /root/m06-amd64'
+  elif [[ $span == long ]]; then
+    guest_ssh 'sudo install -d -m 0700 /root/m08-amd64 && sudo cp -a /home/evidence/m08-amd64/. /root/m08-amd64/ && sudo chmod -R go-rwx /root/m08-amd64'
   elif [[ $span == duplicate || $span == conflict ]]; then
     guest_ssh 'sudo install -d -m 0700 /root/m07-amd64 && sudo cp -a /home/evidence/m07-amd64/. /root/m07-amd64/ && sudo chmod -R go-rwx /root/m07-amd64'
   fi
@@ -303,6 +313,15 @@ elif [[ $span == disk || $span == backup ]]; then
     source_receipts+=(ordinary-backup-before.json ordinary-backup-after_fault.json
       protective-offsite-verified.json)
   fi
+elif [[ $span == long ]]; then
+  source_receipts+=(helper-upgrade.json support-loop-refused_source.json
+    refused-source-wss.json native-after_fault.json m08-source-roles-before.json
+    m08-writer-init.json m08-writer-timeout-start.json m08-writer-timeout-held.json
+    m08-writer-timeout-commit.json m08-timeout-held.json m08-timeout-recovered.json
+    m08-writer-settled-start.json m08-writer-settled-held.json
+    m08-writer-settled-commit.json m08-settled-drained.json
+    m08-writers-both-committed.json m08-long-jobs.json
+    support-loop-updated_source.json)
 elif [[ $span == duplicate || $span == conflict ]]; then
   source_receipts+=(target-image.json native-after_fault.json source-roles-before.json
     source-roles-after_fault.json support-loop-refused_source.json refused-source-wss.json
@@ -354,6 +373,7 @@ fi
 for name in native-restored.json support-loop-independent_restore.json restored-roles.json restored-wss.json compare-restored.json; do
   public_receipt "$name"
 done
+if [[ $span == long ]]; then public_receipt m08-restored-writers.json; fi
 restore_boot_before=$(guest_ssh 'cat /proc/sys/kernel/random/boot_id')
 reboot_requested_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 guest_ssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
@@ -386,8 +406,12 @@ for _ in {1..5}; do
 done
 [[ $verified == true ]]
 echo 'M01 cold boot stage passed: restore_verification.'
+if [[ $span == long ]]; then
+  guest_ssh 'sudo python3 /root/m08-amd64/writer.py restored-after-boot'
+  public_receipt m08-restored-after-boot-writers.json
+fi
 public_receipt restore-post-restart-boot.json
-if [[ $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == duplicate || $span == conflict ]]; then
+if [[ $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == long || $span == duplicate || $span == conflict ]]; then
   python3 - "$workdir/public/restore-post-restart-boot.json" "$reboot_requested_at" "$reboot_observed_at" "$restore_boot_before" <<'PY'
 import json,sys
 from pathlib import Path
@@ -417,6 +441,10 @@ elif [[ $span == identity ]]; then
   python3 scripts/smoke/m03-amd64/build-schema2.py \
     --evidence-dir "$workdir/public" --template "$template" --store "$store" \
     --output "$workdir/public/$case_file"
+elif [[ $span == long ]]; then
+  python3 scripts/smoke/m01-amd64/build-schema2-patch.py \
+    --evidence-dir "$workdir/public" --template "$template" --store "$store" \
+    --span long --output "$workdir/public/$case_file"
 else
   python3 scripts/smoke/m01-amd64/build-schema2-patch.py \
     --evidence-dir "$workdir/public" \
@@ -448,7 +476,8 @@ report=Path(sys.argv[1]); case=Path(sys.argv[2])
 source=json.loads(sys.argv[6]); restore=json.loads(sys.argv[7])
 assert all(guest['engine']=='29.1.3' and guest['store']==sys.argv[8] and guest['empty']
            for guest in (source,restore))
-scope=('m07_'+('duplicate_requests' if sys.argv[10]=='duplicate' else 'conflicting_operations') if sys.argv[10] in ('duplicate','conflict') else
+scope=('m08_long_jobs' if sys.argv[10]=='long' else
+       'm07_'+('duplicate_requests' if sys.argv[10]=='duplicate' else 'conflicting_operations') if sys.argv[10] in ('duplicate','conflict') else
        'm06_'+sys.argv[10]+'_failure' if sys.argv[10] in ('disk','backup') else
        'm05_metadata_and_pull_failure' if sys.argv[10]=='failures' else
        'm03_legacy_identity' if sys.argv[10]=='identity' else
@@ -460,12 +489,12 @@ result={'schema':1,'scope':scope+'_amd64_'+sys.argv[9],
         'source_docker':source,'restore_docker':restore,
         'independent_cold_boot':True,'local_case_issues':[],
         'full_matrix_complete':False,
-        'managed_update_cases_added':0 if sys.argv[10] in ('disk','backup','duplicate','conflict') else 2 if sys.argv[10]=='failures' else 1}
-if sys.argv[10] in ('disk','backup','duplicate','conflict'):
+        'managed_update_cases_added':0 if sys.argv[10] in ('disk','backup','long','duplicate','conflict') else 2 if sys.argv[10]=='failures' else 1}
+if sys.argv[10] in ('disk','backup','long','duplicate','conflict'):
     result['proposed_matrix_cases']=1
     result['evidence_review_pending']=True
 report.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-if sys.argv[10] in ('disk','backup','duplicate','conflict'):
+if sys.argv[10] in ('disk','backup','long','duplicate','conflict'):
     print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; evidence review pending.')
 else:
     print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; bounded cases qualified.')

@@ -6,8 +6,9 @@ import subprocess
 proof = Path('/var/tmp/wayfindr-m01-proof')
 source = json.loads((proof / 'handoff/source-image.json').read_text())
 span = Path('/root/m01-amd64/span').read_text().strip()
-assert span in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'backup'}
-pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())['patch' if span in {'failures', 'disk', 'backup'} else span]
+assert span in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'backup', 'long'}
+pair_name = 'patch' if span in {'failures', 'disk', 'backup'} else 'identity' if span == 'long' else span
+pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[pair_name]
 roles = ('web', 'queue', 'backup-queue', 'scheduler', 'reverb')
 expected_process = {'web': 'frankenphp', 'queue': 'php', 'backup-queue': 'php',
                     'scheduler': 'php', 'reverb': 'php'}
