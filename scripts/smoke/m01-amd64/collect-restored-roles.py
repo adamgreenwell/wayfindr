@@ -5,6 +5,9 @@ import subprocess
 
 proof = Path('/var/tmp/wayfindr-m01-proof')
 source = json.loads((proof / 'handoff/source-image.json').read_text())
+span = Path('/root/m01-amd64/span').read_text().strip()
+assert span in {'patch', 'minor'}
+pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[span]
 roles = ('web', 'queue', 'backup-queue', 'scheduler', 'reverb')
 expected_process = {'web': 'frankenphp', 'queue': 'php', 'backup-queue': 'php',
                     'scheduler': 'php', 'reverb': 'php'}
@@ -33,7 +36,7 @@ for role in roles:
 assert len({value['container_id'] for value in observed.values()}) == 5
 assert all(observed[role]['container_id'] != source.get('source_role_ids', {}).get(role)
            for role in roles)
-output = {'schema': 1, 'stage': 'independent_restore', 'source_release': 'v1.7.0',
+output = {'schema': 1, 'stage': 'independent_restore', 'source_release': pair['source_tag'],
           'source_index_digest': source['index_digest'], 'roles': observed}
 path = proof / 'restored-roles.json'
 assert not path.exists()

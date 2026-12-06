@@ -124,6 +124,7 @@ restore_archive() {
 
 run_step handoff_check check_bundle
 run_step runtime bash "$harness/setup-runtime-classic.sh"
+source "$harness/release-config.sh"
 run_step caddy_custody restore_caddy_custody
 cp "$proof/handoff/seaweedfs-4.55-linux-amd64.tar.gz" "$proof/seaweedfs-4.55-linux-amd64.tar.gz"
 run_step source_install bash "$harness/setup-restore-source-patch.sh"
@@ -134,7 +135,7 @@ run_step archive_restore restore_archive
 run_step fixture_restored docker exec -w /app/apps/server wayfindr-self-hosting-web-1 php /tmp/m01-verify.php restored
 run_step snapshot_restored python3 "$harness/collect-stage.py" restored
 run_step restored_roles python3 "$harness/collect-restored-roles.py"
-run_step restored_support bash "$harness/run-support-loop-patch.sh" independent_restore "$proof/handoff/operator-password.txt" v1.7.0
+run_step restored_support bash "$harness/run-support-loop-patch.sh" independent_restore "$proof/handoff/operator-password.txt" "$source_tag"
 run_step restored_wss bash "$harness/verify-restored-wss.sh"
 run_step compare_source_restore python3 "$harness/compare-restored.py"
 printf 'M01 independent restore passed; cold boot remains.\n'

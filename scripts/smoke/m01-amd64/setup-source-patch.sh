@@ -5,12 +5,8 @@ umask 077
 proof_dir=/var/tmp/wayfindr-m01-proof
 store=$(cat /root/m01-amd64/store)
 [[ $store == classic || $store == containerd ]]
+source /root/m01-amd64/release-config.sh
 guest_ca=/usr/local/share/ca-certificates/wayfindr-m01-lab.crt
-source_commit=4b9c621da22c8528173fb585d324ba4afd958f19
-source_ref=ghcr.io/adamgreenwell/wayfindr:1.7.0@sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840
-target_ref=ghcr.io/adamgreenwell/wayfindr:1.7.1@sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1
-target_config=sha256:92acf6f4f4cc91c204c53d0f3a9201a8b7ee8d07af6578f0e0e1d68cabfd7590
-target_commit=c47a3d6f342d4ba98c11b1e7353942320b45f0ec
 trust_dir=/app/apps/server/storage/wayfindr-lab-pki
 app_url="https://$(cat "$proof_dir/guest-ip"):8443"
 
@@ -19,7 +15,7 @@ app_url="https://$(cat "$proof_dir/guest-ip"):8443"
 curl --proto '=https' --tlsv1.2 -fsSL "https://raw.githubusercontent.com/adamgreenwell/wayfindr/$source_commit/scripts/self-host/install.sh" -o "$proof_dir/install.sh"
 printf '%s  %s\n' a5482b90df3e3ecd9a7c46e66522c7c338568fd90b3d54145863abd8dcbd9465 "$proof_dir/install.sh" | sha256sum -c -
 
-WAYFINDR_IMAGE=$source_ref bash "$proof_dir/install.sh" --ref v1.7.0 --dir /opt/wayfindr --app-url "$app_url" --behind-proxy --no-start
+WAYFINDR_IMAGE=$source_ref bash "$proof_dir/install.sh" --ref "$source_tag" --dir /opt/wayfindr --app-url "$app_url" --behind-proxy --no-start
 cd /opt/wayfindr
 printf '%s  %s\n' 0fbb264ebd52094b8cfb20866cd7382733b4e0c9775aaa7e52de7b14c7111f01 compose.yml | sha256sum -c -
 grep -Fxq 'WAYFINDR_LOCAL_BIND=127.0.0.1:8000' .env
@@ -36,7 +32,7 @@ for version in source target; do
         jq -er '[.manifests[] | select(.platform.os=="linux" and .platform.architecture=="amd64") | .digest] | unique | if length==1 then .[0] else empty end')
     config=$(docker buildx imagetools inspect --raw "ghcr.io/adamgreenwell/wayfindr@$manifest" |
         jq -er '.config.digest | select(test("^sha256:[0-9a-f]{64}$"))')
-    if [[ $version == target ]]; then [[ $config == "$target_config" ]]; fi
+    if [[ $version == target ]]; then [[ $manifest == "$target_platform" && $config == "$target_config" ]]; fi
     docker image inspect "$ref" | jq -e --arg index "$index" --arg config "$config" --arg revision "$commit" --arg store "$store"         '.[0] | select(.Id == (if $store=="classic" then $config else $index end) and .Os == "linux" and .Architecture == "amd64" and
         .Config.Labels["org.opencontainers.image.revision"] == $revision and
         .Config.Labels["org.opencontainers.image.source"] == "https://github.com/adamgreenwell/wayfindr" and
@@ -61,5 +57,5 @@ docker compose --env-file .env -f compose.yml run --rm --no-deps -T --entrypoint
     sha256sum "$trust_dir/ca-bundle.pem"
 ' <"$guest_ca" | tee "$proof_dir/ca-bundle.sha256"
 
-WAYFINDR_IMAGE=$source_ref bash "$proof_dir/install.sh" --ref v1.7.0 --dir /opt/wayfindr --app-url "$app_url" --behind-proxy
+WAYFINDR_IMAGE=$source_ref bash "$proof_dir/install.sh" --ref "$source_tag" --dir /opt/wayfindr --app-url "$app_url" --behind-proxy
 docker compose --env-file .env -f compose.yml ps --format json | jq -cs '[.[] | {Service,State,Health}]' | tee "$proof_dir/source-services.json"

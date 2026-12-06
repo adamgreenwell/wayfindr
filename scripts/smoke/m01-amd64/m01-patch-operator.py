@@ -16,6 +16,10 @@ from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPCookieProcessor, HTTPSHandler, ProxyHandler, Request
 from uuid import uuid4
 
+span = Path('/root/m01-amd64/span').read_text().strip()
+assert span in {'patch', 'minor'}
+pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[span]
+
 
 class Fields(HTMLParser):
     def __init__(self):
@@ -123,7 +127,7 @@ elif args.action == "plan":
     capabilities = json.loads(raw)
     assert capabilities["managed_execution_available"], capabilities.get("reason")
     save("capabilities.json", capabilities)
-    _, raw = call("/operator/updates/plan", {"release_tag": "v1.7.1", "request_id": str(uuid4())}, token)
+    _, raw = call("/operator/updates/plan", {"release_tag": pair['target_tag'], "request_id": str(uuid4())}, token)
     initial = json.loads(raw)["snapshot"]
     operation_id = initial["operation"]["operation_id"]
     save("operation-id.txt", operation_id)
@@ -140,7 +144,7 @@ elif args.action == "plan":
     reviewed = json.loads(raw)
     review = reviewed["review"]
     assert reviewed["execution_available"] is True
-    assert review["status"] == "update_available" and review["target"]["tag"] == "v1.7.1" and review["source"]["recorded_version"] == "1.7.0"
+    assert review["status"] == "update_available" and review["target"]["tag"] == pair['target_tag'] and review["source"]["recorded_version"] == pair['source_tag'].removeprefix('v')
     assert review["plan_id"] == operation["plan_id"] and len(review["plan_id"]) == 64
     assert review["release_requirements"]["migration_blocked"] is False
     save("review.json", reviewed)

@@ -6,8 +6,28 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Forty-two accepted bounded cases do not
+separately. Forty-three accepted bounded cases do not
 complete the matrix.
+
+## December 6 AMD64/containerd M01 published stable patch — forty-third of 100
+
+Fresh Ubuntu 24.04 AMD64 guests with Docker 29.1.3 and the containerd image
+store exercised the published `v1.7.0` to `v1.7.1` patch with official helper
+0.11.0. Five fresh target roles, signed HTTPS, authenticated private WSS, and
+all nine populated synthetic invariants passed. A real post-archive visitor
+erasure was followed by a hash-checked private handoff and ordinary restore
+on a distinct fresh guest. The nine post-erasure invariants, source TLS and
+proxy identity, five roles, support flow, and private WSS passed; a cold boot
+changed the restore boot ID and retained the serving checks.
+
+The [schema-2 AMD64/containerd case](evidence/managed-update/2026-12-06-m01-stable-patch-amd64-containerd-schema2.json)
+has zero local M01 issues and binds the actual containerd image descriptors
+and platform manifests. [PR #1306](https://github.com/adamgreenwell/wayfindr/pull/1306)
+merged at `19447b976286c63a2dfbff79f96ce9793c621546`, and
+[all five separate main CI checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47615632738)
+passed. Accepted bounded coverage is **43/100**; managed updates remain
+unqualified for production while the wider matrix and independent non-author
+acceptance remain open.
 
 ## December 6 AMD64/classic M01 published stable patch — forty-second of 100
 

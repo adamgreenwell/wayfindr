@@ -3,11 +3,11 @@ set -euo pipefail
 umask 077
 
 proof_dir=/var/tmp/wayfindr-m01-proof
+source /root/m01-amd64/release-config.sh
 ip_address=$(cat "$proof_dir/guest-ip")
 app_url="https://$ip_address:8443"
 trust_dir=/app/apps/server/storage/wayfindr-lab-pki
 source_local_id=$(jq -er .local_image_id "$proof_dir/source-image.json")
-target_ref=ghcr.io/adamgreenwell/wayfindr:1.7.1@sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1
 compose=(docker compose --env-file /opt/wayfindr/.env -f /opt/wayfindr/compose.yml)
 
 host_result=$(curl --noproxy '*' --fail --silent --show-error --max-time 12 --output /dev/null --write-out '%{http_code} %{ssl_verify_result}' "$app_url/up")
@@ -43,7 +43,7 @@ PHP
 
 web_id_before=$("${compose[@]}" ps -q web)
 [[ -n $web_id_before && $(docker inspect --format '{{.Image}}' "$web_id_before") == "$source_local_id" ]]
-"${compose[@]}" exec -T web php -r "$tls_probe" -- "$app_url" v1.7.0 </dev/null | tee "$proof_dir/source-php-https.json"
+"${compose[@]}" exec -T web php -r "$tls_probe" -- "$app_url" "$source_tag" </dev/null | tee "$proof_dir/source-php-https.json"
 
 read -r -d '' wss_probe <<'PHP' || :
 require "vendor/autoload.php";
@@ -67,7 +67,7 @@ target_local_id=$(jq -er .local_image_id "$proof_dir/target-image.json")
 docker run --rm --pull never --platform linux/amd64 --network wayfindr-self-hosting_default --read-only \
     --mount "type=volume,source=wayfindr-self-hosting_wayfindr-storage,target=/app/apps/server/storage,readonly" \
     --env "PHP_INI_SCAN_DIR=:$trust_dir" --entrypoint php "$target_ref" \
-    -r "$tls_probe" -- "$app_url" v1.7.1 </dev/null | tee "$proof_dir/target-php-https.json"
+    -r "$tls_probe" -- "$app_url" "$target_tag" </dev/null | tee "$proof_dir/target-php-https.json"
 
 [[ $("${compose[@]}" ps -q web) == "$web_id_before" ]]
 [[ ! -e /etc/wayfindr-updater && ! -e /var/lib/wayfindr-updater && ! -e /opt/wayfindr/.updater-enrolled ]]

@@ -1,0 +1,22 @@
+{
+  "patch": {
+    "source_tag": "v1.7.0",
+    "source_commit": "4b9c621da22c8528173fb585d324ba4afd958f19",
+    "source_index": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "target_tag": "v1.7.1",
+    "target_commit": "c47a3d6f342d4ba98c11b1e7353942320b45f0ec",
+    "target_index": "sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1",
+    "target_amd64_manifest": "sha256:601920d48a7eec7d16deca16ccaa8c994afcc686f6eef9c334801ba33e574213",
+    "target_amd64_config": "sha256:92acf6f4f4cc91c204c53d0f3a9201a8b7ee8d07af6578f0e0e1d68cabfd7590"
+  },
+  "minor": {
+    "source_tag": "v1.6.0",
+    "source_commit": "93903d38702a60a8ccde979030c8417982cbcfdd",
+    "source_index": "sha256:c47f6b4e7b19fe803face94d41f6a0cbbf5cf68603261634d79c1cc82f63b7bf",
+    "target_tag": "v1.7.0",
+    "target_commit": "4b9c621da22c8528173fb585d324ba4afd958f19",
+    "target_index": "sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840",
+    "target_amd64_manifest": "sha256:bfed95cf041f6f76299623bb3815bc1abbd145e6a80c9e11387527916a4095de",
+    "target_amd64_config": "sha256:4d5f2251fc39b699bef7e870aefeb4db7bee98d76e6693394d7df5a0a4606efb"
+  }
+}

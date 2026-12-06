@@ -6,7 +6,8 @@ stage=${1:-}
 password_file=${2:-}
 expected_version=${3:-}
 [[ $stage == updated_source || $stage == independent_restore ]]
-[[ $expected_version == v1.7.1 || $expected_version == v1.7.0 ]]
+source /root/m01-amd64/release-config.sh
+[[ $expected_version == "$target_tag" || $expected_version == "$source_tag" ]]
 [[ $(id -u) == 0 && -s $password_file ]]
 proof=/var/tmp/wayfindr-m01-proof
 [[ -s $proof/guest-ip && -s /root/m01-amd64/support-loop.sh ]]
