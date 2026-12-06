@@ -1,0 +1,26 @@
+{
+  "full_matrix_complete": false,
+  "independent_cold_boot": true,
+  "local_case_issues": [],
+  "managed_update_cases_added": 1,
+  "private_handoff_sha256": "6fd85aaa2210a7c24d9710fa4c82206efdce06f4043f3947eb766edc3e0bb966",
+  "restore_docker": {
+    "compose": "5.8.1",
+    "empty": true,
+    "engine": "29.1.3",
+    "free_bytes": 17245622272,
+    "store": "containerd"
+  },
+  "restore_machine_id": "48a3fe9e6597446daf4a4d93f752e8f1",
+  "schema": 1,
+  "schema2_sha256": "c906d26db01efe0fd9d57a36b873d8af12f8a3a989dcc1ae5dc8a21c623ced67",
+  "scope": "m01_stable_patch_amd64_containerd",
+  "source_docker": {
+    "compose": "5.8.1",
+    "empty": true,
+    "engine": "29.1.3",
+    "free_bytes": 17245609984,
+    "store": "containerd"
+  },
+  "source_machine_id": "6c5b81e8a349484abe6b1330a2de9848"
+}
