@@ -110,6 +110,7 @@ cp "$proof/handoff/seaweedfs-4.55-linux-amd64.tar.gz" \
 run_step source_install bash "$harness/setup-docker-owner.sh" restore
 run_step attachment_s3 bash "$m01/configure-s3-patch.sh"
 run_step backup_s3 bash /root/m03-amd64/configure-backup-s3.sh
+run_step backup_s3_autostart systemctl enable --now wayfindr-m03-backup-s3.service
 run_step original_keys restore_keys
 if [[ $owner == deployment-platform ]]; then
   run_step portainer_reconcile bash "$harness/portainer/reconcile.sh"

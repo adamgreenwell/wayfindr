@@ -27,7 +27,8 @@ for role in ('web', 'queue', 'backup-queue', 'scheduler', 'reverb', 'postgres', 
                          for m in data['Mounts']),
     }
 volume_names = sorted(call('docker', 'volume', 'ls', '--format', '{{.Name}}').splitlines())
-assert all(name.startswith('wayfindr-self-hosting_') or name == 'portainer_data'
+assert all(name.startswith('wayfindr-self-hosting_') or
+           (owner == 'deployment-platform' and name == 'wayfindr_m04_portainer_data')
            for name in volume_names)
 snapshot = {
     'owner': owner, 'services': services, 'volume_names': volume_names,
