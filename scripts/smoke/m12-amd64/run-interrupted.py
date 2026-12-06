@@ -3,6 +3,7 @@
 
 from datetime import datetime, timezone
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -55,6 +56,17 @@ def sha(path):
 
 def valid_uuid(value):
     return isinstance(value, str) and str(uuid.UUID(value)) == value
+
+
+def canonical_ipv4(value):
+    require(type(value) is str, 'migration_oneoff_network')
+    try:
+        address = ipaddress.IPv4Address(value)
+    except ipaddress.AddressValueError:
+        raise RuntimeError('migration_oneoff_network') from None
+    require(str(address) == value and not address.is_unspecified,
+            'migration_oneoff_network')
+    return value
 
 
 def status(operation):
@@ -114,9 +126,19 @@ def oneoff(operation):
             and value['Config']['Image'] == state['artifacts']['execution_reference']
             and value['Image'] == state['artifacts']['local_image_id']
             and HEX.fullmatch(value['Id']), 'migration_oneoff_identity')
+    network_ip = None
+    if value['State']['Running']:
+        networks = value.get('NetworkSettings', {}).get('Networks')
+        require(isinstance(networks, dict)
+                and set(networks) == {'wayfindr-self-hosting_default'},
+                'migration_oneoff_network')
+        network = networks['wayfindr-self-hosting_default']
+        require(isinstance(network, dict),
+                'migration_oneoff_network')
+        network_ip = canonical_ipv4(network.get('IPAddress'))
     return {'name': name, 'id': value['Id'], 'image_id': value['Image'],
             'running': value['State']['Running'], 'exit_code': value['State']['ExitCode'],
-            'restart_count': value['RestartCount']}
+            'restart_count': value['RestartCount'], 'network_ip': network_ip}
 
 
 def postgres():
@@ -156,10 +178,14 @@ class RelationLock:
                  "AND l.mode='AccessExclusiveLock' AND l.granted")
         return int(sql(self.container, query))
 
-    def blocked_readers(self):
+    def blocked_readers(self, network_ip):
+        network_ip = canonical_ipv4(network_ip)
         query = ("SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid=l.pid "
-                 "WHERE l.relation='public.migrations'::regclass AND NOT l.granted "
-                 "AND a.wait_event_type='Lock' AND a.application_name<>'" + POSTGRES_APP + "'")
+                 "WHERE l.relation='public.migrations'::regclass AND l.locktype='relation' "
+                 "AND NOT l.granted "
+                 "AND a.wait_event_type='Lock' AND a.wait_event='relation' "
+                 "AND a.client_addr='" + network_ip + "'::inet "
+                 "AND a.application_name<>'" + POSTGRES_APP + "'")
         return int(sql(self.container, query))
 
     def acquire(self):
@@ -181,6 +207,14 @@ class RelationLock:
         require(sql(self.container, query).splitlines() == ['t'], 'relation_lock_release')
         wait_for(lambda: self.holders() == 0, seconds=15, reason='relation_lock_remained')
         self.held = False
+
+
+def blocked_migration(operation, lock, target_id):
+    one = oneoff(operation)
+    if (one is not None and one['running'] and one['image_id'] == target_id
+            and lock.blocked_readers(one['network_ip']) >= 1):
+        return one
+    return None
 
 
 class DockerGate:
@@ -387,14 +421,7 @@ def main():
                 'migration_lock_before_oneoff_unverified')
         gate.release()
         target_id = target['local_image_id']
-        def blocked_migration():
-            one = oneoff(operation)
-            if (one is not None and one['running'] and one['image_id'] == target_id
-                    and lock.blocked_readers() >= 1):
-                return one
-            return None
-
-        running = wait_for(blocked_migration, seconds=90,
+        running = wait_for(lambda: blocked_migration(operation, lock, target_id), seconds=90,
                            reason='migration_relation_wait_unverified')
         origin_before = held_origin(origin)
         gate.restore_binary()
