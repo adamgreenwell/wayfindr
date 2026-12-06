@@ -29,4 +29,5 @@ run_step m08_source_support bash "$harness/run-support-loop-patch.sh" \
     refused_source "$proof/operator/password.txt" "$source_tag"
 run_step m08_source_wss bash "$harness/verify-restored-wss.sh" refused_source
 run_step m08_timeout_recovered python3 "$m08/observe.py" recovered "$timeout_operation"
+run_step m08_timeout_oneoff_cleanup python3 "$m08/cleanup-retained-backup.py" "$timeout_operation"
 echo 'M08 timed-out writer settled; explicit recovery verified the unchanged source.'

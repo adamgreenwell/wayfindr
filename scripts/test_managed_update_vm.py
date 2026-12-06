@@ -516,12 +516,64 @@ class DriverTests(unittest.TestCase):
                 return 'a' * 64
             service = VM.SERVICES[(len(calls) - 1) // 2]
             return json.dumps({'id': 'a' * 64, 'image': 'sha256:' + 'b' * 64, 'running': True,
-                               'project': 'wayfindr-self-hosting', 'service': service})
+                               'project': 'wayfindr-self-hosting', 'service': service,
+                               'oneoff': 'False'})
         with patch.object(VM, 'run', side_effect=command):
             result = host.services()
         self.assertEqual(set(result), set(VM.SERVICES))
         self.assertEqual(len(calls), 10)
         self.assertEqual(set(result['web']), {'id', 'image', 'running'})
+
+    def test_service_capture_ignores_only_validated_oneoffs(self):
+        host = object.__new__(VM.Host)
+        host.api = VM.module('updater')
+        host.config = types.SimpleNamespace(value={'install_dir': '/opt/wayfindr'})
+        host.docker = ['/usr/bin/docker']
+        regular, oneoff = 'a' * 64, 'c' * 64
+        inspected = []
+
+        def command(arguments):
+            if 'compose' in arguments:
+                return regular + '\n' + oneoff if arguments[-1] == 'web' else regular
+            identifier = arguments[-1]
+            inspected.append(identifier)
+            return json.dumps({'id': identifier, 'image': 'sha256:' + 'b' * 64,
+                               'running': identifier == regular,
+                               'project': 'wayfindr-self-hosting',
+                               'service': 'web' if len(inspected) <= 2 else VM.SERVICES[len(inspected) - 2],
+                               'oneoff': 'True' if identifier == oneoff else 'False'})
+
+        with patch.object(VM, 'run', side_effect=command):
+            result = host.services()
+        self.assertEqual(inspected[:2], [regular, oneoff])
+        self.assertEqual(result['web'], {'id': regular, 'image': 'sha256:' + 'b' * 64,
+                                         'running': True})
+
+        def invalid_command(arguments):
+            raw = command(arguments)
+            if 'compose' not in arguments and arguments[-1] == oneoff:
+                record = json.loads(raw)
+                record['oneoff'] = 'False'
+                return json.dumps(record)
+            return raw
+
+        inspected.clear()
+        with patch.object(VM, 'run', side_effect=invalid_command):
+            with self.assertRaisesRegex(VM.Refusal, 'service_identity_unknown'):
+                host.services()
+
+        def unknown_label(arguments):
+            raw = command(arguments)
+            if 'compose' not in arguments and arguments[-1] == oneoff:
+                record = json.loads(raw)
+                record['oneoff'] = None
+                return json.dumps(record)
+            return raw
+
+        inspected.clear()
+        with patch.object(VM, 'run', side_effect=unknown_label):
+            with self.assertRaisesRegex(VM.Refusal, 'service_identity_unknown'):
+                host.services()
 
     def test_no_vm_access_or_mutation_on_read_only_preflight(self):
         gate = {'status': 'blocked', 'qualification': False, 'reasons': [{'code': 'helper_not_published'}]}

@@ -12,6 +12,11 @@ deadline. The harness checks the actual backend PID, held fence, stopped source
 roles, HTTP status, backup exit 79, absent archive, absent migration, and
 `recovery_required / drained`. Once the same backend exits and the row commits,
 an explicit `recover-apply` must return to verified previous-source service.
+After recording that recovery, the harness checks the exact stopped exit-79
+backup one-off, its Compose labels and source image, the absence of an active
+operation, and the original five running role IDs. It removes only that
+disposable one-off before the next Plan so the unchanged published observer
+sees one regular web service. A bounded cleanup receipt records this boundary.
 
 A separately reviewed Start uses a second 70-second transaction. It checks the
 backend is still active after drain, with no archive yet, then waits for its
