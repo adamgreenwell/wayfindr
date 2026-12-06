@@ -27,6 +27,11 @@ with `PrivateTmp=true`; its original Docker binary copy is executable from
 namespace before starting the operation and verifies the original binary there
 after the helper restart.
 
+For both held one-offs, the PostgreSQL lock waiter must come from that exact
+container's inspected address on its shared database network. The assessment
+one-off must also run the verified published target image. An unrelated blocked
+database client cannot satisfy the held-one-off checks.
+
 The source VM then verifies nine populated invariants, fresh target roles,
 signed origin, private WebSocket and support. The inherited M01 path carries
 the exact retained source archive to a distinct fresh VM, restores without

@@ -7,6 +7,7 @@ Only fixed, bounded fields from successfully checked observations are exported.
 
 import json
 import hashlib
+import ipaddress
 import os
 from pathlib import Path
 import re
@@ -164,6 +165,43 @@ def sql(container, query):
     return output
 
 
+def target_image_id():
+    image = read(PROOF / 'target-image.json')['local_image_id']
+    require(isinstance(image, str) and re.fullmatch(r'sha256:[0-9a-f]{64}', image),
+            'target_image_identity')
+    return image
+
+
+def database_peer_address(oneoff_id, postgres_id):
+    """Resolve the one-off's address on the exact PostgreSQL Docker network."""
+    def networks(container):
+        raw = command(['docker', 'inspect', '--format',
+                       '{{json .NetworkSettings.Networks}}', container], timeout=20).stdout
+        value = json.loads(raw)
+        require(isinstance(value, dict) and value, 'container_networks_unverified')
+        return value
+
+    oneoff_networks = networks(oneoff_id)
+    postgres_networks = networks(postgres_id)
+    shared = set(oneoff_networks) & set(postgres_networks)
+    require(len(shared) == 1, 'database_network_unverified')
+    network = shared.pop()
+    try:
+        oneoff_raw = oneoff_networks[network]['IPAddress']
+        postgres_raw = postgres_networks[network]['IPAddress']
+        require(isinstance(oneoff_raw, str) and isinstance(postgres_raw, str),
+                'database_peer_unverified')
+        oneoff_ip = ipaddress.ip_address(oneoff_raw)
+        postgres_ip = ipaddress.ip_address(postgres_raw)
+    except (KeyError, TypeError, ValueError):
+        raise RuntimeError('database_peer_unverified') from None
+    require(isinstance(oneoff_ip, ipaddress.IPv4Address)
+            and isinstance(postgres_ip, ipaddress.IPv4Address)
+            and oneoff_ip != postgres_ip,
+            'database_peer_unverified')
+    return str(oneoff_ip)
+
+
 class RelationLock:
     def __init__(self, name):
         self.name = name
@@ -191,10 +229,13 @@ class RelationLock:
                  "AND l.mode='AccessExclusiveLock' AND l.granted")
         return int(sql(self.container, query))
 
-    def blocked_waiter_count(self):
+    def blocked_waiter_count(self, oneoff):
+        require(HEX.fullmatch(oneoff['id']), 'oneoff_identity')
+        client = database_peer_address(oneoff['id'], self.container)
         query = ("SELECT count(*) FROM pg_stat_activity waiter "
                  "JOIN pg_stat_activity holder ON holder.pid=ANY(pg_blocking_pids(waiter.pid)) "
-                 "WHERE holder.application_name='" + self.name + "' AND waiter.wait_event_type='Lock'")
+                 "WHERE holder.application_name='" + self.name + "' AND waiter.wait_event_type='Lock' "
+                 "AND waiter.datname=current_database() AND waiter.client_addr='" + client + "'::inet")
         return int(sql(self.container, query))
 
     def release(self):
@@ -347,6 +388,12 @@ def oneoff(name, operation):
             'restart_count': value['RestartCount']}
 
 
+def target_oneoff_blocked(oneoff_record, target_image, lock):
+    return bool(oneoff_record and oneoff_record['running']
+                and oneoff_record['image_id'] == target_image
+                and lock.blocked_waiter_count(oneoff_record) >= 1)
+
+
 def archive_preserved(operation, expected):
     path = Path('/var/lib/wayfindr-updater/protection') / operation / 'archive.tar.gz'
     require(path.is_file() and path.stat().st_size > 1000, 'archive_missing')
@@ -412,6 +459,7 @@ def early():
     operator('plan', pre)
     pre_id = (pre / 'operation-id.txt').read_text()
     require(valid_uuid(pre_id) and pre_id != prep_id, 'pre_migration_operation_invalid')
+    target_image = target_image_id()
     lock = RelationLock('wayfindr_m10_pre_migration')
     errors = []
 
@@ -435,7 +483,7 @@ def early():
         running_oneoff = None
         while time.monotonic() < deadline:
             current = oneoff('apply-assess', pre_id)
-            if current and current['running'] and lock.blocked_waiter_count() >= 1:
+            if target_oneoff_blocked(current, target_image, lock):
                 running_oneoff = current
                 break
             time.sleep(0.2)
@@ -517,15 +565,12 @@ def migration():
         require(lock.holder_count() == 1 and oneoff('migration', operation) is None,
                 'migration_lock_before_oneoff_unverified')
         gate.release()
-        target_image = read(PROOF / 'target-image.json')['local_image_id']
-        require(isinstance(target_image, str) and
-                re.fullmatch(r'sha256:[0-9a-f]{64}', target_image), 'target_image_identity')
+        target_image = target_image_id()
         deadline = time.monotonic() + 90
         running_oneoff = None
         while time.monotonic() < deadline:
             current = oneoff('migration', operation)
-            if (current and current['running'] and current['image_id'] == target_image
-                    and lock.blocked_waiter_count() >= 1):
+            if target_oneoff_blocked(current, target_image, lock):
                 running_oneoff = current
                 break
             time.sleep(0.2)
