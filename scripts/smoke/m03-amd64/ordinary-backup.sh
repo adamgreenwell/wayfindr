@@ -7,6 +7,8 @@ test "$(id -u)" -eq 0
 test "$(cat /root/m01-amd64/span)" = identity
 proof=/var/tmp/wayfindr-m01-proof
 web=wayfindr-self-hosting-web-1
+stage=refusal
+trap 'code=$?; trap - ERR; printf "M03_BACKUP_STAGE %s failed (%s)\n" "$stage" "$code" >&2; exit "$code"' ERR
 refusal="$proof/operator/identity-refusal-receipt.json"
 jq -e '.phase=="blocked" and .checkpoint=="plan_reported" and
     .error=="identity_unverified" and .mutation_started==false and
@@ -14,23 +16,29 @@ jq -e '.phase=="blocked" and .checkpoint=="plan_reported" and
     .review_and_start_refused.start.reason=="plan_not_ready"' "$refusal" >/dev/null
 test ! -e "$proof/archive.tar.gz"
 test ! -e "$proof/offsite-backup-verified.json"
+stage=backup_command
 docker exec -w /app/apps/server "$web" php artisan wayfindr:backup --path=/tmp/m03-backup \
     >"$proof/ordinary-backup-private.log" 2>&1
+stage=success_marker
 grep -Fxq 'Backup complete.' "$proof/ordinary-backup-private.log"
+stage=remote_key
 remote_key=$(sed -n 's/^  Offsite copy uploaded to \[backups\]: //p' \
     "$proof/ordinary-backup-private.log")
 [[ $remote_key =~ ^wayfindr-backups/[a-f0-9]{16}/wayfindr-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{6}\.tar\.gz$ ]]
-archive_name=${remote_key##*/}
-docker cp "$web:/tmp/m03-backup/$archive_name" "$proof/archive.tar.gz"
+stage=archive_copy
+# The ordinary local archive and offsite object use the same per-install key.
+docker cp "$web:/tmp/m03-backup/$remote_key" "$proof/archive.tar.gz"
 test -s "$proof/archive.tar.gz"
 archive_sha=$(sha256sum "$proof/archive.tar.gz" | cut -d' ' -f1)
 archive_size=$(stat -c %s "$proof/archive.tar.gz")
 [[ $archive_sha =~ ^[a-f0-9]{64}$ && $archive_size -gt 1000 ]]
 docker cp /root/m03-amd64/verify-offsite-backup.php "$web:/tmp/m03-verify-offsite.php"
+stage=offsite_readback
 docker exec -w /app/apps/server "$web" php /tmp/m03-verify-offsite.php \
     "$remote_key" "$archive_sha" "$archive_size" >"$proof/offsite-backup-verified.json"
 jq -e '.offsite_exists==true and .size_and_sha256_match==true' \
     "$proof/offsite-backup-verified.json" >/dev/null
+stage=archive_manifest
 python3 - "$proof/archive.tar.gz" "$archive_sha" "$archive_size" <<'PY' \
     >"$proof/manual-backup-public.json"
 import hashlib,json,sys,tarfile
@@ -52,4 +60,5 @@ print(json.dumps({'schema':1,'kind':'ordinary_manual_backup','archive_sha256':ex
                   'offsite_exact_bytes_verified':True,
                   'managed_protection_archive':False},sort_keys=True))
 PY
+trap - ERR
 echo 'Ordinary post-refusal backup and exact offsite bytes verified.'
