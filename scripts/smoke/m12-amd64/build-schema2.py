@@ -29,9 +29,15 @@ template = json.loads(args.template.read_text())
 assert template['schema'] == 2 and len(template['scenarios']) == 1
 assert template['scenarios'][0]['id'] == 'interrupted_migration'
 with tempfile.TemporaryDirectory(prefix='m12-clean-context-') as temp:
+    # The shared builder derives restored serving from the scenario template.
+    # M12's scenario is deliberately in maintenance, while restore is healthy.
+    healthy_template = copy.deepcopy(template)
+    healthy_template['scenarios'][0]['serving'] = copy.deepcopy(template['restore']['serving'])
+    base_template = Path(temp) / 'healthy-template.json'
+    base_template.write_text(json.dumps(healthy_template))
     clean = Path(temp) / 'context.json'
     subprocess.run(['python3', str(repo / 'scripts/smoke/m01-amd64/build-schema2-patch.py'),
-                    '--evidence-dir', str(root), '--template', str(args.template),
+                    '--evidence-dir', str(root), '--template', str(base_template),
                     '--store', args.store, '--span', 'migration', '--output', str(clean)],
                    check=True, stdout=subprocess.DEVNULL)
     report = json.loads(clean.read_text())
@@ -124,6 +130,11 @@ assert receipt['postgres_and_redis_verified_in_maintenance'] is True
 assert receipt['five_source_roles_safely_stopped'] is True
 assert report['restore']['independent_vm'] is True and report['restore']['succeeded'] is True
 assert report['restore']['serving']['artifact_id'] == 'artifact-1'
+assert report['restore']['serving']['posture'] == 'previous'
+assert report['restore']['serving']['configured_origin_verified'] is True
+assert report['restore']['serving']['realtime_verified'] is True
+assert report['restore']['serving']['maintenance_verified'] is False
+assert report['restore']['serving']['writers_stopped_verified'] is False
 
 scenario = report['scenarios'][0]
 scenario['operation'] = copy.deepcopy(held)
