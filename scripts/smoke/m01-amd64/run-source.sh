@@ -125,8 +125,11 @@ run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --instal
     --source v1.7.0 --target v1.7.1 --helper-release v1.7.0 --ack-disposable
 run_step operator_plan python3 "$harness/m01-patch-operator.py" plan --base "$origin" --work "$proof/operator"
 operation=$(cat "$proof/operator/operation-id.txt")
+# The published observer requires a root-owned, non-writable ancestor chain;
+# /var/tmp is writable by others and the copied harness may retain its owner.
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
-    --operation "$operation" --output "$proof/observer-plan-private.json"
+    --operation "$operation" --output /root/m01-observer-plan-private.json
+run_step copy_observer_plan cp /root/m01-observer-plan-private.json "$proof/observer-plan-private.json"
 run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
 
 terminal=false
