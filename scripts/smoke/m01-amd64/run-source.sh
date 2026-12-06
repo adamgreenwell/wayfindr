@@ -252,6 +252,7 @@ if [[ $release_span == conflict ]]; then
     run_step m07_source_wss bash "$harness/verify-restored-wss.sh" refused_source
     run_step m07_release_pull bash /root/m07-amd64/docker-pull-gate.sh release
 fi
+fi
 
 terminal=false
 for attempt in {1..180}; do
