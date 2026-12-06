@@ -1,14 +1,19 @@
 # Managed-update qualification evidence
 
-The current accepted baseline is **46/100**. A bookkeeping correction counts
-both distinct ARM64/containerd M14 cells, `authorization` and
-`protocol_boundary`, in the [merged two-scenario report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json).
+The current accepted baseline is **48/100**. The previous 46 counted both
+distinct ARM64/containerd M14 cells, `authorization` and `protocol_boundary`,
+in the [merged two-scenario report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json).
 [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280) and its
 [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209)
-accepted both cells; the earlier running total advanced by only one. Older
-numbered sections below preserve their dated count claims.
+accepted those cells. [PR #1314](https://github.com/adamgreenwell/wayfindr/pull/1314)
+added the two AMD64 M02 cases below. Their
+[KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
+and separate [five green merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47638158123)
+passed. Independent review matched each uploaded schema-2 case and bounded
+detail report to the committed bytes. Older numbered sections preserve their
+dated count claims.
 
-## December 6, 2026: AMD64/containerd published skipped span — proposed forty-eighth of 100
+## December 6, 2026: AMD64/containerd published skipped span — forty-eighth of 100
 
 A [GitHub-hosted AMD64 KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
 used separate fresh Ubuntu 24.04 source and restore guests with Docker 29.1.3,
@@ -31,11 +36,10 @@ bind the actual platform descriptors and independent restore. The case SHA-256
 is `c57340b41942e49446cd2a362de6e11168613f75b630425262ffe2246bfefbc1`.
 
 The M02 case has zero local issues. The full validator exits `2` for the
-remaining scenarios and platform/store cells. This is a proposed second M02
-AMD64 cell, subject to evidence review and separate merged-main CI; managed
-updates remain unqualified for production.
+remaining scenarios and platform/store cells. This is an accepted bounded M02
+AMD64 cell; managed updates remain unqualified for production.
 
-## December 6, 2026: AMD64/classic published skipped span — proposed forty-seventh of 100
+## December 6, 2026: AMD64/classic published skipped span — forty-seventh of 100
 
 The same [GitHub-hosted KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47635099049)
 used independent fresh AMD64/classic `overlay2` guests. Published `v1.7.0`,
@@ -55,9 +59,8 @@ record the source and restore identities. The case SHA-256 is
 `dcc6f1902cf3e2483fb184f1556edb4410633dfd2169febe9fe3839330dadea3`.
 
 The M02 case has zero local issues. The full validator exits `2` for the
-remaining scenarios and platform/store cells. Both proposed M02 AMD64 cells
-remain subject to evidence review and merged-main CI; independent non-author
-acceptance remains open.
+remaining scenarios and platform/store cells. This is an accepted bounded M02
+AMD64 cell; independent non-author acceptance remains open.
 
 ## December 6, 2026: AMD64/containerd published stable minor — forty-fifth of 100
 
@@ -391,6 +394,34 @@ Later bounded cases are recorded above; visual browser acceptance and
 independent non-author human acceptance
 remain open. Managed updates remain unqualified for production; private
 receipts, credentials, handoff, and VM disks stay outside this repo.
+
+## AMD64 M12 interrupted migration harness (pending run)
+
+The main-only [M12 AMD64 workflow](../../../../.github/workflows/m12-amd64-interrupted-migration-qualification.yml)
+proposes separate classic and containerd `interrupted_migration` cells using
+published `v1.7.1` and `v1.7.2` artifacts. A disposable source guest binds a
+root-owned wrapper over Docker's executable for the exact named migration
+one-off and its `--action=migrate` argv. The wrapper holds that call before
+container creation; a PostgreSQL
+relation lock is granted first, and then the original Docker binary launches
+the one-off once. Gate signals stay in the helper's shared `/run/wayfindr-updater`
+directory, while the executable original Docker copy lives in root-owned
+`/usr/local/bin`. The controller checks the mounted wrapper inside the helper's
+mount namespace before Start, restarting that service first if needed, and
+checks the restored binary there after the interruption. It verifies the lock
+wait, interrupts the enrolled helper at durable `migration_intent`, and compares
+the exact one-off container ID, complete migration receipt and durable intent
+event count before and after
+explicit recovery. Source archive custody, held maintenance, five source role
+IDs and nine fixture invariants are checked before a private handoff to a
+fresh restore guest and a cold boot.
+The source guest also checks the HTTPS origin's verified TLS and held 502/503
+response before and after helper interruption.
+
+The workflow has not been dispatched while shared Caddy restore diagnosis is
+open. Neither AMD64 store cell is counted. The published target has zero
+pending DDL, so a future successful run will cover the migration command and
+recovery boundary, not interrupted DDL.
 
 ## December 5, 2026: ARM64/containerd interrupted migration — thirty-fourth of 100
 

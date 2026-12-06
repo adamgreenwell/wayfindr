@@ -76,4 +76,24 @@ docker compose --env-file .env -f compose.yml exec -T web php -r '
     }
     exit($client->doesBucketExistV2($disk["bucket"]) ? 0 : 1);
 ' </dev/null
+# HeadBucket alone does not prove that the published Laravel disk can write and
+# immediately read an object through this separate gateway. Use the same disk
+# adapter as the ordinary backup, then remove the bounded disposable probe.
+web=wayfindr-self-hosting-web-1
+docker cp /root/m03-amd64/probe-backup-s3.php "$web:/tmp/probe-backup-s3.php"
+docker cp /root/m03-amd64/probe-backup-s3-lib.php "$web:/tmp/probe-backup-s3-lib.php"
+# Guest source files are root-private; run the probe as the image's ordinary
+# app user after making only these copied, non-secret scripts readable.
+docker exec -u 0:0 "$web" chmod 0644 /tmp/probe-backup-s3.php /tmp/probe-backup-s3-lib.php
+if probe=$(docker exec -w /app/apps/server "$web" php /tmp/probe-backup-s3.php preflight \
+    2>"$proof/backup-s3-probe-private.log"); then
+    probe_status=0
+else
+    probe_status=$?
+fi
+if [[ $probe =~ ^M03_BACKUP_S3_PROBE\ mode=preflight\ config=(match|mismatch|unknown)\ archive=(not_checked|unknown)\ write=(true|false|unknown)\ exists=(present|missing|unknown)\ read=(match|mismatch|skipped)\ cleanup=(removed|left|not_needed|unknown)$ ]]; then
+    printf '%s\n' "$probe"
+fi
+test "$probe_status" -eq 0
+test "$probe" = 'M03_BACKUP_S3_PROBE mode=preflight config=match archive=not_checked write=true exists=present read=match cleanup=removed'
 echo 'Separate ordinary backup S3 endpoint ready.'
