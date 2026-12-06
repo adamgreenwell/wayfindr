@@ -9,6 +9,14 @@ import sys
 IMAGE = 'wayfindr-local:m04-source'
 EXPECTED_COMMAND = ['php', 'artisan', 'reverb:start', '--host=0.0.0.0', '--port=8080']
 CONTAINER_ID = re.compile(r'[a-f0-9]{64}\Z')
+DENIED_OPERAND = re.compile(
+    r'([^:\r\n]+):\s*(?:permission denied|operation not permitted)\b',
+    re.IGNORECASE,
+)
+COMPOSE = (
+    'docker', 'compose', '--env-file', '/opt/wayfindr/.env',
+    '-f', '/opt/wayfindr/compose.yml',
+)
 
 
 def run(*args, timeout=10):
@@ -48,23 +56,35 @@ def classify(message):
 
 
 def permission_target(message):
-    """Map a denied executable to a fixed public category, never its path."""
+    """Map the denied operand to a fixed public category, never its path."""
     saw_denial = False
-    for line in message.lower().splitlines():
-        if 'permission denied' not in line and 'operation not permitted' not in line:
+    for line in message.splitlines():
+        match = DENIED_OPERAND.search(line)
+        if not match:
             continue
         saw_denial = True
-        if 'wayfindr-entrypoint' in line:
+        # The shell prefixes errors with its own name and line number. Only the
+        # final operand before "Permission denied" names the denied target.
+        tokens = match.group(1).split()
+        if not tokens:
+            continue
+        operand = tokens[-1]
+        operand = operand.strip('"\'').lower()
+        name = operand.rsplit('/', 1)[-1]
+        if ('/storage/' in operand or operand.startswith('storage/')
+                or '/bootstrap/cache' in operand):
+            return 'storage'
+        if name == 'wayfindr-entrypoint':
             return 'entrypoint'
-        if '/usr/bin/env' in line or 'env: bash' in line:
+        if name == 'env':
             return 'env_interpreter'
-        if '/bin/bash' in line or 'bash:' in line:
+        if name in {'bash', 'sh'}:
             return 'bash_interpreter'
-        if 'frankenphp' in line:
+        if name == 'frankenphp':
             return 'web_binary'
-        if 'artisan' in line:
+        if name == 'artisan':
             return 'artisan'
-        if 'php' in line:
+        if name == 'php':
             return 'php_binary'
     return 'other' if saw_denial else 'none'
 
@@ -103,6 +123,7 @@ def report():
         'entrypoint_executable': 'unavailable',
         'entrypoint_probe': 'unavailable',
         'bash_probe': 'unavailable',
+        'mounted_storage_probe': 'unavailable',
     }
     ids = run(
         'docker', 'ps', '-aq', '--no-trunc',
@@ -142,12 +163,22 @@ def report():
                 'no' if mode.returncode == 1 else 'unavailable'
             )
         receipt['entrypoint_probe'] = probe_result(run(
-            'docker', 'run', '--rm', '--pull', 'never', IMAGE, '/usr/bin/true',
-            timeout=20,
+            *COMPOSE, 'run', '--rm', '--no-deps', '-T',
+            '-e', 'WAYFINDR_AUTO_MIGRATE=0', 'reverb', '/usr/bin/true',
+            timeout=30,
         ))
         receipt['bash_probe'] = probe_result(run(
             'docker', 'run', '--rm', '--pull', 'never', '--entrypoint', 'bash',
             IMAGE, '-c', 'exit 0', timeout=20,
+        ))
+        receipt['mounted_storage_probe'] = probe_result(run(
+            *COMPOSE, 'run', '--rm', '--no-deps', '-T',
+            '--entrypoint', 'php', 'reverb', '-r',
+            'exit(is_dir("/app/apps/server/storage") && '
+            'is_writable("/app/apps/server/storage") && '
+            'is_writable("/app/apps/server/storage/framework/cache") && '
+            'is_writable("/app/apps/server/bootstrap/cache") ? 0 : 1);',
+            timeout=30,
         ))
     if container is None:
         return receipt

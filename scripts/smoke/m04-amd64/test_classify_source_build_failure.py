@@ -37,7 +37,7 @@ class SourceBuildFailureTests(unittest.TestCase):
         )
         self.assertEqual(
             MODULE.permission_target('private; env: bash: Permission denied'),
-            'env_interpreter',
+            'bash_interpreter',
         )
         self.assertEqual(
             MODULE.permission_target('private; php artisan: Permission denied'),
@@ -48,6 +48,17 @@ class SourceBuildFailureTests(unittest.TestCase):
                 'private path: Permission denied\n'
                 'exec wayfindr-entrypoint: Permission denied'
             ), 'entrypoint',
+        )
+        self.assertEqual(
+            MODULE.permission_target(
+                'wayfindr-entrypoint: line 42: exec: php: Permission denied'
+            ), 'php_binary',
+        )
+        self.assertEqual(
+            MODULE.permission_target(
+                'wayfindr-entrypoint: line 12: '
+                '/app/apps/server/storage/framework/cache: Permission denied'
+            ), 'storage',
         )
         self.assertEqual(MODULE.permission_target('private-value'), 'none')
 
@@ -65,7 +76,10 @@ class SourceBuildFailureTests(unittest.TestCase):
             'State': {'Error': 'OCI runtime exec: secret-path: permission denied'},
         }]
 
+        commands = []
+
         def fake_run(*args, timeout=10):
+            commands.append(args)
             if args[1] == 'ps':
                 value = (web_id if args[-1].endswith('service=web')
                          else container_id) + '\n'
@@ -73,6 +87,8 @@ class SourceBuildFailureTests(unittest.TestCase):
                 value = json.dumps(image if args[2] == MODULE.IMAGE else container)
             elif args[1] == 'run':
                 value = 'PHP 8.4'
+            elif args[1] == 'compose':
+                value = ''
             elif args[1] == 'logs':
                 return SimpleNamespace(
                     returncode=0,
@@ -96,6 +112,18 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertEqual(receipt['entrypoint_executable'], 'yes')
         self.assertEqual(receipt['entrypoint_probe'], 'passed')
         self.assertEqual(receipt['bash_probe'], 'passed')
+        self.assertEqual(receipt['mounted_storage_probe'], 'passed')
+        compose_calls = [args for args in commands if args[:2] == ('docker', 'compose')]
+        self.assertEqual(len(compose_calls), 2)
+        for args in compose_calls:
+            self.assertIn('/opt/wayfindr/.env', args)
+            self.assertIn('/opt/wayfindr/compose.yml', args)
+            self.assertIn('--no-deps', args)
+            self.assertIn('-T', args)
+            self.assertIn('reverb', args)
+        self.assertIn('WAYFINDR_AUTO_MIGRATE=0', compose_calls[0])
+        self.assertIn('--entrypoint', compose_calls[1])
+        self.assertIn('storage/framework/cache', compose_calls[1][-1])
         self.assertEqual(receipt['state_error_class'], 'exec_permission')
         self.assertEqual(receipt['reverb_log_class'], 'application_error')
         self.assertEqual(receipt['reverb_permission_target'], 'none')
@@ -121,6 +149,7 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertEqual(receipt['php_probe'], 'unavailable')
         self.assertEqual(receipt['reverb_log_class'], 'unavailable')
         self.assertEqual(receipt['entrypoint_probe'], 'unavailable')
+        self.assertEqual(receipt['mounted_storage_probe'], 'unavailable')
 
     def test_failed_probes_only_report_fixed_categories(self):
         container_id = 'a' * 64
@@ -147,6 +176,11 @@ class SourceBuildFailureTests(unittest.TestCase):
                     returncode=126, stdout='',
                     stderr='password=private-value; permission denied',
                 )
+            if args[1] == 'compose':
+                return SimpleNamespace(
+                    returncode=126, stdout='',
+                    stderr='password=private-value; permission denied',
+                )
             if args[1] == 'logs':
                 return SimpleNamespace(
                     returncode=0, stdout='',
@@ -160,6 +194,7 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertEqual(receipt['entrypoint_executable'], 'unavailable')
         self.assertEqual(receipt['entrypoint_probe'], 'failed')
         self.assertEqual(receipt['bash_probe'], 'failed')
+        self.assertEqual(receipt['mounted_storage_probe'], 'failed')
         self.assertEqual(receipt['reverb_permission_target'], 'entrypoint')
         self.assertEqual(receipt['web_log_class'], 'unavailable')
         self.assertNotIn('private-value', json.dumps(receipt))
