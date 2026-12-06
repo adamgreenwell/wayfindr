@@ -297,6 +297,10 @@ import json,sys
 value=json.load(open(sys.argv[1],encoding='utf-8'))
 assert value['machine_id']==sys.argv[2] and value['boot_id']==sys.argv[3]
 assert value['phase']=='restarting' and value['checkpoint']=='target_restart_intent'
+assert set(value['source_roles'])=={'web','queue','backup-queue','scheduler','reverb'}
+assert all(role['status']=='exited' and role['running'] is False
+           for role in value['source_roles'].values())
+assert value['fence_oneoff']['status'] in {'absent','exited_ok'}
 PY
   source_reboot_requested_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   guest_ssh 'sudo systemctl reboot' >/dev/null 2>&1 || true

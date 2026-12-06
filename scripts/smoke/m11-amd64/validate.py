@@ -45,8 +45,25 @@ def validate(root: Path, pair: dict, projected: dict) -> None:
     assert before['archive_sha256'] == after['archive_sha256'] == \
         final['archive_sha256'] == operation['protection']['archive_sha256']
     assert before['archive_bytes'] == operation['protection']['archive_bytes'] > 0
+    assert after['systemd_updater_active'] is True
+    assert after['systemd_docker_active'] is True
+    assert before['source_roles'] == after['source_roles']
+    assert before['fence_oneoff'] == after['fence_oneoff']
+    roles = before['source_roles']
+    assert set(roles) == {'web', 'queue', 'backup-queue', 'scheduler', 'reverb'}
+    assert len({item['id'] for item in roles.values()}) == len(roles)
+    source_image = read('source-image.json')['local_image_id']
+    assert all(item == {'id': projected['source_role_ids'][role],
+                        'image': source_image, 'status': 'exited', 'running': False}
+               for role, item in roles.items())
+    fence = before['fence_oneoff']
+    assert fence == {'status': 'absent'} or (
+        set(fence) == {'status', 'id', 'image'} and fence['status'] == 'exited_ok'
+        and fence['image'] == projected['target_image']['local_image_id']
+        and len(fence['id']) == 64 and all(c in '0123456789abcdef' for c in fence['id']))
     assert stamp(before['observed_at']) <= stamp(after['reboot_requested_at']) <= \
-        stamp(after['reboot_observed_at']) <= stamp(after['observed_at']) < \
+        stamp(after['reboot_observed_at']) <= stamp(after['pre_recovery_observed_at']) <= \
+        stamp(after['observed_at']) < \
         stamp(final['observed_at'])
     assert pair['source_tag'] == 'v1.7.1' and pair['target_tag'] == 'v1.7.2'
     assert projected['helper_version'] == '0.11.1'

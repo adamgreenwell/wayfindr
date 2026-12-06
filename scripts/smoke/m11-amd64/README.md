@@ -12,13 +12,18 @@ journal. At `target_restart_intent` it sends SIGSTOP to the disposable guest's
 helper, then verifies that the exact operation still owns maintenance and
 protection, migration is verified, one migration intent is recorded, no
 replacement creation intent exists, and the retained archive matches its
-recorded SHA-256. If the watcher misses that boundary, the run fails closed.
+recorded SHA-256. With the helper stopped, the watcher waits up to 120 seconds
+for any already launched Compose child and the named fence oneoff to settle.
+It records the five stopped source container IDs and the absent or completed
+fence before allowing reboot. If it misses that boundary, the run fails closed.
 
 The host then reboots **the same source VM and disk**. It requires the boot ID
 to change while the machine ID stays fixed. After the published helper starts
 a new generation, two status reads must show `recovery_required` at the same
 checkpoint with custody and holds retained. Only then does the guest request
-one explicit `recover-apply`. The final operation must succeed with the same
+one explicit `recover-apply`, after checking that systemd started both the
+helper and Docker and that the five source containers and fence retain their
+pre-reboot states. The final operation must succeed with the same
 migration receipt, one migration intent, verified target roles, origin,
 support loop, private WSS, and all nine synthetic invariants.
 

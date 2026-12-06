@@ -14,6 +14,12 @@ BOOT_RESTORE = '55555555-5555-4555-8555-555555555555'
 BOOT_RESTORE_AFTER = '66666666-6666-4666-8666-666666666666'
 MIGRATION = 'a' * 64
 ARCHIVE = 'b' * 64
+SOURCE_IMAGE = '6' * 64
+TARGET_IMAGE = '7' * 64
+ROLES = ('web', 'queue', 'backup-queue', 'scheduler', 'reverb')
+SOURCE_ROLES = {role: {'id': str(index) * 64, 'image': SOURCE_IMAGE,
+                       'status': 'exited', 'running': False}
+                for index, role in enumerate(ROLES, 1)}
 
 
 class M11ValidationTest(unittest.TestCase):
@@ -23,7 +29,10 @@ class M11ValidationTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.pair = {'source_tag': 'v1.7.1', 'source_commit': 'c' * 40,
                      'target_tag': 'v1.7.2', 'target_commit': 'd' * 40}
-        self.projected = {'helper_version': '0.11.1', 'operation': {
+        self.projected = {'helper_version': '0.11.1',
+                          'source_role_ids': {role: value['id'] for role, value in SOURCE_ROLES.items()},
+                          'target_image': {'local_image_id': TARGET_IMAGE},
+                          'operation': {
             'operation_id': OP, 'request_id': REQUEST, 'plan_id': 'e' * 64,
             'source': {'version': '1.7.1', 'commit': 'c' * 40},
             'target': {'version': '1.7.2', 'commit': 'd' * 40},
@@ -44,6 +53,7 @@ class M11ValidationTest(unittest.TestCase):
                 'maintenance_and_protection_holds_retained': True,
                 'no_target_creation_intents': True, 'migration_intent_count': 1,
                 'target_restart_intent_count': 1,
+                'source_roles': SOURCE_ROLES, 'fence_oneoff': {'status': 'absent'},
                 'observed_at': '2026-12-06T00:00:00Z'},
             'm11-after-reboot.json': {
                 'schema': 1, 'operation_id': OP, 'machine_id': 'f' * 32,
@@ -57,8 +67,11 @@ class M11ValidationTest(unittest.TestCase):
                 'automatic_resume_refused': True,
                 'explicit_recover_apply_requested': True,
                 'maintenance_and_protection_holds_retained': True,
+                'systemd_updater_active': True, 'systemd_docker_active': True,
+                'source_roles': SOURCE_ROLES, 'fence_oneoff': {'status': 'absent'},
                 'reboot_requested_at': '2026-12-06T00:00:01Z',
                 'reboot_observed_at': '2026-12-06T00:00:30Z',
+                'pre_recovery_observed_at': '2026-12-06T00:00:31Z',
                 'observed_at': '2026-12-06T00:00:31Z'},
             'm11-final.json': {
                 'schema': 1, 'operation_id': OP, 'phase': 'succeeded',
@@ -84,6 +97,7 @@ class M11ValidationTest(unittest.TestCase):
                 'published_nonce_received': True, 'peer_verification': True},
             'support-loop-updated_source.json': {'passed': True},
             'support-loop-independent_restore.json': {'passed': True},
+            'source-image.json': {'local_image_id': SOURCE_IMAGE},
             'native-before.json': {'machine_id': 'f' * 32, 'boot_id': BOOT_BEFORE,
                                    'app_snapshot': {'all_nine_verified': True}},
             'native-after.json': {'machine_id': 'f' * 32, 'boot_id': BOOT_AFTER,
@@ -104,6 +118,13 @@ class M11ValidationTest(unittest.TestCase):
     def test_accepts_bounded_reboot_and_independent_restore(self):
         validate(self.root, self.pair, self.projected)
 
+    def test_accepts_settled_fence_oneoff(self):
+        fence = {'status': 'exited_ok', 'id': '8' * 64, 'image': TARGET_IMAGE}
+        self.values['m11-before-reboot.json']['fence_oneoff'] = fence
+        self.values['m11-after-reboot.json']['fence_oneoff'] = fence
+        self.write()
+        validate(self.root, self.pair, self.projected)
+
     def test_rejects_unchanged_source_boot(self):
         self.values['m11-after-reboot.json']['boot_id_after'] = BOOT_BEFORE
         self.write()
@@ -118,6 +139,26 @@ class M11ValidationTest(unittest.TestCase):
 
     def test_rejects_unverified_target_wss(self):
         self.values['updated-source-wss.json']['peer_verification'] = False
+        self.write()
+        with self.assertRaises(AssertionError):
+            validate(self.root, self.pair, self.projected)
+
+    def test_rejects_missing_systemd_startup(self):
+        self.values['m11-after-reboot.json']['systemd_docker_active'] = False
+        self.write()
+        with self.assertRaises(AssertionError):
+            validate(self.root, self.pair, self.projected)
+
+    def test_rejects_restarted_source_role(self):
+        self.values['m11-after-reboot.json']['source_roles'] = {
+            **SOURCE_ROLES, 'web': {**SOURCE_ROLES['web'], 'running': True}}
+        self.write()
+        with self.assertRaises(AssertionError):
+            validate(self.root, self.pair, self.projected)
+
+    def test_rejects_unsettled_fence_after_boot(self):
+        self.values['m11-after-reboot.json']['fence_oneoff'] = {
+            'status': 'unsettled', 'id': '8' * 64, 'image': TARGET_IMAGE}
         self.write()
         with self.assertRaises(AssertionError):
             validate(self.root, self.pair, self.projected)
