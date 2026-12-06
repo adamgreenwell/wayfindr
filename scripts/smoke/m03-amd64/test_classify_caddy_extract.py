@@ -1,5 +1,7 @@
 """Keep resource and probe failures distinct from proven Caddy archive damage."""
 
+import hashlib
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -30,6 +32,15 @@ def classify(extract=None, probe=None, probe_status='0'):
         return result.stdout.strip()
 
 
+def archive_state(path, expected, env=None):
+    result = subprocess.run(
+        ['bash', '-c', 'source "$1"; m03_caddy_archive_state "$2" "$3"',
+         'bash', str(CLASSIFIER), str(path), expected],
+        capture_output=True, text=True, check=True, env=env)
+    assert result.stderr == ''
+    return result.stdout.strip()
+
+
 class CaddyExtractClassifierTest(unittest.TestCase):
     def test_extract_disk_full_precedes_failed_list_probe(self):
         self.assertEqual(classify('tar: No space left on device',
@@ -57,6 +68,68 @@ class CaddyExtractClassifierTest(unittest.TestCase):
 
     def test_missing_extract_output_stays_unknown(self):
         self.assertEqual(classify(None, '', '0'), 'extract_output_unavailable')
+
+    def test_archive_can_disappear_after_a_verified_handoff(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'private-caddy-archive.tar.gz'
+            original = b'private Caddy archive fixture'
+            expected = hashlib.sha256(original).hexdigest()
+            path.write_bytes(original)
+            self.assertEqual(archive_state(path, expected), 'hash_match')
+            path.unlink()
+            self.assertEqual(archive_state(path, expected), 'missing')
+            path.write_bytes(b'different archive')
+            self.assertEqual(archive_state(path, expected), 'hash_mismatch')
+
+    def test_archive_type_readability_and_hash_errors_remain_fixed_classes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / 'private-caddy-archive.tar.gz'
+            path.mkdir()
+            expected = hashlib.sha256(b'archive').hexdigest()
+            self.assertEqual(archive_state(path, expected), 'not_regular')
+            path.rmdir()
+            target = root / 'private-target'
+            target.write_bytes(b'archive')
+            path.symlink_to(target)
+            self.assertEqual(archive_state(path, expected), 'not_regular')
+            path.unlink()
+            path.write_bytes(b'archive')
+            self.assertEqual(archive_state(path, 'invalid'), 'expected_hash_invalid')
+            if os.geteuid() != 0:
+                path.chmod(0)
+                try:
+                    self.assertEqual(archive_state(path, expected), 'unreadable')
+                finally:
+                    path.chmod(0o600)
+            fake = root / 'sha256sum'
+            fake.write_text('#!/bin/sh\necho private-error >&2\nexit 1\n')
+            fake.chmod(0o700)
+            environment = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'])
+            self.assertEqual(archive_state(path, expected, environment), 'hash_unavailable')
+
+    def test_only_allowlisted_lifecycle_markers_leave_private_log(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'private-caddy.log'
+            log.write_text('M03_CADDY_ARCHIVE after_stop hash_match\n'
+                           'M03_CADDY_ARCHIVE after_failed_extract missing\n'
+                           'M03_CADDY_ARCHIVE after_remove missing /private/path\n'
+                           'tar: /private/path: Cannot open\n')
+            result = subprocess.run(
+                ['bash', '-c', 'source "$1"; m03_caddy_emit_archive_marks "$2"',
+                 'bash', str(CLASSIFIER), str(log)],
+                capture_output=True, text=True, check=True)
+            self.assertEqual(result.stdout, '')
+            self.assertEqual(result.stderr,
+                             'M03_CADDY_ARCHIVE after_stop hash_match\n'
+                             'M03_CADDY_ARCHIVE after_failed_extract missing\n')
+
+            log.unlink()
+            missing = subprocess.run(
+                ['bash', '-c', 'source "$1"; m03_caddy_emit_archive_marks "$2"',
+                 'bash', str(CLASSIFIER), str(log)],
+                capture_output=True, text=True, check=True)
+            self.assertEqual((missing.stdout, missing.stderr), ('', ''))
 
 
 if __name__ == '__main__':
