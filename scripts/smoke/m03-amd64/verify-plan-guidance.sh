@@ -7,12 +7,23 @@ test "$(cat /root/m01-amd64/span)" = identity
 proof=/var/tmp/wayfindr-m01-proof
 web=wayfindr-self-hosting-web-1
 test ! -e "$proof/identity-guidance-private.json"
-set +e
-docker exec -w /app/apps/server "$web" php artisan wayfindr:update-plan \
-    --ref=v1.7.2 --json >"$proof/identity-guidance-private.json" \
-    2>"$proof/identity-guidance-stderr-private.log"
-code=$?
-set -e
+# GitHub-hosted VMs share public API egress with other jobs. A published
+# read-only Plan can hit the unauthenticated hourly limit; retry only that
+# explicit refusal, keeping every response private and the total wait bounded.
+for attempt in {1..13}; do
+    set +e
+    docker exec -w /app/apps/server "$web" php artisan wayfindr:update-plan \
+        --ref=v1.7.2 --json >"$proof/identity-guidance-private.json" \
+        2>"$proof/identity-guidance-stderr-private.log"
+    code=$?
+    set -e
+    if [[ "$code" -ne 1 ]] || ! jq -e '.status == "failed" and .reason == "metadata_rate_limited"' \
+        "$proof/identity-guidance-private.json" >/dev/null 2>&1; then
+        break
+    fi
+    if [[ "$attempt" -eq 13 ]]; then break; fi
+    sleep 300
+done
 if [[ "$code" -ne 78 ]]; then
     # The full response stays on the disposable VM. Only fixed result codes
     # may reach the GitHub job log when this preflight fails.
@@ -24,7 +35,7 @@ if [[ "$code" -ne 78 ]]; then
 fi
 if ! jq -e --arg source c47a3d6f342d4ba98c11b1e7353942320b45f0ec \
     --arg conflict 4b9c621da22c8528173fb585d324ba4afd958f19 '
-    .status=="identity_conflict" and .source.runtime_version=="1.7.1" and
+    .status=="identity_conflict" and .source.runtime_version=="v1.7.1" and
     .source.runtime_commit==$source and .source.recorded_version=="1.7.1" and
     .source.recorded_commit==$conflict and .target.tag=="v1.7.2" and
     .managed.eligible==false and
@@ -33,7 +44,7 @@ if ! jq -e --arg source c47a3d6f342d4ba98c11b1e7353942320b45f0ec \
     .manual.prerequisites_clear==false' "$proof/identity-guidance-private.json" >/dev/null; then
     jq -r --arg source c47a3d6f342d4ba98c11b1e7353942320b45f0ec \
         --arg conflict 4b9c621da22c8528173fb585d324ba4afd958f19 '
-        "M03_PLAN_DIAG shape status=\(.status == "identity_conflict") runtime=\(.source.runtime_version == "1.7.1" and .source.runtime_commit == $source) recorded=\(.source.recorded_version == "1.7.1" and .source.recorded_commit == $conflict) target=\(.target.tag == "v1.7.2") managed=\(.managed.eligible == false) blockers=\((.managed.blockers | index("source_state_identity_mismatch") != null and index("release_identity_conflict") != null)) manual=\(.manual.prerequisites_clear == false)"
+        "M03_PLAN_DIAG shape status=\(.status == "identity_conflict") runtime=\(.source.runtime_version == "v1.7.1" and .source.runtime_commit == $source) recorded=\(.source.recorded_version == "1.7.1" and .source.recorded_commit == $conflict) target=\(.target.tag == "v1.7.2") managed=\(.managed.eligible == false) blockers=\((.managed.blockers | index("source_state_identity_mismatch") != null and index("release_identity_conflict") != null)) manual=\(.manual.prerequisites_clear == false)"
     ' "$proof/identity-guidance-private.json" 2>/dev/null ||
         printf 'M03_PLAN_DIAG shape unreadable\n'
     jq -r '
