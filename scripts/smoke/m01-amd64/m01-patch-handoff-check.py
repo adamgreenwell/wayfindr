@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only private handoff validation for the AMD64 patch drill.
+"""Read-only private handoff validation for AMD64 M01 and M02 drills.
 
 The directory and its contents remain private. Output deliberately excludes
 keys, raw endpoints, fixture content, and hashes of secret-bearing files.
@@ -21,8 +21,8 @@ import uuid
 sys.dont_write_bytecode = True
 
 SPAN = Path('/root/m01-amd64/span').read_text().strip()
-if SPAN not in {'patch', 'minor'}:
-    raise ValueError('invalid M01 span')
+if SPAN not in {'patch', 'minor', 'skipped'}:
+    raise ValueError('invalid AMD64 qualification span')
 PAIR = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[SPAN]
 SOURCE_VERSION = PAIR['source_tag'].removeprefix('v')
 SOURCE_COMMIT = PAIR['source_commit']
