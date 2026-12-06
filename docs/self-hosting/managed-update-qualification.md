@@ -1885,6 +1885,20 @@ The four-owner ARM64/containerd M04 case above brings it to **40/100** after
 | M15 | `old_app_new_helper`, `new_app_old_helper` | Use actual compatible/incompatible published app/helper combinations. Prove unsupported combinations refuse before service interruption, and that supported old journal versions remain readable. Replacing helper files by hand is not an implemented upgrade workflow and cannot establish supported helper replacement. |
 | M16 | All successful and recovered scenarios; independent restore | Repeat the logical-data and binary checks after every serving success or verified source recovery. On a second fresh disposable environment, restore the exact retained archive with privately retained effective keys and the latest erasure ledger, then independently verify every restored invariant. Backup byte verification and restore success are separate records. |
 
+The published M15 inventory through `v1.7.2` supports a positive
+`old_app_new_helper` trial: a `v1.6.0` application can retain its identity
+through a separate, supported upgrade from helper `0.11.0` to the published
+`v1.7.2` helper `0.11.1`, then review the published `v1.7.0` application
+target. Its schema-2 receipt must bind the completed helper replacement and
+an actual pre-upgrade blocked Plan journal record to authenticated post-upgrade
+readback before a new Plan and Start. This is a proposed trial, not an accepted
+cell. Every published managed application from `v1.2.0` through `v1.7.2`
+declares protocol `1` and a minimum helper of `0.4.0`; the first published
+helper is `0.4.0`. Earlier application releases have no managed updater
+contract. There is therefore no published incompatible pair for
+`new_app_old_helper` yet. Keep that cell open; a fabricated `0.3.0` helper or
+manual helper-file replacement cannot qualify it.
+
 If no actual public span exercises a required floor/action/compatibility case,
 record it as blocked with the missing artifact prerequisite. Do not manufacture
 release metadata inside the independent artifact verifier and then call that a

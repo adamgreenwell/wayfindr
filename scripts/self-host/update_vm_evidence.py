@@ -71,6 +71,14 @@ REFUSAL_CASES = {
     "below_floor", "legacy_identity", "metadata_failure", "unsupported_ownership", "authorization", "protocol_boundary",
     "old_app_new_helper", "new_app_old_helper",
 }
+# The only current published positive M15 span uses a v1.6.0 application,
+# a separately installed v1.7.2 helper, and a v1.7.0 application target.
+# No published helper predates the 0.4.0 minimum of the managed app contract;
+# new_app_old_helper therefore has no current published qualification pair.
+M15_APP_SOURCE = ("v1.6.0", "93903d38702a60a8ccde979030c8417982cbcfdd")
+M15_APP_TARGET = ("v1.7.0", "4b9c621da22c8528173fb585d324ba4afd958f19")
+M15_HELPER_RELEASE = ("v1.7.2", "91d020ec85091bf3269a70feea65f0bd0b625897")
+M15_HELPER_BUNDLE_SHA256 = "78656c907003d1fd119faf1402b0265c324f09b6f156513a36301ae50ff41c2c"
 RECOVERY_CASES = {"interrupted_migration", "stale_services", "broken_origin", "broken_realtime"}
 TOP_KEYS = {
     "schema", "claim", "run_id", "started_at", "finished_at", "artifacts", "environments", "backup", "restore",
@@ -607,12 +615,13 @@ def scenario(value, environments, artifacts, start, end, schema=1):
         for entry in value["owners"]:
             m04_owner(entry)
         return
+    m15_positive = schema == 2 and type(value) is dict and value.get("id") == "old_app_new_helper"
     object_shape(value, {"id", "environment_id", "source_artifact_id", "target_artifact_id", "started_at", "finished_at",
                          "execution", "command_profile", "observer", "observer_receipt_sha256", "helper_before", "helper_after",
                          "app_protocol_before", "app_protocol_after", "helper_protocol", "checks", "operation", "serving",
                          "synthetic_before", "synthetic_after", "executor_generation_before", "executor_generation_after",
                          "mutation_count", "conflicting_mutation_count", "request_attempt_count", "journey_before",
-                         "skipped_artifact_ids", "action_evidence"})
+                         "skipped_artifact_ids", "action_evidence"} | ({"helper_compatibility"} if m15_positive else set()))
     enum(value["id"], SCENARIOS)
     for key, collection in (("environment_id", environments), ("source_artifact_id", artifacts), ("target_artifact_id", artifacts)):
         if type(value[key]) is not str or value[key] not in collection:
@@ -664,6 +673,40 @@ def scenario(value, environments, artifacts, start, end, schema=1):
         boolean(action["fulfilled_verified"])
     flags(value["checks"], {"injection_observed", "expectation_verified", "no_duplicate_mutation", "exclusive_operation",
                             "redaction_verified", "prerequisites_verified", "data_verified"})
+    if m15_positive:
+        compatibility = value["helper_compatibility"]
+        object_shape(compatibility, {"source_release_tag", "source_release_commit", "helper_release_tag",
+                                     "helper_release_commit", "from_helper_version", "to_helper_version",
+                                     "helper_bundle_sha256", "publication_verified", "upgrade_transaction_id",
+                                     "upgrade_receipt_sha256", "upgrade_completed_at", "installed_bundle_sha256", "preserved",
+                                     "application_changed", "old_journal_before", "old_journal_after"})
+        for key in ("source_release_tag", "helper_release_tag"):
+            pattern(compatibility[key], TAG)
+        for key in ("source_release_commit", "helper_release_commit"):
+            pattern(compatibility[key], COMMIT)
+        for key in ("from_helper_version", "to_helper_version"):
+            pattern(compatibility[key], VERSION)
+        for key in ("helper_bundle_sha256", "upgrade_receipt_sha256", "installed_bundle_sha256"):
+            pattern(compatibility[key], HEX)
+        identifier(compatibility["upgrade_transaction_id"])
+        timestamp(compatibility["upgrade_completed_at"])
+        for key in ("publication_verified", "preserved", "application_changed"):
+            boolean(compatibility[key])
+        for key in ("old_journal_before", "old_journal_after"):
+            journal = compatibility[key]
+            object_shape(journal, {"operation_id", "request_id", "plan_id", "phase", "checkpoint", "error",
+                                   "revision", "mutation_started", "record_sha256", "authenticated", "observed_at"})
+            identifier(journal["operation_id"])
+            identifier(journal["request_id"])
+            pattern(journal["plan_id"], HEX)
+            pattern(journal["record_sha256"], HEX)
+            enum(journal["phase"], PHASES)
+            enum(journal["checkpoint"], CHECKPOINTS)
+            enum(journal["error"], ERRORS)
+            integer(journal["revision"], 1)
+            boolean(journal["mutation_started"])
+            boolean(journal["authenticated"])
+            timestamp(journal["observed_at"])
     operation(value["operation"])
     serving(value["serving"], schema)
 
@@ -732,9 +775,9 @@ def qualified_scenario(item, artifacts, environments, issues, data, schema=1):
     expected = {"tag": target["tag"], "version": target["tag"][1:], "commit": target["commit"], "image_digest": target["index_digest"]}
     if current["target"] is not None and current["target"] != expected:
         issues.add("identity_mismatch")
-    if ident in SUCCESS_CASES and current["phase"] != "succeeded":
+    if (ident in SUCCESS_CASES or (schema == 2 and ident == "old_app_new_helper")) and current["phase"] != "succeeded":
         issues.add("scenario_unverified")
-    if ident in REFUSAL_CASES and current["phase"] not in {"rejected", "blocked"}:
+    if ident in REFUSAL_CASES and not (schema == 2 and ident == "old_app_new_helper") and current["phase"] not in {"rejected", "blocked"}:
         issues.add("scenario_unverified")
     if ident in RECOVERY_CASES and current["phase"] != "recovery_required":
         issues.add("scenario_unverified")
@@ -811,6 +854,11 @@ def qualified_scenario(item, artifacts, environments, issues, data, schema=1):
             issues.add("reboot_unverified")
     if ident == "new_app_old_helper" and version(item["helper_before"]) >= (0, 4, 0):
         issues.add("compatibility_unverified")
+    if schema == 2 and ident == "new_app_old_helper":
+        # No helper below the managed app's 0.4.0 minimum was published.
+        # Keep this cell unavailable until an actual incompatible release pair
+        # exists and its evidence contract has been reviewed.
+        issues.add("published_pair_unavailable")
     if ident in {"helper_restart", "vm_reboot"} and item["executor_generation_before"] == item["executor_generation_after"]:
         issues.add("reboot_unverified")
     if ident in {"helper_restart", "vm_reboot"}:
@@ -818,8 +866,39 @@ def qualified_scenario(item, artifacts, environments, issues, data, schema=1):
         if (before is None or any(before[key] != current[key] for key in ("operation_id", "request_id", "plan_id"))
                 or before["revision"] >= current["revision"]):
             issues.add("journey_unverified")
-    if ident == "old_app_new_helper" and (item["app_protocol_before"] != 0 or version(item["helper_after"]) < (0, 4, 0)):
-        issues.add("compatibility_unverified")
+    if ident == "old_app_new_helper":
+        if schema == 1:
+            if item["app_protocol_before"] != 0 or version(item["helper_after"]) < (0, 4, 0):
+                issues.add("compatibility_unverified")
+        else:
+            compatibility = item["helper_compatibility"]
+            journal = compatibility["old_journal_before"]
+            readback = compatibility["old_journal_after"]
+            if ((source["tag"], source["commit"]) != M15_APP_SOURCE
+                    or (target["tag"], target["commit"]) != M15_APP_TARGET
+                    or (compatibility["source_release_tag"], compatibility["source_release_commit"]) != M15_APP_SOURCE
+                    or (compatibility["helper_release_tag"], compatibility["helper_release_commit"]) != M15_HELPER_RELEASE
+                    or compatibility["from_helper_version"] != "0.11.0"
+                    or compatibility["to_helper_version"] != "0.11.1"
+                    or compatibility["helper_bundle_sha256"] != M15_HELPER_BUNDLE_SHA256
+                    or compatibility["installed_bundle_sha256"] != M15_HELPER_BUNDLE_SHA256
+                    or not compatibility["publication_verified"] or not compatibility["preserved"]
+                    or compatibility["application_changed"]
+                    or item["helper_before"] != "0.11.1" or item["helper_after"] != "0.11.1"
+                    or item["app_protocol_before"] != 1 or item["app_protocol_after"] != 1
+                    or item["helper_protocol"] != 1
+                    or any(journal[key] != readback[key] for key in journal if key != "observed_at")
+                    or not timestamp(item["started_at"]) <= timestamp(journal["observed_at"])
+                           < timestamp(compatibility["upgrade_completed_at"])
+                           < timestamp(readback["observed_at"]) <= timestamp(item["finished_at"])
+                    or journal["phase"] != "blocked" or journal["checkpoint"] != "plan_reported"
+                    or journal["error"] != "execution_not_available" or journal["mutation_started"]
+                    or not journal["authenticated"]
+                    or journal["operation_id"] == current["operation_id"]
+                    or journal["request_id"] == current["request_id"]
+                    or journal["plan_id"] == current["plan_id"]
+                    or compatibility["upgrade_transaction_id"] in {journal["operation_id"], current["operation_id"]}):
+                issues.add("compatibility_unverified")
 
 
 def validate_report(value):
