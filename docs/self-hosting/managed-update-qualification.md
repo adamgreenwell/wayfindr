@@ -6,8 +6,27 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Forty-one accepted bounded cases do not
+separately. Forty-two accepted bounded cases do not
 complete the matrix.
+
+## December 6 AMD64/classic M01 published stable patch — forty-second of 100
+
+Fresh Ubuntu 24.04 AMD64 guests with Docker 29.1.3 and classic `overlay2`
+exercised the published `v1.7.0` to `v1.7.1` patch and official helper 0.11.0.
+The source retained five healthy application roles, verified all nine synthetic
+invariants before and after the managed update, and recorded signed HTTPS and
+authenticated private WebSocket delivery. After a real post-archive visitor
+erasure, a distinct fresh guest ordinarily restored the private handoff,
+matched all nine post-erasure invariants, and passed the same service, TLS,
+and WebSocket checks after a cold boot.
+
+The [schema-2 AMD64/classic M01 case](evidence/managed-update/2026-12-06-m01-stable-patch-amd64-classic-schema2.json)
+has zero local case issues. [PR #1304](https://github.com/adamgreenwell/wayfindr/pull/1304)
+merged at `f827a7ab898b22b6396c8e93553ffff557b3588d`, and
+[all five main CI checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47609848417)
+passed. This brings accepted bounded coverage to **42/100**. The remaining
+platform/store cells and independent non-author acceptance stay open;
+managed updates remain unqualified for production.
 
 ## December 5 ARM64/classic M04 unsupported ownership — forty-first of 100
 
