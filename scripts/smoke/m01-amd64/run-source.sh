@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Guest-local source half of one populated, published AMD64/classic M01 patch.
+# All command output stays on the disposable VM; only bounded receipts leave it.
+set -euo pipefail
+umask 077
+
+test "$(id -u)" -eq 0
+test "$(uname -m)" = x86_64
+harness=/root/m01-amd64
+proof=/var/tmp/wayfindr-m01-proof
+install -d -m 0700 "$proof" "$proof/logs" "$proof/operator"
+origin=""
+
+run_step() {
+    local name=$1
+    shift
+    local log="$proof/logs/$name.log"
+    test ! -e "$log"
+    if "$@" >"$log" 2>&1; then
+        printf 'M01 source stage passed: %s\n' "$name"
+        return 0
+    else
+        local code=$?
+    fi
+    local category=unknown
+    if grep -Eiq 'no space left on device' "$log"; then category=disk_full
+    elif grep -Eiq 'connection refused|timed out' "$log"; then category=transport
+    elif grep -Eiq 'permission denied|operation not permitted' "$log"; then category=permission
+    elif grep -Eiq 'rate.limit|too many requests' "$log"; then category=rate_limited
+    elif grep -Eiq '404|not found' "$log"; then category=not_found
+    fi
+    printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
+    return "$code"
+}
+
+run_step runtime bash "$harness/setup-runtime-classic.sh"
+origin="https://$(cat "$proof/guest-ip"):8443"
+run_step source_install bash "$harness/setup-source-patch.sh"
+run_step s3_binary bash "$harness/download-s3.sh"
+run_step s3_start bash "$harness/configure-s3-patch.sh"
+run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
+run_step helper_enrollment bash "$harness/provision-helper.sh"
+run_step operator_setup python3 "$harness/m01-patch-operator.py" setup --base "$origin" --work "$proof/operator"
+run_step enrolled_source bash "$harness/verify-enrolled-patch.sh"
+
+web=wayfindr-self-hosting-web-1
+for script in m01-fixture.php m01-verify.php m01-erase.php m01-snapshot.php; do
+    run_step "copy_${script%.php}" docker cp "$harness/$script" "$web:/tmp/$script"
+done
+run_step fixture_create docker exec -w /app/apps/server "$web" php /tmp/m01-fixture.php
+run_step fixture_before docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php before
+run_step source_caddy_custody tar -C /var/lib/caddy -czf "$proof/source-caddy-private-before.tar.gz" .local/share/caddy
+run_step snapshot_before python3 "$harness/collect-stage.py" before
+
+installation_id=$(cat /opt/wayfindr/.updater-enrolled)
+observer=/root/wayfindr-v1.7.0-distribution/scripts/smoke/managed-update-vm.py
+run_step observer_adopt python3 "$observer" adopt --installation-id "$installation_id" \
+    --source v1.7.0 --target v1.7.1 --helper-release v1.7.0 --ack-disposable
+run_step operator_plan python3 "$harness/m01-patch-operator.py" plan --base "$origin" --work "$proof/operator"
+operation=$(cat "$proof/operator/operation-id.txt")
+run_step observer_plan python3 "$observer" snapshot --installation-id "$installation_id" \
+    --operation "$operation" --output "$proof/observer-plan-private.json"
+run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+
+terminal=false
+for attempt in {1..180}; do
+    status=$(/usr/local/bin/wayfindr-updater status --operation "$operation" --json)
+    phase=$(jq -r '.operation.phase // ""' <<<"$status")
+    if [[ "$phase" == succeeded ]]; then terminal=true; break; fi
+    if [[ "$phase" == failed_safe || "$phase" == recovery_required || "$phase" == cancelled ]]; then
+        printf 'M01 source update ended at %s.\n' "$phase" >&2
+        exit 1
+    fi
+    sleep 5
+done
+if [[ "$terminal" != true ]]; then
+    echo 'M01 source update did not settle in fifteen minutes.' >&2
+    exit 1
+fi
+printf 'M01 source stage passed: managed_update\n'
+run_step target_verify bash "$harness/verify-target-patch.sh"
+for script in m01-verify.php m01-erase.php m01-snapshot.php; do
+    run_step "recopy_${script%.php}" docker cp "$harness/$script" "$web:/tmp/$script"
+done
+run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php after
+run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" v1.7.1
+run_step snapshot_after python3 "$harness/collect-stage.py" after
+run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+
+# The synthetic erasure deliberately occurs after the protective archive.
+run_step erase_victim docker exec -w /app/apps/server "$web" php /tmp/m01-erase.php after-snapshot
+run_step fixture_post_erasure docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php post_erasure
+run_step snapshot_post_erasure python3 "$harness/collect-stage.py" post_erasure
+run_step private_handoff bash "$harness/m01-patch-make-handoff.sh" "$operation"
+printf 'M01 source half complete; private handoff remains inside the disposable run.\n'

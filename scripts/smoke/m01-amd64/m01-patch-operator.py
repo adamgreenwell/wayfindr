@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Guest-local, disposable AMD64 M01 operator client; credentials stay in the guest."""
+
+import argparse
+import http.cookiejar
+from html.parser import HTMLParser
+import json
+import os
+from pathlib import Path
+import secrets
+import ssl
+import sys
+import time
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import build_opener, HTTPCookieProcessor, HTTPSHandler, ProxyHandler, Request
+from uuid import uuid4
+
+
+class Fields(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.tokens = {}
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "input" and attrs.get("name") == "_token":
+            self.tokens["setup"] = attrs.get("value")
+        if tag == "meta" and attrs.get("name") == "csrf-token":
+            self.tokens["csrf"] = attrs.get("content")
+
+
+parser = argparse.ArgumentParser()
+parser.add_argument("action", choices=("setup", "plan", "start", "status"))
+parser.add_argument("--base", required=True)
+parser.add_argument("--work", required=True)
+args = parser.parse_args()
+os.umask(0o077)
+base = args.base.rstrip("/")
+assert base.startswith("https://") and base.endswith(":8443")
+work = Path(args.work)
+work.mkdir(mode=0o700, parents=True, exist_ok=True)
+assert work.stat().st_mode & 0o077 == 0
+cookies = http.cookiejar.MozillaCookieJar(str(work / "cookies.txt"))
+if (work / "cookies.txt").exists():
+    cookies.load(ignore_discard=True, ignore_expires=True)
+context = ssl.create_default_context()
+opener = build_opener(ProxyHandler({}), HTTPCookieProcessor(cookies), HTTPSHandler(context=context))
+
+
+def save(name, data):
+    path = work / name
+    if path.exists():
+        raise RuntimeError("Refusing to overwrite " + name)
+    path.write_text(json.dumps(data, sort_keys=True) if not isinstance(data, str) else data)
+    path.chmod(0o600)
+
+
+def call(path, body=None, csrf=None, form=False):
+    headers = {"Accept": "text/html" if form else "application/json"}
+    if body is not None:
+        headers["Content-Type"] = "application/x-www-form-urlencoded" if form else "application/json"
+        body = urlencode(body).encode() if form else json.dumps(body).encode()
+    if csrf:
+        headers["X-CSRF-TOKEN"] = csrf
+    request = Request(base + path, data=body, headers=headers)
+    try:
+        with opener.open(request, timeout=20) as response:
+            result = response.status, response.read().decode()
+    except HTTPError as error:
+        raw = error.read()
+        try:
+            details = json.loads(raw)
+            print(path, error.code, details.get("reason"), flush=True)
+        except (TypeError, ValueError):
+            print(path, error.code, flush=True)
+        raise
+    cookies.save(ignore_discard=True, ignore_expires=True)
+    (work / "cookies.txt").chmod(0o600)
+    return result
+
+
+def csrf():
+    _, html = call("/operator/updates/console", form=True)
+    fields = Fields()
+    fields.feed(html)
+    return fields.tokens["csrf"]
+
+
+def reauthenticate(token):
+    password = (work / "password.txt").read_text()
+    _, raw = call("/operator/updates/reauthenticate", {"current_password": password}, token)
+    assert json.loads(raw)["reauthenticated"] is True
+
+
+def snapshot():
+    operation_id = (work / "operation-id.txt").read_text()
+    _, raw = call("/operator/updates/status?" + urlencode({"operation_id": operation_id}))
+    operation = json.loads(raw)["snapshot"]["operation"]
+    return operation
+
+
+if args.action == "setup":
+    assert not (work / "password.txt").exists()
+    _, html = call("/setup", form=True)
+    fields = Fields()
+    fields.feed(html)
+    password = secrets.token_urlsafe(30) + "aA1!"
+    setup = {"_token": fields.tokens["setup"], "account_name": "Wayfindr M01 Patch Lab",
+             "agent_name": "Lab Operator", "agent_email": "operator@example.test",
+             "password": password, "password_confirmation": password, "site_name": "Patch Lab Site"}
+    call("/setup", setup, form=True)
+    save("password.txt", password)
+    del password, setup
+    print("Synthetic operator created; no update plan or Start submitted.")
+
+elif args.action == "plan":
+    assert (work / "password.txt").exists()
+    assert not (work / "operation-id.txt").exists()
+    token = csrf()
+    reauthenticate(token)
+    _, raw = call("/operator/updates")
+    capabilities = json.loads(raw)
+    assert capabilities["managed_execution_available"], capabilities.get("reason")
+    save("capabilities.json", capabilities)
+    _, raw = call("/operator/updates/plan", {"release_tag": "v1.7.1", "request_id": str(uuid4())}, token)
+    initial = json.loads(raw)["snapshot"]
+    operation_id = initial["operation"]["operation_id"]
+    save("operation-id.txt", operation_id)
+    save("plan-initial.json", initial)
+    for _ in range(60):
+        operation = snapshot()
+        if operation["checkpoint"] == "plan_reported":
+            break
+        time.sleep(2)
+    else:
+        raise RuntimeError("Plan did not settle")
+    assert operation["phase"] == "blocked" and operation["error"] == "execution_not_available"
+    _, raw = call("/operator/updates/" + operation_id + "/review")
+    reviewed = json.loads(raw)
+    review = reviewed["review"]
+    assert reviewed["execution_available"] is True
+    assert review["status"] == "update_available" and review["target"]["tag"] == "v1.7.1" and review["source"]["recorded_version"] == "1.7.0"
+    assert review["plan_id"] == operation["plan_id"] and len(review["plan_id"]) == 64
+    assert review["release_requirements"]["migration_blocked"] is False
+    save("review.json", reviewed)
+    save("plan-id.txt", review["plan_id"])
+    print(json.dumps({"operation_id": operation_id, "plan_id": review["plan_id"],
+                      "phase": operation["phase"], "checkpoint": operation["checkpoint"],
+                      "target_status": review["status"]}, sort_keys=True))
+
+elif args.action == "start":
+    operation_id = (work / "operation-id.txt").read_text()
+    plan_id = (work / "plan-id.txt").read_text()
+    assert not (work / "start-request-id.txt").exists()
+    token = csrf()
+    reauthenticate(token)
+    _, raw = call("/operator/updates/" + operation_id + "/review")
+    review = json.loads(raw)["review"]
+    assert json.loads(raw)["execution_available"] is True
+    assert review["plan_id"] == plan_id and review["status"] == "update_available"
+    assert review["release_requirements"]["migration_blocked"] is False
+    request_id = str(uuid4())
+    save("start-request-id.txt", request_id)  # Durable intent before one POST.
+    _, raw = call("/operator/updates/" + operation_id + "/start",
+                  {"request_id": request_id, "plan_id": plan_id}, token)
+    save("start-response.json", json.loads(raw))
+    snapshot_after_start = json.loads(raw)["snapshot"]
+    operation = snapshot_after_start["operation"]
+    assert operation["operation_id"] == operation_id and operation["plan_id"] == plan_id
+    print(json.dumps({key: operation.get(key) for key in
+                      ("operation_id", "phase", "checkpoint", "error", "mutation_started", "revision")}, sort_keys=True))
+
+else:
+    operation = snapshot()
+    print(json.dumps({key: operation.get(key) for key in
+                      ("operation_id", "phase", "checkpoint", "error", "mutation_started", "hold_owned", "revision")}, sort_keys=True))
