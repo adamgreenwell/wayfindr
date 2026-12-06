@@ -283,13 +283,15 @@ UNIT
 }
 
 host_health() {
+    local curl_timeout=${1:-15}
+    [[ $curl_timeout =~ ^([1-9]|1[0-5])$ ]] || return 1
     host_docker_absent || return 1
     for service in caddy php8.4-fpm postgresql redis-server wayfindr-m04-queue \
         wayfindr-m04-backup-queue wayfindr-m04-scheduler wayfindr-m04-reverb \
         wayfindr-m04-s3-attachments wayfindr-m04-s3-backups; do
         systemctl is-active --quiet "$service" || return 1
     done
-    [[ $(curl --noproxy '*' -fsS --max-time 15 -o /dev/null -w '%{http_code} %{ssl_verify_result}' \
+    [[ $(curl --noproxy '*' -fsS --max-time "$curl_timeout" -o /dev/null -w '%{http_code} %{ssl_verify_result}' \
         "$HOST_ORIGIN/up") == '200 0' ]]
 }
 

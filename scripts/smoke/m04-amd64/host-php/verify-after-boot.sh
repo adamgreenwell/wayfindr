@@ -20,8 +20,17 @@ trap on_exit EXIT
 host_docker_absent
 stage=runtime_health
 healthy=false
-for _ in {1..30}; do
-    if host_health; then healthy=true; break; fi
+read -r uptime _ </proc/uptime
+deadline=$(( ${uptime%%.*} + 60 ))
+while :; do
+    read -r uptime _ </proc/uptime
+    remaining=$(( deadline - ${uptime%%.*} ))
+    (( remaining > 0 )) || break
+    curl_timeout=$(( remaining < 5 ? remaining : 5 ))
+    if host_health "$curl_timeout"; then healthy=true; break; fi
+    read -r uptime _ </proc/uptime
+    remaining=$(( deadline - ${uptime%%.*} ))
+    (( remaining > 2 )) || break
     sleep 2
 done
 [[ $healthy == true ]]
