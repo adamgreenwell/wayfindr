@@ -1,0 +1,48 @@
+name: M08 AMD64 containerd long-jobs qualification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m08-amd64-containerd-qualification
+  cancel-in-progress: false
+
+jobs:
+  published-long-jobs-and-restore:
+    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out qualification harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check nested KVM and install QEMU
+        run: |
+          test "${{ runner.environment }}" = github-hosted
+          test "${{ runner.arch }}" = X64
+          test -c /dev/kvm
+          if test ! -r /dev/kvm || test ! -w /dev/kvm; then
+            sudo chown -- "$(id -un)" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils openssh-client
+      - name: Run published long jobs and independent restore
+        env:
+          WAYFINDR_M01_AMD64_DIR: ${{ runner.temp }}/m08-amd64-containerd
+          WAYFINDR_M01_AMD64_STORE: containerd
+          WAYFINDR_M01_AMD64_SPAN: long
+          WAYFINDR_M01_GITHUB_API_TOKEN: ${{ github.token }}
+        run: bash scripts/smoke/m01-amd64/run-two-vms.sh
+      - name: Retain bounded public receipts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m08-amd64-containerd-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/m08-amd64-containerd/public/
+          if-no-files-found: warn
+          retention-days: 14

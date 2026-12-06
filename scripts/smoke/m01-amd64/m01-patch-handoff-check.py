@@ -21,9 +21,10 @@ import uuid
 sys.dont_write_bytecode = True
 
 SPAN = Path('/root/m01-amd64/span').read_text().strip()
-if SPAN not in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'backup', 'network'}:
+if SPAN not in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'backup', 'network', 'long'}:
     raise ValueError('invalid AMD64 qualification span')
-PAIR = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())['patch' if SPAN in {'failures', 'disk', 'backup', 'network'} else SPAN]
+PAIR = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[
+    'patch' if SPAN in {'failures', 'disk', 'backup', 'network'} else 'identity' if SPAN == 'long' else SPAN]
 SOURCE_VERSION = PAIR['source_tag'].removeprefix('v')
 SOURCE_COMMIT = PAIR['source_commit']
 SOURCE_INDEX = PAIR['source_index']

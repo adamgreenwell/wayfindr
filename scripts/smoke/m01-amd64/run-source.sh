@@ -133,7 +133,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == long ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -159,6 +159,8 @@ if [[ $release_span == failures ]]; then
     source /root/m05-amd64/run-faults.sh
 elif [[ $release_span == disk || $release_span == backup ]]; then
     source /root/m06-amd64/run-fault.sh
+elif [[ $release_span == long ]]; then
+    source /root/m08-amd64/run-timeout.sh
 elif [[ $release_span == duplicate || $release_span == conflict ]]; then
     run_step m07_roles_before python3 /root/m07-amd64/collect-source-roles.py before
     if [[ $release_span == duplicate ]]; then
@@ -207,6 +209,9 @@ fi
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
     --operation "$operation" --output /root/m01-observer-plan-private.json
 run_step copy_observer_plan cp /root/m01-observer-plan-private.json "$proof/observer-plan-private.json"
+if [[ $release_span == long ]]; then
+    run_step m08_settled_writer_start python3 /root/m08-amd64/writer.py start settled
+fi
 if [[ $release_span == duplicate ]]; then
     run_step m07_replay_plan python3 /root/m07-amd64/operator-requests.py replay_plan \
         --base "$origin" --kind duplicate
@@ -219,6 +224,10 @@ if [[ $release_span == network ]]; then
     run_step browser_disconnect python3 /root/m09-amd64/browser-network.py disconnect --base "$origin" --work "$proof/operator"
 else
     run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+fi
+if [[ $release_span == long ]]; then
+    run_step m08_settled_drained python3 /root/m08-amd64/observe.py drained "$operation"
+    run_step m08_settled_writer_commit python3 /root/m08-amd64/writer.py wait settled
 fi
 if [[ $release_span == conflict ]]; then
     run_step m07_pull_held bash /root/m07-amd64/docker-pull-gate.sh held
@@ -270,6 +279,10 @@ run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
 if [[ $release_span == network ]]; then
     run_step browser_reconnect python3 /root/m09-amd64/browser-network.py reconnect --base "$origin" --work "$proof/operator"
+fi
+if [[ $release_span == long ]]; then
+    run_step m08_both_committed python3 /root/m08-amd64/writer.py both-committed
+    run_step m08_final python3 /root/m08-amd64/observe.py final "$operation"
 fi
 if [[ $release_span == backup ]]; then
     run_step m06_protective_offsite bash /root/m06-amd64/verify-protective-offsite.sh "$operation"

@@ -138,4 +138,7 @@ run_step restored_roles python3 "$harness/collect-restored-roles.py"
 run_step restored_support bash "$harness/run-support-loop-patch.sh" independent_restore "$proof/handoff/operator-password.txt" "$source_tag"
 run_step restored_wss bash "$harness/verify-restored-wss.sh"
 run_step compare_source_restore python3 "$harness/compare-restored.py"
+if [[ $release_span == long ]]; then
+    run_step m08_restored_writers python3 /root/m08-amd64/writer.py restored
+fi
 printf 'M01 independent restore passed; cold boot remains.\n'

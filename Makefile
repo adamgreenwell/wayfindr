@@ -90,6 +90,7 @@ managed-update-qualification-test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m03-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m04-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m04-amd64/portainer -p 'test_*.py'
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m08-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m09-amd64 -p 'test_*.py'
 
 host-updater-test: managed-update-qualification-test
