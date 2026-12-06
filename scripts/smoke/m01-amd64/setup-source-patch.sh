@@ -38,6 +38,9 @@ for version in "${versions[@]}"; do
     config=$(docker buildx imagetools inspect --raw "ghcr.io/adamgreenwell/wayfindr@$manifest" |
         jq -er '.config.digest | select(test("^sha256:[0-9a-f]{64}$"))')
     if [[ $version == target ]]; then [[ $manifest == "$target_platform" && $config == "$target_config" ]]; fi
+    if [[ $version == source && $release_span == long ]]; then
+        [[ $manifest == "$(release_field source_amd64_manifest)" && $config == "$(release_field source_amd64_config)" ]]
+    fi
     if [[ $version == skipped ]]; then [[ $manifest == "$skipped_platform" && $config == "$skipped_config" ]]; fi
     if [[ $version == target && $release_span == failures ]]; then
         # M05 must start with an uncached target. The public registry descriptors
