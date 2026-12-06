@@ -102,6 +102,10 @@ assert metadata['source_role_ids'] == pull['source_role_ids'] == roles_before
 assert metadata['direct_denial_exit'] == 7 and metadata['transport_denial_observed'] is True
 assert pull['target_uncached'] is True and pull['direct_pull_denied'] is True
 assert pull['target_uncached_after_start'] is True
+assert pull['failed_protection'] == {
+    'phase': 'resuming', 'custody_verified': False, 'services_recovered': True,
+    'hold_owned': False, 'archive_sha256': None, 'manifest_sha256': None,
+    'archive_bytes': None, 'offsite_uploaded': None, 'offsite_verification': None}
 assert pull_post_start == {
     'schema': 1, 'scope': 'docker_daemon_https_proxy_127_0_0_1_9',
     'operation_id': pull['operation']['operation_id'], 'phase': 'failed_safe',
