@@ -4,9 +4,10 @@ umask 077
 proof=/var/tmp/wayfindr-m01-proof
 [[ $(id -u) == 0 && -s $proof/guest-ip ]]
 stage=${1:-independent_restore}
-[[ $stage == independent_restore || $stage == refused_source ]]
+[[ $stage == independent_restore || $stage == refused_source || $stage == refused_metadata ]]
 receipt=restored-wss.json
 if [[ $stage == refused_source ]]; then receipt=refused-source-wss.json; fi
+if [[ $stage == refused_metadata ]]; then receipt=refused-metadata-wss.json; fi
 [[ ! -e $proof/$receipt ]]
 app_url="https://$(cat "$proof/guest-ip"):8443"
 cd /opt/wayfindr

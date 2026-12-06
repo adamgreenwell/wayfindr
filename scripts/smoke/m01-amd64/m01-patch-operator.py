@@ -17,8 +17,8 @@ from urllib.request import build_opener, HTTPCookieProcessor, HTTPSHandler, Prox
 from uuid import uuid4
 
 span = Path('/root/m01-amd64/span').read_text().strip()
-assert span in {'patch', 'minor', 'skipped', 'identity'}
-pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[span]
+assert span in {'patch', 'minor', 'skipped', 'identity', 'failures'}
+pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())['patch' if span == 'failures' else span]
 
 
 class Fields(HTMLParser):
@@ -35,7 +35,7 @@ class Fields(HTMLParser):
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument("action", choices=("setup", "plan", "start", "status"))
+parser.add_argument("action", choices=("setup", "plan", "metadata", "start", "status"))
 parser.add_argument("--base", required=True)
 parser.add_argument("--work", required=True)
 args = parser.parse_args()
@@ -133,7 +133,7 @@ if args.action == "setup":
     del password, setup
     print("Synthetic operator created; no update plan or Start submitted.")
 
-elif args.action == "plan":
+elif args.action in {"plan", "metadata"}:
     assert (work / "password.txt").exists()
     assert not (work / "operation-id.txt").exists()
     token = csrf()
@@ -157,7 +157,16 @@ elif args.action == "plan":
     else:
         emit_plan_state(operation)
         raise RuntimeError("Plan did not settle")
-    if span == 'identity':
+    if args.action == 'metadata':
+        assert span == 'failures'
+        assert operation['phase'] == 'blocked' and operation['checkpoint'] == 'prepare_started'
+        assert operation['error'] == 'prepare_failed' and operation['mutation_started'] is False
+        assert operation['plan_id'] is None and operation['source'] is None and operation['target'] is None
+        assert operation['operator']['start'] is None
+        save('metadata-terminal.json', operation)
+        print(json.dumps({'phase': operation['phase'], 'checkpoint': operation['checkpoint'],
+                          'error': operation['error'], 'mutation_started': False}, sort_keys=True))
+    elif span == 'identity':
         assert operation['phase'] == 'blocked' and operation['checkpoint'] == 'plan_reported'
         assert operation['error'] == 'identity_unverified' and operation['mutation_started'] is False
         assert operation['plan_id'] is not None and operation['operator']['start'] is None

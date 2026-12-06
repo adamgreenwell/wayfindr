@@ -25,7 +25,9 @@ printf '\nPHP_INI_SCAN_DIR=:%s\n' "$trust_dir" >>.env
 
 docker pull --platform linux/amd64 "$source_ref"
 if [[ $release_span == skipped ]]; then docker pull --platform linux/amd64 "$skipped_ref"; fi
-docker pull --platform linux/amd64 "$target_ref"
+if [[ $release_span != failures ]]; then
+    docker pull --platform linux/amd64 "$target_ref"
+fi
 versions=(source target)
 if [[ $release_span == skipped ]]; then versions=(source skipped target); fi
 for version in "${versions[@]}"; do
@@ -37,6 +39,12 @@ for version in "${versions[@]}"; do
         jq -er '.config.digest | select(test("^sha256:[0-9a-f]{64}$"))')
     if [[ $version == target ]]; then [[ $manifest == "$target_platform" && $config == "$target_config" ]]; fi
     if [[ $version == skipped ]]; then [[ $manifest == "$skipped_platform" && $config == "$skipped_config" ]]; fi
+    if [[ $version == target && $release_span == failures ]]; then
+        # M05 must start with an uncached target. The public registry descriptors
+        # are checked above; local image identity is checked after clean recovery.
+        if docker image inspect "$ref" >/dev/null 2>&1; then exit 1; fi
+        continue
+    fi
     docker image inspect "$ref" | jq -e --arg index "$index" --arg config "$config" --arg revision "$commit" --arg store "$store"         '.[0] | select(.Id == (if $store=="classic" then $config else $index end) and .Os == "linux" and .Architecture == "amd64" and
         .Config.Labels["org.opencontainers.image.revision"] == $revision and
         .Config.Labels["org.opencontainers.image.source"] == "https://github.com/adamgreenwell/wayfindr" and

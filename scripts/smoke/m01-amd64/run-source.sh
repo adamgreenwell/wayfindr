@@ -148,6 +148,9 @@ fi
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
     --source "$source_tag" --target "$target_tag" "${helper_args[@]}" --ack-disposable
+if [[ $release_span == failures ]]; then
+    source /root/m05-amd64/run-faults.sh
+fi
 if [[ $release_span == identity ]]; then
     run_step source_roles_before python3 /root/m03-amd64/collect-source-roles.py before
     run_step copy_identity_fault docker cp /root/m03-amd64/record-identity-conflict.php "$web:/tmp/m03-record-conflict.php"
@@ -197,6 +200,9 @@ if [[ "$terminal" != true ]]; then
     exit 1
 fi
 printf 'M01 source stage passed: managed_update\n'
+if [[ $release_span == failures ]]; then
+    run_step m05_target_image bash /root/m05-amd64/record-target-image.sh
+fi
 run_step target_verify bash "$harness/verify-target-patch.sh"
 for script in m01-verify.php m01-erase.php m01-snapshot.php; do
     run_step "recopy_${script%.php}" docker cp "$harness/$script" "$web:/tmp/$script"

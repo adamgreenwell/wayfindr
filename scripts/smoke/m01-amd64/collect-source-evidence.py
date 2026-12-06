@@ -16,8 +16,8 @@ apply = state / 'apply' / operation_id
 protection = state / 'protection' / operation_id
 read = lambda path: json.loads(path.read_text())
 span = Path('/root/m01-amd64/span').read_text().strip()
-assert span in {'patch', 'minor', 'skipped'}
-pair = read(Path('/root/m01-amd64/release-pairs.json'))[span]
+assert span in {'patch', 'minor', 'skipped', 'failures'}
+pair = read(Path('/root/m01-amd64/release-pairs.json'))['patch' if span == 'failures' else span]
 status = read(proof / 'target-helper-status-private.json')
 op = status['operation']
 source = read(protection / 'state.json')

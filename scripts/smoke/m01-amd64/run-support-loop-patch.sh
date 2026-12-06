@@ -5,7 +5,7 @@ umask 077
 stage=${1:-}
 password_file=${2:-}
 expected_version=${3:-}
-[[ $stage == updated_source || $stage == refused_source || $stage == independent_restore ]]
+[[ $stage == updated_source || $stage == refused_source || $stage == refused_metadata || $stage == independent_restore ]]
 source /root/m01-amd64/release-config.sh
 [[ $expected_version == "$target_tag" || $expected_version == "$source_tag" ]]
 [[ $(id -u) == 0 && -s $password_file ]]

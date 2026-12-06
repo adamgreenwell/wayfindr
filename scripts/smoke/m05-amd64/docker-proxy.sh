@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Deny only Docker daemon HTTPS pulls, while leaving application transport intact.
+set -euo pipefail
+umask 077
+
+action=${1:-}
+[[ $action == enable || $action == direct || $action == clear ]]
+source /root/m01-amd64/release-config.sh
+test "$release_span" = failures
+proof=/var/tmp/wayfindr-m01-proof
+dropin=/etc/systemd/system/docker.service.d/wayfindr-m05-proxy.conf
+
+case $action in
+    enable)
+        test ! -e "$dropin"
+        if docker image inspect "$target_ref" >/dev/null 2>&1; then
+            echo 'M05 target was cached before the pull fault.' >&2
+            exit 1
+        fi
+        install -d -m 0755 "$(dirname "$dropin")"
+        printf '[Service]\nEnvironment="HTTPS_PROXY=http://127.0.0.1:9"\nEnvironment="HTTP_PROXY=http://127.0.0.1:9"\n' >"$dropin"
+        chmod 0644 "$dropin"
+        systemctl daemon-reload
+        systemctl restart docker
+        test "$(systemctl is-active docker)" = active
+        systemctl show docker -p Environment | grep -Fq 'HTTPS_PROXY=http://127.0.0.1:9'
+        ;;
+    direct)
+        test -s "$dropin"
+        if docker image inspect "$target_ref" >/dev/null 2>&1; then
+            echo 'M05 target was cached during the pull fault.' >&2
+            exit 1
+        fi
+        set +e
+        docker pull --platform linux/amd64 "$target_ref" \
+            >"$proof/m05-direct-pull-private.log" 2>&1
+        code=$?
+        set -e
+        test "$code" -ne 0
+        if docker image inspect "$target_ref" >/dev/null 2>&1; then
+            echo 'M05 target became cached despite the pull fault.' >&2
+            exit 1
+        fi
+        jq -cn --argjson code "$code" \
+            '{schema:1,scope:"docker_daemon_https_proxy_127_0_0_1_9",
+              target_uncached:true,direct_pull_denied:true,direct_pull_exit:$code}' \
+            >"$proof/pull-denial.json"
+        ;;
+    clear)
+        test -s "$dropin"
+        rm -- "$dropin"
+        systemctl daemon-reload
+        systemctl restart docker
+        test "$(systemctl is-active docker)" = active
+        if systemctl show docker -p Environment | grep -Fq '127.0.0.1:9'; then
+            echo 'M05 Docker proxy remained installed after clearance.' >&2
+            exit 1
+        fi
+        ;;
+esac
+echo "M05 Docker pull fault $action verified."
