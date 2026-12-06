@@ -132,7 +132,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == m14 ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -147,6 +147,11 @@ run_step fixture_create docker exec -w /app/apps/server "$web" php /tmp/m01-fixt
 run_step fixture_before docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php before
 run_step source_caddy_custody tar -C /var/lib/caddy -czf "$proof/source-caddy-private-before.tar.gz" .local/share/caddy
 run_step snapshot_before python3 "$harness/collect-stage.py" before
+if [[ $release_span == m14 ]]; then
+    run_step m14_roles_before python3 /root/m14-amd64/collect-source-roles.py before
+    run_step m14_policy_copy docker cp /root/m14-amd64/policy.php "$web:/tmp/m14-policy.php"
+    run_step m14_http_pre_plan python3 /root/m14-amd64/operator-probe.py pre_plan --base "$origin"
+fi
 if [[ $release_span == skipped ]]; then
     run_step skipped_publication python3 "$harness/verify-skipped-published.py"
 fi
@@ -190,6 +195,19 @@ fi
 run_step observer_plan python3 "$harness/observer-diagnostic.py" snapshot --installation-id "$installation_id" \
     --operation "$operation" --output /root/m01-observer-plan-private.json
 run_step copy_observer_plan cp /root/m01-observer-plan-private.json "$proof/observer-plan-private.json"
+if [[ $release_span == m14 ]]; then
+    run_step m14_http_refusals python3 /root/m14-amd64/operator-probe.py post_plan --base "$origin"
+    run_step m14_socket_refusals python3 /root/m14-amd64/socket-probe.py
+    run_step m14_roles_after_refusals python3 /root/m14-amd64/collect-source-roles.py after_fault
+    run_step m14_fixture_after_refusals docker exec -w /app/apps/server "$web" \
+        php /tmp/m01-verify.php after_fault
+    run_step m14_snapshot_after_refusals python3 "$harness/collect-stage.py" after_fault
+    run_step m14_support_before_start bash "$harness/run-support-loop-patch.sh" \
+        refused_source "$proof/operator/password.txt" "$source_tag"
+    run_step m14_wss_before_start bash "$harness/verify-restored-wss.sh" refused_source
+    run_step m14_browser_auth_before_start python3 /root/m14-amd64/browser-auth.py \
+        before_start --base "$origin"
+fi
 run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
 
 terminal=false
@@ -217,8 +235,16 @@ for script in m01-verify.php m01-erase.php m01-snapshot.php; do
 done
 run_step fixture_after docker exec -w /app/apps/server "$web" php /tmp/m01-verify.php after
 run_step support_loop bash "$harness/run-support-loop-patch.sh" updated_source "$proof/operator/password.txt" "$target_tag"
+if [[ $release_span == m14 ]]; then
+    run_step m14_policy_recopy docker cp /root/m14-amd64/policy.php "$web:/tmp/m14-policy.php"
+    run_step m14_browser_auth_updated python3 /root/m14-amd64/browser-auth.py \
+        updated_source --base "$origin"
+fi
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+if [[ $release_span == m14 ]]; then
+    run_step m14_final python3 /root/m14-amd64/final-check.py "$operation"
+fi
 if [[ $release_span == backup ]]; then
     run_step m06_protective_offsite bash /root/m06-amd64/verify-protective-offsite.sh "$operation"
 fi
