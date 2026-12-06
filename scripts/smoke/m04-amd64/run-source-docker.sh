@@ -20,6 +20,13 @@ run_step() {
   else
     local code=$?
     printf 'M04 source stage failed: %s (exit %s).\n' "$label" "$code" >&2
+    if [[ $label == owner_install ]]; then
+      local detail
+      detail=$(sed -n 's/^M04_OWNER_INSTALL_STAGE //p' "$log" | tail -n 1)
+      if [[ $detail =~ ^(preflight|packages|public_checkout|environment|source_build_inputs|source_build|source_image|published_image|storage_init|portainer_stack|compose_stack|service_roles|baked_identity|origin_health|public_receipt)$ ]]; then
+        printf 'M04 owner install detail: %s.\n' "$detail" >&2
+      fi
+    fi
     return "$code"
   fi
 }
