@@ -6,9 +6,8 @@ proof_dir=/var/tmp/wayfindr-m01-proof
 ip_address=$(cat "$proof_dir/guest-ip")
 app_url="https://$ip_address:8443"
 trust_dir=/app/apps/server/storage/wayfindr-lab-pki
-source_config=sha256:4d5f2251fc39b699bef7e870aefeb4db7bee98d76e6693394d7df5a0a4606efb
+source_local_id=$(jq -er .local_image_id "$proof_dir/source-image.json")
 target_ref=ghcr.io/adamgreenwell/wayfindr:1.7.1@sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1
-target_config=sha256:92acf6f4f4cc91c204c53d0f3a9201a8b7ee8d07af6578f0e0e1d68cabfd7590
 compose=(docker compose --env-file /opt/wayfindr/.env -f /opt/wayfindr/compose.yml)
 
 host_result=$(curl --noproxy '*' --fail --silent --show-error --max-time 12 --output /dev/null --write-out '%{http_code} %{ssl_verify_result}' "$app_url/up")
@@ -43,7 +42,7 @@ echo json_encode(["php_https" => ["status" => 200, "php_version" => PHP_VERSION,
 PHP
 
 web_id_before=$("${compose[@]}" ps -q web)
-[[ -n $web_id_before && $(docker inspect --format '{{.Image}}' "$web_id_before") == "$source_config" ]]
+[[ -n $web_id_before && $(docker inspect --format '{{.Image}}' "$web_id_before") == "$source_local_id" ]]
 "${compose[@]}" exec -T web php -r "$tls_probe" -- "$app_url" v1.7.0 </dev/null | tee "$proof_dir/source-php-https.json"
 
 read -r -d '' wss_probe <<'PHP' || :
@@ -63,7 +62,8 @@ echo json_encode(["configured_wss" => ["private_subscription_authenticated" => t
 PHP
 "${compose[@]}" exec -T web php -r "$wss_probe" -- "$app_url" </dev/null | tee "$proof_dir/source-wss.json"
 
-[[ $(docker image inspect "$target_ref" --format '{{.Id}}') == "$target_config" ]]
+target_local_id=$(jq -er .local_image_id "$proof_dir/target-image.json")
+[[ $(docker image inspect "$target_ref" --format '{{.Id}}') == "$target_local_id" ]]
 docker run --rm --pull never --platform linux/amd64 --network wayfindr-self-hosting_default --read-only \
     --mount "type=volume,source=wayfindr-self-hosting_wayfindr-storage,target=/app/apps/server/storage,readonly" \
     --env "PHP_INI_SCAN_DIR=:$trust_dir" --entrypoint php "$target_ref" \

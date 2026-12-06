@@ -23,8 +23,9 @@ grep -Fxq "WAYFINDR_IMAGE=$source_ref" .env
 printf '\nPHP_INI_SCAN_DIR=:%s\n' "$trust_dir" >>.env
 [[ -z $(docker ps -aq) ]]
 docker pull --platform linux/amd64 "$source_ref" >/dev/null
-docker image inspect "$source_ref" | jq -e --arg digest "$source_index" --arg config "$source_config" --arg revision "$source_commit" \
-    '.[0] | select(.Id==$config and .Os=="linux" and .Architecture=="amd64" and
+store=$(cat /root/m01-amd64/store)
+docker image inspect "$source_ref" | jq -e --arg digest "$source_index" --arg config "$source_config" --arg store "$store" --arg revision "$source_commit" \
+    '.[0] | select(.Id==(if $store=="classic" then $config else $digest end) and .Os=="linux" and .Architecture=="amd64" and
        .Config.Labels["org.opencontainers.image.revision"]==$revision and
        (.RepoDigests | index("ghcr.io/adamgreenwell/wayfindr@"+$digest)))' >/dev/null
 docker compose --env-file .env -f compose.yml run --rm --no-deps -T --entrypoint sh storage-init -ceu '
@@ -39,4 +40,4 @@ WAYFINDR_IMAGE="$source_ref" bash "$proof/install-v1.7.0.sh" --ref v1.7.0 \
 docker compose --env-file .env -f compose.yml ps --format json |
     jq -cs '[.[] | {Service,State,Health}]' >"$proof/source-services.json"
 [[ -s "$proof/source-services.json" ]]
-echo 'Pinned public v1.7.0 restore stack started with source Caddy trust and exact AMD64/classic image.'
+echo "Pinned public v1.7.0 restore stack started with source Caddy trust and exact AMD64/$store image."

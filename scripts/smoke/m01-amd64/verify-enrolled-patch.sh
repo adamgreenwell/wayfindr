@@ -4,8 +4,8 @@ umask 077
 proof_dir=/var/tmp/wayfindr-m01-proof
 cd /opt/wayfindr
 compose=(docker --host unix:///var/run/docker.sock --config /etc/wayfindr-updater/docker compose --env-file .env -f compose.yml -f compose.updater.yml)
-source_config=sha256:4d5f2251fc39b699bef7e870aefeb4db7bee98d76e6693394d7df5a0a4606efb
 source_ref=ghcr.io/adamgreenwell/wayfindr:1.7.0@sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840
+source_local_id=$(jq -er .local_image_id "$proof_dir/source-image.json")
 guest_ca=/usr/local/share/ca-certificates/wayfindr-m01-lab.crt
 app_url="https://$(cat "$proof_dir/guest-ip"):8443"
 web_id=$("${compose[@]}" ps -q web)
@@ -17,7 +17,7 @@ systemctl is-active --quiet wayfindr-updater.service
 # Use the installed reviewed helper’s own isolated capture and origin verifier;
 # keep effective key bytes only in memory on this guest and emit only verdicts.
 /usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME=/nonexistent PYTHONDONTWRITEBYTECODE=1 \
-    /usr/bin/python3 - "$app_url" "$source_ref" "$source_config" "$web_id" <<'PY' >"$proof_dir/signed-origin.json"
+    /usr/bin/python3 - "$app_url" "$source_ref" "$source_local_id" "$web_id" <<'PY' >"$proof_dir/signed-origin.json"
 import json
 import sys
 from datetime import datetime, timezone
@@ -26,7 +26,7 @@ sys.path.insert(0, "/usr/local/lib/wayfindr-updater")
 import update_apply
 import updater
 
-app_url, source_ref, source_config, expected_web = sys.argv[1:]
+app_url, source_ref, source_local_id, expected_web = sys.argv[1:]
 config = updater.Configuration.load()
 assert config.value["image_reference"] == source_ref
 engine = update_apply.Engine(config, updater, updater.STATE_DIR)
@@ -34,9 +34,9 @@ ids = engine.base.service_ids()
 assert ids["web"].startswith(expected_web)
 for container in ids.values():
     record = engine.base.inspect(container)
-    assert record["image"] == source_config and record["state"]["Running"] is True
+    assert record["image"] == source_local_id and record["state"]["Running"] is True
 engine.base.writers(set(ids.values()) | engine.base.dependencies())
-identity = engine.base.image_source(source_config)
+identity = engine.base.image_source(source_local_id)
 assert identity == {"version": "1.7.0", "commit": "4b9c621da22c8528173fb585d324ba4afd958f19"}
 assert engine.origin(ids["web"]) == app_url
 keys = engine.base.effective_keys(ids["web"])

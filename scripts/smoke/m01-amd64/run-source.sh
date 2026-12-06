@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Guest-local source half of one populated, published AMD64/classic M01 patch.
+# Guest-local source half of one populated, published AMD64 M01 patch.
 # All command output stays on the disposable VM; only bounded receipts leave it.
 set -euo pipefail
 umask 077

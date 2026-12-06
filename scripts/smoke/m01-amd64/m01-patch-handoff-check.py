@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only private handoff validation for the AMD64/classic patch drill.
+"""Read-only private handoff validation for the AMD64 patch drill.
 
 The directory and its contents remain private. Output deliberately excludes
 keys, raw endpoints, fixture content, and hashes of secret-bearing files.
@@ -136,7 +136,7 @@ def main(base: Path, operation_id: str) -> dict:
     require(image.get("index_digest") == SOURCE_INDEX
             and image.get("revision") == SOURCE_COMMIT
             and image.get("platform") == "linux/amd64"
-            and image.get("store") == "classic overlay2"
+            and image.get("store") == ("classic overlay2" if Path('/root/m01-amd64/store').read_text().strip() == "classic" else "containerd")
             and isinstance(image.get("platform_manifest_digest"), str)
             and isinstance(image.get("config_digest"), str), "source_image_mismatch")
 
