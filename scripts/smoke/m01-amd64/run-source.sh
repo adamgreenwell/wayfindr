@@ -97,6 +97,15 @@ PY
         )
         if [[ -n "$observer_reason" ]]; then category=$observer_reason; fi
     fi
+    if [[ "$name" == operator_plan ]]; then
+        # Only a fixed, whitelisted state tuple may leave the guest log.
+        local plan_state
+        plan_state=$(grep -E '^M01_PLAN_STATE (accepted|preparing|blocked|unknown)/(accepted|prepare_started|plan_reported|unknown)/(prepare_failed|prepare_timeout|execution_not_available|other)$' "$log" | tail -1 || true)
+        if [[ -n "$plan_state" ]]; then
+            printf '%s\n' "$plan_state" >&2
+            category=plan_unsettled
+        fi
+    fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"
 }
