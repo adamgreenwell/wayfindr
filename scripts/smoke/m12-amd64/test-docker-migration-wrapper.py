@@ -22,7 +22,8 @@ with tempfile.TemporaryDirectory(prefix='m12-docker-gate-') as temp:
     (gate / 'expected-name').write_text(name + '\n')
     local = root / 'wrapper.sh'
     local.write_text(wrapper.read_text().replace('/run/wayfindr-updater/m12-migration-gate',
-                                                  str(gate)))
+                                                  str(gate)).replace('/usr/local/bin/wayfindr-m12-docker-original',
+                                                                     str(original)))
     local.chmod(0o700)
     prefix = ['--host', 'unix:///var/run/docker.sock', '--config',
               '/etc/wayfindr-updater/docker', 'compose', '-f', '/tmp/target.yml']
@@ -48,6 +49,9 @@ with tempfile.TemporaryDirectory(prefix='m12-docker-gate-') as temp:
         assert process.returncode == 0, stderr
         assert (gate / 'released').read_text().strip() == name
         assert stdout == ''.join('original: <' + arg + '>\n' for arg in call)
+        duplicate = subprocess.run([str(local), *call], text=True, capture_output=True,
+                                   timeout=2)
+        assert duplicate.returncode != 0 and duplicate.stdout == ''
         assert hashlib.sha256(original.read_bytes()).hexdigest() == before
     finally:
         if process.poll() is None:

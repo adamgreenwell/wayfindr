@@ -400,9 +400,14 @@ published `v1.7.1` and `v1.7.2` artifacts. A disposable source guest binds a
 root-owned wrapper over Docker's executable for the exact named migration
 one-off. The wrapper holds that call before container creation; a PostgreSQL
 relation lock is granted first, and then the original Docker binary launches
-the one-off once. The harness verifies the lock wait, interrupts the enrolled
-helper at durable `migration_intent`, and compares the exact one-off container
-ID, complete migration receipt and durable intent event count before and after
+the one-off once. Gate signals stay in the helper's shared `/run/wayfindr-updater`
+directory, while the executable original Docker copy lives in root-owned
+`/usr/local/bin`. The controller checks the mounted wrapper inside the helper's
+mount namespace before Start, restarting that service first if needed, and
+checks the restored binary there after the interruption. It verifies the lock
+wait, interrupts the enrolled helper at durable `migration_intent`, and compares
+the exact one-off container ID, complete migration receipt and durable intent
+event count before and after
 explicit recovery. Source archive custody, held maintenance, five source role
 IDs and nine fixture invariants are checked before a private handoff to a
 fresh restore guest and a cold boot.

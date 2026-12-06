@@ -4,7 +4,7 @@
 set -euo pipefail
 
 gate=/run/wayfindr-updater/m12-migration-gate
-real=$gate/docker-original
+real=/usr/local/bin/wayfindr-m12-docker-original
 [[ -x $real ]]
 if [[ $# -lt 5 || $1 != --host || $2 != unix:///var/run/docker.sock ||
       $3 != --config || $4 != /etc/wayfindr-updater/docker ]]; then
