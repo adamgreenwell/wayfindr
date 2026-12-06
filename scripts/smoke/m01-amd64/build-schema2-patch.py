@@ -13,13 +13,14 @@ parser.add_argument('--evidence-dir', type=Path, required=True)
 parser.add_argument('--template', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--store', choices=('classic', 'containerd'), required=True)
-parser.add_argument('--span', choices=('patch', 'minor', 'skipped'), default='patch')
+parser.add_argument('--span', choices=('patch', 'minor', 'skipped', 'long'), default='patch')
 args = parser.parse_args()
 store = args.store
 span = args.span
-pair = json.loads(Path(__file__).with_name('release-pairs.json').read_text())[span]
-scenario_id = 'skipped_span' if span == 'skipped' else 'stable_' + span
-run_namespace = 'wayfindr-m02-skipped' if span == 'skipped' else 'wayfindr-m01-' + span
+pair_name = 'identity' if span == 'long' else span
+pair = json.loads(Path(__file__).with_name('release-pairs.json').read_text())[pair_name]
+scenario_id = 'skipped_span' if span == 'skipped' else 'long_jobs' if span == 'long' else 'stable_' + span
+run_namespace = 'wayfindr-m02-skipped' if span == 'skipped' else 'wayfindr-m08-long' if span == 'long' else 'wayfindr-m01-' + span
 store_label = 'classic overlay2' if store == 'classic' else 'containerd'
 root = args.evidence_dir
 old_path = args.template
@@ -63,7 +64,12 @@ assert op['phase']=='succeeded' and op['checkpoint']=='serving_verified'
 assert op['source']['version']==pair['source_tag'].removeprefix('v')
 assert op['target']['version']==pair['target_tag'].removeprefix('v')
 assert op['release_tag']==pair['target_tag'] and projected['active_operation'] is None
-assert projected['helper_version']==('0.11.1' if span == 'skipped' else '0.11.0')
+assert projected['helper_version']==('0.11.1' if span in ('skipped', 'long') else '0.11.0')
+if span == 'long':
+    import sys
+    sys.path.insert(0, str(Path(__file__).parent.parent / 'm08-amd64'))
+    from validate import validate
+    validate(root, pair, projected)
 assert source['index_digest']==pair['source_index']==report['artifacts'][0]['index_digest']
 assert source['revision']==pair['source_commit']==report['artifacts'][0]['commit']
 assert source['platform']=='linux/amd64' and source['store']==store_label
@@ -166,7 +172,10 @@ if skipped is not None:
     env_restore['reboot_requested_at']=restored_boot['reboot_requested_at']
     env_restore['reboot_observed_at']=restored_boot['reboot_observed_at']
     assert started <= env_restore['reboot_requested_at'] <= env_restore['reboot_observed_at'] <= finished
-env_restore['observer_receipt_sha256']=sha_many('native-restored.json','restore-post-restart-boot.json')
+restore_environment_receipts=('native-restored.json','restore-post-restart-boot.json')
+if span == 'long':
+    restore_environment_receipts+=('m08-restored-writers.json','m08-restored-after-boot-writers.json')
+env_restore['observer_receipt_sha256']=sha_many(*restore_environment_receipts)
 
 invariants={}
 for name, first in before['app_snapshot']['invariants'].items():
@@ -228,24 +237,32 @@ assert all(value['process_verified'] and value['state']=='running' and
            value['local_image_id']==source['local_image_id'] for value in restore_roles.values())
 
 restore=report['restore']
+restore_receipts=('native-restored.json','support-loop-independent_restore.json',
+                  'restored-roles.json','restored-wss.json','restore-post-restart-boot.json')
+if span == 'long':
+    restore_receipts+=('m08-restored-writers.json','m08-restored-after-boot-writers.json')
 restore.update({
     'artifact_id':'artifact-1',
     'installation_identity_sha256':invariants['installation_identity']['before'],
     'archive_sha256':protection['archive_sha256'],
-    'observer_receipt_sha256':sha_many('native-restored.json','support-loop-independent_restore.json','restored-roles.json','restored-wss.json','restore-post-restart-boot.json'),
+    'observer_receipt_sha256':sha_many(*restore_receipts),
     'serving':serving(source,'artifact-1',restored_ids,
-        support_receipts=('native-restored.json','support-loop-independent_restore.json','restored-roles.json','restored-wss.json','restore-post-restart-boot.json')),
+        support_receipts=restore_receipts),
 })
 
 scenario=report['scenarios'][0]
 assert scenario['skipped_artifact_ids']==(['artifact-2'] if skipped is not None else [])
-assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if skipped is not None else '0.11.0')
+assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if span in ('skipped', 'long') else '0.11.0')
 scenario['id']=scenario_id
 scenario['started_at']=started
 scenario['finished_at']=source_finished
 scenario_receipts=('native-after.json','source-projection.json')
 if skipped is not None:
     scenario_receipts+=('skipped-image.json','skipped-published.json','helper-upgrade.json')
+if span == 'long':
+    scenario_receipts+=('m08-long-jobs.json','m08-timeout-held.json',
+                        'm08-timeout-recovered.json','m08-settled-drained.json',
+                        'm08-writer-timeout-commit.json','m08-writer-settled-commit.json')
 scenario['observer_receipt_sha256']=sha_many(*scenario_receipts)
 scenario['source_artifact_id']='artifact-1'
 scenario['target_artifact_id']='artifact-3' if skipped is not None else 'artifact-2'

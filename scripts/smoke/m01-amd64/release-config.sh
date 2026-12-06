@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Source on a guest after the harness has been copied and its span selected.
 release_span=$(cat /root/m01-amd64/span)
-[[ $release_span == patch || $release_span == minor || $release_span == skipped || $release_span == identity || $release_span == failures || $release_span == disk || $release_span == backup ]]
+[[ $release_span == patch || $release_span == minor || $release_span == skipped || $release_span == identity || $release_span == failures || $release_span == disk || $release_span == backup || $release_span == long ]]
 release_pair=$release_span
 if [[ $release_span == failures || $release_span == disk || $release_span == backup ]]; then release_pair=patch; fi
+if [[ $release_span == long ]]; then release_pair=identity; fi
 release_values=$(jq -er --arg span "$release_pair" '.[$span]' /root/m01-amd64/release-pairs.json)
 release_field() { jq -er --arg field "$1" '.[$field]' <<<"$release_values"; }
 source_tag=$(release_field source_tag)
