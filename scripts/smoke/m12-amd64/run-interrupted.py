@@ -14,7 +14,7 @@ import uuid
 
 
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
-GATE = PROOF / 'm12-migration-gate'
+GATE = Path('/run/wayfindr-updater/m12-migration-gate')
 DOCKER = Path('/usr/bin/docker')
 WRAPPER = Path('/root/m12-amd64/docker-migration-wrapper.sh')
 OPERATOR = Path('/root/m01-amd64/m01-patch-operator.py')
@@ -168,6 +168,8 @@ class DockerGate:
     def arm(self):
         require(not GATE.exists() and DOCKER.is_file() and WRAPPER.is_file()
                 and not DOCKER.is_symlink(), 'docker_gate_preflight')
+        require(GATE.parent.is_dir() and GATE.parent.stat().st_uid == 0,
+                'docker_gate_runtime_missing')
         require(command(['mountpoint', '-q', str(DOCKER)], check=False).returncode != 0,
                 'docker_already_mounted')
         GATE.mkdir(mode=0o700)

@@ -264,7 +264,7 @@ copy_harness() {
   elif [[ $span == duplicate || $span == conflict ]]; then
     guest_ssh 'sudo install -d -m 0700 /root/m07-amd64 && sudo cp -a /home/evidence/m07-amd64/. /root/m07-amd64/ && sudo chmod -R go-rwx /root/m07-amd64'
   elif [[ $span == migration ]]; then
-    guest_ssh 'sudo install -d -m 0700 /root/m12-amd64 && sudo cp -a /home/evidence/m12-amd64/. /root/m12-amd64/ && sudo chmod -R go-rwx /root/m12-amd64'
+    guest_ssh 'sudo install -d -m 0700 /root/m12-amd64 && sudo cp -a /home/evidence/m12-amd64/. /root/m12-amd64/ && sudo chown -R root:root /root/m12-amd64 && sudo chmod -R go-rwx /root/m12-amd64'
   fi
   guest_ssh "sudo sh -c 'printf %s $store > /root/m01-amd64/store'"
   guest_ssh "sudo sh -c 'printf %s $span > /root/m01-amd64/span'"
