@@ -6,8 +6,55 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Even forty-five bounded cases do not
-complete the matrix.
+separately. Even forty-six accepted bounded cases plus the two proposed M02
+cases below do not complete the matrix.
+
+The accepted baseline is **46/100** after reconciling the two distinct
+ARM64/containerd M14 cells in the [merged report](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json).
+[PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280) and its
+[five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47529361209)
+accepted both `authorization` and `protocol_boundary`, while the earlier
+running total advanced by one. Historical numbered sections below retain
+their original count statements.
+
+## December 6 AMD64/containerd M02 published skipped span — proposed forty-eighth of 100
+
+Separate fresh Ubuntu 24.04 AMD64/containerd guests exercised a direct,
+published `v1.7.0` to `v1.7.2` managed update. The actual skipped `v1.7.1`
+release and image were checked without being applied. The enrolled helper was
+upgraded while idle through the supported published `v1.7.2` distribution to
+0.11.1. One authenticated Plan and Start reached `succeeded /
+serving_verified`; the five fresh target roles, signed HTTPS, private WSS,
+support flow, and nine populated invariants passed. A visitor erasure followed
+the protective archive.
+
+A distinct empty guest validated the private handoff and ordinarily restored
+the `v1.7.0` archive without force. It replayed the erasure and verified both
+attachment stores, nine post-erasure invariants, original TLS/proxy identity,
+five source roles, private WSS, and support flow. A cold boot changed its boot
+ID and passed S3 readiness and the one-shot invariant check. The [schema-2
+AMD64/containerd skipped-span case](evidence/managed-update/2026-12-06-m02-skipped-span-amd64-containerd-schema2.json)
+has zero local M02 issues. This is one proposed bounded cell pending evidence
+review and separate merged-main CI. The full matrix and independent non-author
+human acceptance remain open; managed updates remain unqualified for production.
+
+## December 6 AMD64/classic M02 published skipped span — proposed forty-seventh of 100
+
+Separate fresh AMD64/classic `overlay2` guests ran the same actual published
+`v1.7.0` to `v1.7.2` direct span after verifying skipped `v1.7.1` and
+upgrading the idle helper from 0.11.0 to 0.11.1. One authenticated Plan and
+Start reached `succeeded / serving_verified` with five target roles, signed
+HTTPS, private WSS, support flow, and nine populated invariants. After a real
+post-archive erasure, a distinct empty guest ordinarily restored the private
+hash-checked handoff, replayed the erasure, and verified both attachment
+stores, nine invariants, original TLS/proxy identity, five source roles,
+private WSS, and support flow. A cold boot changed its boot ID and retained
+the data and serving checks after S3 readiness.
+
+The [schema-2 AMD64/classic skipped-span case](evidence/managed-update/2026-12-06-m02-skipped-span-amd64-classic-schema2.json)
+has zero local M02 issues. Both M02 AMD64 cells remain proposed until evidence
+review and separate merged-main CI pass. The full matrix and independent
+non-author human acceptance remain open.
 
 ## December 6 AMD64/containerd M01 published stable minor — forty-fifth of 100
 
