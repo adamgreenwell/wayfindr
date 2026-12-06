@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import threading
@@ -23,8 +24,10 @@ OBSERVER = Path('/root/wayfindr-target-distribution/scripts/smoke/managed-update
 UPDATER = '/usr/local/bin/wayfindr-updater'
 ORIGIN = 'https://' + (PROOF / 'guest-ip').read_text().strip() + ':8443'
 PRIVATE = Path('/root/m10-amd64/private')
-GATE = PROOF / 'm10-migration-gate'
+RUNTIME = Path('/run/wayfindr-updater')
+GATE = RUNTIME / 'm10-migration-gate'
 DOCKER = Path('/usr/bin/docker')
+REAL = Path('/usr/local/bin/wayfindr-m10-docker-original')
 WRAPPER = Path('/root/m10-amd64/docker-migration-wrapper.sh')
 UUID_PATTERN = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z')
 HEX = re.compile(r'[0-9a-f]{64}\Z')
@@ -212,22 +215,44 @@ class DockerGate:
         self.mounted = False
         self.original_sha = None
 
+    def service_docker_sha(self):
+        pid = command(['systemctl', 'show', '--value', '--property', 'MainPID',
+                       'wayfindr-updater.service'], timeout=20).stdout.strip()
+        require(pid.isdecimal() and int(pid) > 1, 'helper_pid_invalid')
+        output = command(['nsenter', '--target', pid, '--mount', '--root', '--',
+                          'sha256sum', str(DOCKER)], timeout=20).stdout.split()
+        require(len(output) == 2 and HEX.fullmatch(output[0])
+                and output[1] == str(DOCKER), 'helper_docker_visibility_unverified')
+        return output[0]
+
     def arm(self):
-        require(not GATE.exists() and DOCKER.is_file() and WRAPPER.is_file()
-                and not DOCKER.is_symlink(), 'docker_gate_preflight')
+        runtime = RUNTIME.lstat()
+        wrapper = WRAPPER.lstat()
+        require(not GATE.exists() and not REAL.exists() and DOCKER.is_file()
+                and not DOCKER.is_symlink() and stat.S_ISDIR(runtime.st_mode)
+                and runtime.st_uid == 0 and not runtime.st_mode & 0o022
+                and stat.S_ISREG(wrapper.st_mode) and wrapper.st_uid == 0
+                and not wrapper.st_mode & 0o022, 'docker_gate_preflight')
         require(command(['mountpoint', '-q', str(DOCKER)], check=False).returncode != 0,
                 'docker_already_mounted')
         GATE.mkdir(mode=0o700)
-        original = GATE / 'docker-original'
-        shutil.copyfile(DOCKER, original)
-        original.chmod(0o500)
+        shutil.copyfile(DOCKER, REAL)
+        REAL.chmod(0o500)
         self.original_sha = sha(DOCKER)
-        require(sha(original) == self.original_sha, 'docker_copy_mismatch')
+        require(sha(REAL) == self.original_sha, 'docker_copy_mismatch')
         (GATE / 'expected-name').write_text(self.name + '\n')
         command(['mount', '--bind', str(WRAPPER), str(DOCKER)])
         self.mounted = True
         require(command(['mountpoint', '-q', str(DOCKER)], check=False).returncode == 0,
                 'docker_gate_not_mounted')
+        wrapper_sha = sha(WRAPPER)
+        if self.service_docker_sha() != wrapper_sha:
+            command(['systemctl', 'restart', 'wayfindr-updater.service'], timeout=60)
+            require(command(['systemctl', 'is-active', '--quiet',
+                             'wayfindr-updater.service'], check=False).returncode == 0,
+                    'helper_gate_restart_failed')
+        require(self.service_docker_sha() == wrapper_sha,
+                'helper_docker_gate_not_visible')
 
     def held(self):
         deadline = time.monotonic() + 240
@@ -258,6 +283,13 @@ class DockerGate:
             self.mounted = False
         require(command(['mountpoint', '-q', str(DOCKER)], check=False).returncode != 0
                 and sha(DOCKER) == self.original_sha, 'original_docker_not_restored')
+
+    def verify_helper_original(self):
+        require(self.original_sha is not None and not self.mounted
+                and self.service_docker_sha() == self.original_sha,
+                'helper_original_docker_not_restored')
+        REAL.unlink()
+        require(not REAL.exists(), 'docker_copy_not_removed')
 
 
 def complete_migration_receipt(operation, name):
@@ -501,6 +533,7 @@ def migration():
             raise RuntimeError('migration_lock_wait_unverified')
         gate.restore_binary()
         migrated = interrupt(operation, 'migration_intent', 'possible_migration')
+        gate.verify_helper_original()
         require(migrated['phase_after'] == 'recovery_required' and
                 migrated['mutation_started_at_interruption'] is True and
                 migrated['custody_verified'] is True and

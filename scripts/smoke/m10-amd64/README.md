@@ -19,6 +19,14 @@ three distinct operations:
    serving, with one durable intent event. The published target has no pending
    DDL; this covers the migration command boundary and durable intent.
 
+The copied M10 harness is made root-owned before the published observer writes
+private receipts beneath it. The gate exchanges its signals through the
+helper's shared `/run/wayfindr-updater` runtime directory, which remains visible
+with `PrivateTmp=true`; its original Docker binary copy is executable from
+`/usr/local/bin`. The controller verifies the wrapper inside the helper's mount
+namespace before starting the operation and verifies the original binary there
+after the helper restart.
+
 The source VM then verifies nine populated invariants, fresh target roles,
 signed origin, private WebSocket and support. The inherited M01 path carries
 the exact retained source archive to a distinct fresh VM, restores without

@@ -3,8 +3,8 @@
 # unchanged original binary; only this operation's migration call waits.
 set -euo pipefail
 
-gate=/var/tmp/wayfindr-m01-proof/m10-migration-gate
-real=$gate/docker-original
+gate=/run/wayfindr-updater/m10-migration-gate
+real=/usr/local/bin/wayfindr-m10-docker-original
 [[ -x $real ]]
 if [[ $# -lt 5 || $1 != --host || $2 != unix:///var/run/docker.sock ||
       $3 != --config || $4 != /etc/wayfindr-updater/docker ]]; then

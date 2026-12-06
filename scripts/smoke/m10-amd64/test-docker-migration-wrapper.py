@@ -21,8 +21,9 @@ with tempfile.TemporaryDirectory(prefix='m10-docker-gate-') as temp:
     name = 'wayfindr-updater-migration-' + operation
     (gate / 'expected-name').write_text(name + '\n')
     local = root / 'wrapper.sh'
-    local.write_text(wrapper.read_text().replace('/var/tmp/wayfindr-m01-proof/m10-migration-gate',
-                                                  str(gate)))
+    local.write_text(wrapper.read_text().replace('/run/wayfindr-updater/m10-migration-gate',
+                                                  str(gate)).replace('/usr/local/bin/wayfindr-m10-docker-original',
+                                                                     str(original)))
     local.chmod(0o700)
     prefix = ['--host', 'unix:///var/run/docker.sock', '--config',
               '/etc/wayfindr-updater/docker', 'compose', '-f', '/tmp/target.yml']
