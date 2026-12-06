@@ -228,14 +228,29 @@ restore_boot_before=$(guest_ssh 'cat /proc/sys/kernel/random/boot_id')
 guest_ssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
 rebooted=false
 for _ in {1..180}; do
-  if guest_ssh 'cloud-init status --wait >/dev/null && test -s /etc/machine-id' 2>/dev/null; then
-    boot_now=$(guest_ssh 'cat /proc/sys/kernel/random/boot_id')
-    if [[ $boot_now != "$restore_boot_before" ]]; then rebooted=true; break; fi
+  # SSH can drop between separate probes while systemd is completing reboot.
+  # Retry the entire readiness and boot-ID read as one guarded connection.
+  if boot_now=$(guest_ssh 'cloud-init status --wait >/dev/null && test -s /etc/machine-id && cat /proc/sys/kernel/random/boot_id' 2>/dev/null); then
+    if [[ $boot_now =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ && $boot_now != "$restore_boot_before" ]]; then rebooted=true; break; fi
   fi
   sleep 2
 done
 [[ $rebooted == true ]]
-guest_ssh 'sudo bash /root/m01-amd64/verify-restore-after-boot.sh'
+echo 'M01 cold boot stage passed: changed_boot_id.'
+verified=false
+for _ in {1..5}; do
+  if guest_ssh 'sudo bash /root/m01-amd64/verify-restore-after-boot.sh'; then
+    verified=true
+    break
+  else
+    code=$?
+  fi
+  # Retry a dropped SSH connection, never a failed restore invariant.
+  [[ $code == 255 ]] || exit "$code"
+  sleep 2
+done
+[[ $verified == true ]]
+echo 'M01 cold boot stage passed: restore_verification.'
 public_receipt restore-post-restart-boot.json
 stop_guest
 
