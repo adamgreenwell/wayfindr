@@ -13,6 +13,14 @@ fi
 
 workdir="${WAYFINDR_M01_AMD64_DIR:-$(mktemp -d)}"
 mkdir -p -m 0700 "$workdir"
+token_file="$workdir/github-api-token"
+if [[ -z ${WAYFINDR_M01_GITHUB_API_TOKEN:-} || ${#WAYFINDR_M01_GITHUB_API_TOKEN} -gt 1024 ]]; then
+  echo 'Scoped GitHub API token unavailable.' >&2
+  exit 1
+fi
+(set -C; umask 077; printf '%s' "$WAYFINDR_M01_GITHUB_API_TOKEN" > "$token_file")
+unset WAYFINDR_M01_GITHUB_API_TOKEN
+trap 'rm -f -- "$token_file"' EXIT
 base_url=https://cloud-images.ubuntu.com/noble/current
 image=noble-server-cloudimg-amd64.img
 curl --fail --location --retry 3 --silent --show-error "$base_url/SHA256SUMS" -o "$workdir/SHA256SUMS"
@@ -48,7 +56,7 @@ stop_guest() {
   fi
   guest_pid=''
 }
-trap stop_guest EXIT
+trap 'stop_guest; rm -f -- "$token_file"' EXIT
 
 start_guest() {
   local name=$1
@@ -168,6 +176,7 @@ check_guest() {
 copy_harness() {
   scp "${scp_options[@]}" -r scripts/smoke/m01-amd64 evidence@127.0.0.1:m01-amd64
   scp "${scp_options[@]}" scripts/smoke/support-loop.sh evidence@127.0.0.1:m01-amd64/support-loop.sh
+  scp "${scp_options[@]}" scripts/self-host/update_vm_preflight.py evidence@127.0.0.1:m01-amd64/scoped-public-fetch.py
   guest_ssh 'sudo install -d -m 0700 /root/m01-amd64 && sudo cp -a /home/evidence/m01-amd64/. /root/m01-amd64/ && sudo chmod -R go-rwx /root/m01-amd64'
 }
 
@@ -184,6 +193,11 @@ start_guest source
 source_id=$(check_guest source)
 source_docker=$(check_docker_guest | tail -1)
 copy_harness
+# Deliver the read-only API credential over SSH, never in argv, cloud-init,
+# the private handoff, or the uploaded public receipt directory.
+cat "$token_file" | guest_ssh 'sudo bash -c "set -C; umask 077; cat > /root/m01-amd64/github-api-token"'
+rm -f -- "$token_file"
+guest_ssh 'sudo test -s /root/m01-amd64/github-api-token'
 guest_ssh 'sudo bash /root/m01-amd64/run-source.sh'
 operation=$(guest_ssh 'sudo cat /var/tmp/wayfindr-m01-proof/operator/operation-id.txt')
 [[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]

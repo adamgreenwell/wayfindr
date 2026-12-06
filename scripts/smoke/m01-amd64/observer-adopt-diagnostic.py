@@ -10,6 +10,8 @@ import traceback
 
 DISTRIBUTION = Path('/root/wayfindr-v1.7.0-distribution')
 OBSERVER = DISTRIBUTION / 'scripts/smoke/managed-update-vm.py'
+FETCH_MODULE = Path('/root/m01-amd64/scoped-public-fetch.py')
+TOKEN_PATH = Path('/root/m01-amd64/github-api-token')
 SAFE_CLASSES = {
     'AttributeError', 'ConnectionError', 'FileNotFoundError', 'IndexError',
     'KeyError', 'OSError', 'PermissionError', 'RuntimeError', 'TimeoutError',
@@ -18,10 +20,44 @@ SAFE_CLASSES = {
 
 
 def main():
+    # The published assessor accepts a fetch callback. The checked-out fetch
+    # implementation supports API-only auth and retains the same URL, redirect,
+    # timeout and body bounds. Remove the guest credential before Plan.
+    token = TOKEN_PATH.read_text(encoding='ascii')
+    TOKEN_PATH.unlink()
+    fetch_spec = importlib.util.spec_from_file_location('m01_scoped_public_fetch', FETCH_MODULE)
+    fetch_module = importlib.util.module_from_spec(fetch_spec)
+    fetch_spec.loader.exec_module(fetch_module)
     spec = importlib.util.spec_from_file_location('m01_published_observer', OBSERVER)
     observer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(observer)
     diagnostic = None
+    gate_reasons = []
+
+    original_module = observer.module
+
+    def scoped_module(name):
+        nonlocal gate_reasons
+        loaded = original_module(name)
+        if name == 'update_vm_preflight':
+            original_assess = loaded.assess
+
+            def scoped_assess(source, target, fetch=None, *, helper_tag=None):
+                nonlocal gate_reasons
+                scoped_fetch = fetch or (lambda url: fetch_module.public_fetch(url, api_token=token))
+                report = original_assess(source, target, scoped_fetch, helper_tag=helper_tag)
+                if report.get('status') == 'blocked':
+                    gate_reasons = [{'code': item['code'], 'role': item['role']}
+                                    for item in report.get('reasons', [])
+                                    if isinstance(item, dict)
+                                    and item.get('code') in loaded.REASONS
+                                    and item.get('role') in {'source', 'target', 'helper', 'pair'}][:3]
+                return report
+
+            loaded.assess = scoped_assess
+        return loaded
+
+    observer.module = scoped_module
 
     def trace(frame, event, detail):
         nonlocal diagnostic
@@ -48,6 +84,10 @@ def main():
         result = observer.main(sys.argv[1:])
     finally:
         sys.settrace(None)
+    if result == 1 and gate_reasons:
+        print(json.dumps({'schema': 1, 'qualification': False, 'status': 'blocked',
+                          'reason': 'published_artifacts_unavailable',
+                          'gate_reasons': gate_reasons}, sort_keys=True))
     if result == 1 and diagnostic is not None:
         print(json.dumps({'schema': 1, 'qualification': False, 'status': 'blocked',
                           'reason': 'observation_unavailable', **diagnostic}, sort_keys=True))

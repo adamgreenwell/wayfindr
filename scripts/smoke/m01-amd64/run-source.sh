@@ -58,6 +58,27 @@ for line in reversed(lines):
             and result.get('status') == 'blocked'
             and isinstance(result.get('reason'), str)
             and result['reason'] in allowed):
+        if result['reason'] == 'published_artifacts_unavailable':
+            gate_codes = {
+                'public_url_refused', 'public_redirect_refused',
+                'public_metadata_unavailable', 'public_rate_limited',
+                'public_response_too_large', 'public_fetch_timeout',
+                'public_artifact_not_found', 'public_metadata_invalid',
+                'public_fetch_limit', 'tag_identity_invalid',
+                'tag_chain_invalid', 'release_asset_invalid',
+                'release_asset_missing', 'release_asset_checksum_invalid',
+                'release_manifest_invalid', 'source_tree_invalid',
+                'source_blob_invalid', 'helper_protocol_unpublished',
+                'published_release_invalid', 'image_digest_invalid',
+                'helper_not_published', 'helper_bundle_unpublished',
+            }
+            reasons = result.get('gate_reasons')
+            if isinstance(reasons, list) and len(reasons) <= 3:
+                for item in reasons:
+                    if (isinstance(item, dict) and set(item) == {'role', 'code'}
+                            and item['role'] in {'source', 'target', 'helper', 'pair'}
+                            and item['code'] in gate_codes):
+                        print(f"M01 published gate: {item['role']} {item['code']}.", file=sys.stderr)
         if result['reason'] == 'observation_unavailable':
             kind = result.get('exception_class')
             site = result.get('site')
