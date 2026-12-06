@@ -109,9 +109,12 @@ def emit_plan_state(operation):
     phase = operation.get("phase")
     checkpoint = operation.get("checkpoint")
     error = operation.get("error")
-    phase = phase if phase in {"accepted", "preparing", "blocked"} else "unknown"
+    phase = phase if phase in {"accepted", "preparing", "blocked", "reconciliation_required"} else "unknown"
     checkpoint = checkpoint if checkpoint in {"accepted", "prepare_started", "plan_reported"} else "unknown"
-    error = error if error in {"prepare_failed", "prepare_timeout", "execution_not_available"} else "other"
+    error = error if error in {"prepare_failed", "prepare_timeout", "prepare_unavailable",
+                               "prepare_output_invalid", "prerequisites_unmet", "identity_unverified",
+                               "no_update_required", "configuration_changed", "execution_not_available",
+                               "reconciliation_required", "interrupted_prepare"} else "other"
     print(f"M01_PLAN_STATE {phase}/{checkpoint}/{error}", flush=True)
 
 
@@ -147,7 +150,7 @@ elif args.action == "plan":
     # metadata on a cold containerd guest. Keep polling the same operation.
     for _ in range(150):
         operation = snapshot()
-        if operation["checkpoint"] == "plan_reported":
+        if operation["checkpoint"] == "plan_reported" or operation["phase"] in {"blocked", "reconciliation_required"}:
             break
         time.sleep(2)
     else:
