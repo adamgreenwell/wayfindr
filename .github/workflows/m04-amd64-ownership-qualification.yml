@@ -1,0 +1,116 @@
+name: M04 AMD64 unsupported ownership qualification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m04-amd64-ownership-qualification
+  cancel-in-progress: false
+
+jobs:
+  docker-owner:
+    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        owner: [external-docker, source-build, deployment-platform]
+        store: [classic, containerd]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out owner qualification harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check nested KVM and install QEMU
+        run: |
+          test "${{ runner.environment }}" = github-hosted
+          test "${{ runner.arch }}" = X64
+          test -c /dev/kvm
+          if test ! -r /dev/kvm || test ! -w /dev/kvm; then
+            sudo chown -- "$(id -un)" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils openssh-client
+      - name: Prove one owner in fresh source and restore VMs
+        env:
+          WAYFINDR_M04_DIR: ${{ runner.temp }}/m04-${{ matrix.owner }}-${{ matrix.store }}
+          WAYFINDR_M04_OWNER: ${{ matrix.owner }}
+          WAYFINDR_M04_STORE: ${{ matrix.store }}
+        run: bash scripts/smoke/m04-amd64/run-two-vms.sh
+      - name: Retain only bounded public receipts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m04-${{ matrix.owner }}-${{ matrix.store }}
+          path: ${{ runner.temp }}/m04-${{ matrix.owner }}-${{ matrix.store }}/public/
+          if-no-files-found: warn
+          retention-days: 14
+
+  host-php:
+    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out owner qualification harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check nested KVM and install QEMU
+        run: |
+          test "${{ runner.environment }}" = github-hosted
+          test "${{ runner.arch }}" = X64
+          test -c /dev/kvm
+          if test ! -r /dev/kvm || test ! -w /dev/kvm; then
+            sudo chown -- "$(id -un)" /dev/kvm
+          fi
+          test -r /dev/kvm && test -w /dev/kvm
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils openssh-client
+      - name: Prove Docker-free host PHP owner in fresh source and restore VMs
+        env:
+          WAYFINDR_M04_DIR: ${{ runner.temp }}/m04-host-php
+          WAYFINDR_M04_OWNER: host-php
+          WAYFINDR_M04_STORE: classic
+        run: bash scripts/smoke/m04-amd64/run-two-vms.sh
+      - name: Retain only bounded public receipts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m04-host-php
+          path: ${{ runner.temp }}/m04-host-php/public/
+          if-no-files-found: warn
+          retention-days: 14
+
+  assemble-local-cases:
+    needs: [docker-owner, host-php]
+    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out exact main validator and builder
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download all seven owner-pair receipts
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: m04-*
+          path: ${{ runner.temp }}/m04-receipts
+          merge-multiple: false
+      - name: Build and validate both four-owner schema-2 cases
+        run: |
+          python3 scripts/smoke/m04-amd64/build-schema2.py \
+            --root "${{ runner.temp }}/m04-receipts" \
+            --output-dir "${{ runner.temp }}/m04-cases"
+      - name: Retain locally qualified cases for independent review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m04-amd64-local-cases
+          path: ${{ runner.temp }}/m04-cases/*.json
+          if-no-files-found: error
+          retention-days: 14

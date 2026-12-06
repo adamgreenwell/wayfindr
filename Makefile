@@ -87,6 +87,8 @@ managed-update-qualification-test:
 	python3 scripts/test_update_vm_preflight.py
 	python3 scripts/test_update_vm_evidence.py
 	python3 scripts/test_managed_update_vm.py
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m04-amd64 -p 'test_*.py'
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m04-amd64/portainer -p 'test_*.py'
 
 host-updater-test: managed-update-qualification-test
 	python3 scripts/test_managed_update_native_amd64.py
@@ -106,6 +108,7 @@ host-updater-test: managed-update-qualification-test
 
 self-host-test: php-version-test host-release-manifest-test host-updater-test
 	bash -n scripts/self-host/install.sh scripts/test-self-host-upgrade.sh scripts/smoke/upgrade-preflight.sh scripts/test-host-release-manifest.sh scripts/test-self-host-release-resolution.sh scripts/smoke/public-artifact-install.sh scripts/smoke/public-artifact-reverify.sh scripts/smoke/disposable-vm-evidence-runner.sh scripts/smoke/support-loop.sh scripts/smoke/reverb-agent-capacity.sh scripts/smoke/attachment-retention-capacity.sh scripts/test-forge-shared-storage-link.sh
+	bash -n scripts/smoke/m04-amd64/*.sh scripts/smoke/m04-amd64/portainer/*.sh scripts/smoke/m04-amd64/host-php/*.sh
 	scripts/test-disposable-vm-evidence-runner.sh
 	scripts/test-self-host-env-generator.sh
 	scripts/test-self-host-install-args.sh
