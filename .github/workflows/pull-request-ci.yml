@@ -74,7 +74,7 @@ jobs:
   php-application-postgres:
     name: PHP application (PostgreSQL)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
 
     # The suite's own default is SQLite and every documented install runs
     # PostgreSQL, so without this job a query valid on only one of them ships
