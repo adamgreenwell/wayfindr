@@ -1,0 +1,210 @@
+"""Exercise the M05 budget adapter with the guest-projected modules."""
+
+from contextlib import redirect_stderr, redirect_stdout
+import importlib.util
+from io import StringIO
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock, patch
+
+from pull_evidence import terminal_receipt
+
+
+HERE = Path(__file__).resolve().parent
+SMOKE = HERE.parent
+NOW = 1_800_000_000
+OPERATION = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+EXECUTOR = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+POST_CLEAR = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+INSTALLATION = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+REQUEST = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+
+
+def load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+budget = load('metadata_budget_core', SMOKE / 'm07-amd64/metadata-budget.py')
+guard = load('plan_failure_custody', SMOKE / 'm13-amd64/plan_failure.py')
+with patch.dict(sys.modules, {'metadata_budget_core': budget, 'plan_failure_custody': guard}):
+    gate = load('m05_clean_metadata_budget', HERE / 'clean-metadata-budget.py')
+
+
+def headers(remaining=44, reset=NOW + 60):
+    return (f'HTTP/2 200\r\nx-ratelimit-resource: core\r\nx-ratelimit-limit: 60\r\n'
+            f'x-ratelimit-used: {60 - remaining}\r\nx-ratelimit-remaining: {remaining}\r\n'
+            f'x-ratelimit-reset: {reset}\r\n\r\n').encode('ascii')
+
+
+class CleanMetadataBudgetTest(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        installation = root / 'installation'
+        installation.mkdir()
+        (installation / '.updater-enrolled').write_text(INSTALLATION + '\n')
+        store, span = root / 'store', root / 'span'
+        store.write_text('containerd\n')
+        span.write_text('failures\n')
+        self.token, self.proxy = root / 'github-api-token', root / 'proxy.conf'
+        self.proof = root / 'proof'
+        self.proof.mkdir()
+        self.enterContext(patch.multiple(gate, PROOF=self.proof, PROXY=self.proxy))
+        self.enterContext(patch.multiple(budget, SPAN=span, TOKEN=self.token,
+                                         PAIRS=SMOKE / 'm01-amd64/release-pairs.json'))
+        self.enterContext(patch.multiple(guard, INSTALL=installation, STORE=store))
+        pair = json.loads(budget.PAIRS.read_bytes())['patch']
+        index = pair['source_index']
+        self.roles = {role: str(i) * 64 for i, role in enumerate(guard.APP_ROLES, 1)}
+        self.write('source-image.json', {'platform': 'linux/amd64', 'store': 'containerd',
+                                         'revision': pair['source_commit'], 'index_digest': index,
+                                         'local_image_id': index})
+        for stage in ('before', 'after'):
+            self.write(f'source-roles-{stage}.json', {'roles': self.roles})
+        operation = {'operation_id': OPERATION, 'request_id': REQUEST, 'requested_tag': 'v1.7.1',
+                     'plan_id': 'f' * 64, 'phase': 'failed_safe', 'checkpoint': 'previous_serving_verified',
+                     'error': 'artifact_verification_failed', 'mutation_started': False, 'revision': 12,
+                     'source': {'version': '1.7.0', 'commit': pair['source_commit']},
+                     'target': {'tag': 'v1.7.1', 'version': '1.7.1', 'commit': pair['target_commit'],
+                                'image_digest': pair['target_index']}}
+        self.terminal = terminal_receipt(operation, '0.11.0', EXECUTOR)
+        self.write('pull-after-start-uncached.json', self.terminal)
+        self.pull = {'schema': 1, 'kind': 'pull_failure', 'operation': operation,
+                     'helper_version': '0.11.0', 'generation': EXECUTOR, 'generation_after_proxy_clear': POST_CLEAR,
+                     'source_serving_verified': True, 'target_uncached_after_start': True, 'start_replayed': False,
+                     'protective_archive_created': False, 'source_role_ids': self.roles}
+        self.write('pull-refusal.json', self.pull)
+        self.status = {'active_operation': None, 'helper_version': '0.11.0', 'generation': POST_CLEAR,
+                       'installation_id': INSTALLATION, 'revision': 14,
+                       'operation': {**operation, 'executor_generation': EXECUTOR, 'release_tag': 'v1.7.1'}}
+        self.containers = [{'Id': cid, 'Image': index, 'RestartCount': 0,
+                            'State': {'Running': True, 'StartedAt': '2026-12-07T18:19:00Z'},
+                            'Config': {'Labels': {'com.docker.compose.service': role,
+                                                  'com.docker.compose.project': 'wayfindr-self-hosting',
+                                                  'com.docker.compose.oneoff': 'False'}}}
+                           for role, cid in self.roles.items()]
+        self.hosts = b'127.0.0.1 localhost\n'
+        self.environment = b''
+        (self.proof / 'm05-web-hosts-private').write_bytes(self.hosts)
+        self.enterContext(patch.object(guard, 'read_output', side_effect=self.read_output))
+
+    def write(self, filename, value):
+        (self.proof / filename).write_text(json.dumps(value))
+
+    def read_output(self, args):
+        responses = {
+            (guard.UPDATER, 'status', '--operation', OPERATION, '--json'): json.dumps(self.status).encode(),
+            (*guard.DOCKER, 'inspect', *self.roles.values()): json.dumps(self.containers).encode(),
+            (*guard.DOCKER, 'exec', self.roles['web'], 'cat', '/etc/hosts'): self.hosts,
+            ('systemctl', 'show', 'docker.service', '--property=Environment', '--value'): self.environment,
+        }
+        return responses[args]
+
+    def test_exact_clean_context_and_single_pinned_web_request(self):
+        real_verify = budget.verify
+        with patch.object(budget, 'verify', side_effect=lambda fetch: real_verify(fetch=fetch, clock=lambda: NOW)), \
+                patch.object(budget, 'fetch_headers', return_value=headers()) as fetch, \
+                redirect_stdout(StringIO()) as output:
+            self.assertEqual(gate.main(), 0)
+        fetch.assert_called_once_with(command=(
+            *guard.DOCKER, 'exec', '-w', '/app/apps/server', self.roles['web'], *budget.WEB_CURL,
+            'https://api.github.com/repos/adamgreenwell/wayfindr/releases/tags/v1.7.1'))
+        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_BUDGET budget_verified\n')
+
+    def test_bad_context_prevents_any_network_probe(self):
+        def rejects():
+            with patch.object(gate, 'fetch_headers') as fetch, redirect_stderr(StringIO()) as output:
+                self.assertEqual(gate.main(), 1)
+            fetch.assert_not_called()
+            self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_BUDGET context_unverified\n')
+
+        self.status['active_operation'] = OPERATION
+        rejects()
+        self.status['active_operation'] = None
+        self.status['generation'] = EXECUTOR
+        rejects()
+        self.status['generation'] = POST_CLEAR
+        self.terminal['operation']['revision'] += 1
+        self.write('pull-after-start-uncached.json', self.terminal)
+        rejects()
+        self.terminal['operation']['revision'] -= 1
+        self.write('pull-after-start-uncached.json', self.terminal)
+        self.hosts += b'127.0.0.1 api.github.com\n'
+        rejects()
+        self.hosts = (self.proof / 'm05-web-hosts-private').read_bytes()
+        self.environment = b'HTTPS_PROXY=http://127.0.0.1:9'
+        rejects()
+        self.environment = b''
+        self.token.symlink_to(self.proof / 'missing')
+        rejects()
+        self.token.unlink()
+        clean_operation = self.proof / 'operator/operation-id.txt'
+        clean_operation.parent.mkdir()
+        clean_operation.symlink_to(self.proof / 'missing')
+        rejects()
+        clean_operation.unlink()
+        clean_operation.write_text(OPERATION)
+        rejects()
+
+    def test_reset_wait_cannot_consume_another_probe_after_custody_changes(self):
+        real_verify = budget.verify
+
+        def sleep(_seconds):
+            self.status['generation'] = EXECUTOR
+
+        with patch.object(budget, 'verify', side_effect=lambda fetch: real_verify(fetch=fetch, clock=lambda: NOW,
+                                                                                 sleep=sleep)), \
+                patch.object(gate, 'fetch_headers', return_value=headers(43)) as fetch, \
+                redirect_stderr(StringIO()) as output:
+            self.assertEqual(gate.main(), 1)
+        fetch.assert_called_once_with(self.roles['web'])
+        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_BUDGET first_low_second_invalid\n')
+
+    def test_low_budget_can_wait_and_recheck_the_same_web_once(self):
+        real_verify = budget.verify
+        wait = Mock()
+        with patch.object(budget, 'verify', side_effect=lambda fetch: real_verify(fetch=fetch, clock=lambda: NOW,
+                                                                                 sleep=wait)), \
+                patch.object(gate, 'fetch_headers', side_effect=[headers(43), headers(44)]) as fetch, \
+                redirect_stdout(StringIO()) as output:
+            self.assertEqual(gate.main(), 0)
+        wait.assert_called_once_with(65)
+        self.assertEqual([call.args for call in fetch.call_args_list], [(self.roles['web'],)] * 2)
+        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_BUDGET budget_verified\n')
+
+    def test_real_guest_import_and_clean_plan_order(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = {'clean-metadata-budget.py': HERE / 'clean-metadata-budget.py',
+                     'pull_evidence.py': HERE / 'pull_evidence.py',
+                     'metadata_budget_core.py': SMOKE / 'm07-amd64/metadata-budget.py',
+                     'plan_failure_custody.py': SMOKE / 'm13-amd64/plan_failure.py'}
+            for name, source in paths.items():
+                shutil.copyfile(source, root / name)
+            result = subprocess.run([sys.executable, '-B', '-I', '-c',
+                                     'import runpy,sys; sys.path.insert(0,sys.argv[1]); '
+                                     'runpy.run_path(sys.argv[1]+"/clean-metadata-budget.py")', str(root)],
+                                    cwd=root, capture_output=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+        harness = (SMOKE / 'm01-amd64/run-two-vms.sh').read_text()
+        self.assertIn('scripts/smoke/m07-amd64/metadata-budget.py evidence@127.0.0.1:m05-amd64/metadata_budget_core.py',
+                      harness)
+        faults = (HERE / 'run-faults.sh').read_text()
+        self.assertTrue(faults.endswith('run_step m05_clean_auth_window sleep 61\n'
+                                        'if [[ $m05_store == containerd ]]; then\n'
+                                        '    run_step m05_clean_metadata_budget python3 "$m05/clean-metadata-budget.py"\n'
+                                        'fi\n'))
+        source = (SMOKE / 'm01-amd64/run-source.sh').read_text()
+        self.assertLess(source.index('source /root/m05-amd64/run-faults.sh'), source.index('run_step operator_plan '))
+        self.assertEqual(source.count('run_step operator_plan '), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

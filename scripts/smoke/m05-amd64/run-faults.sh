@@ -76,3 +76,6 @@ echo 'M05 metadata and uncached pull refused; source remains verified for a new 
 # Published reauthentication, Plan, and Start share the operator's 60-second
 # throttle counter. Let the fault traffic expire before clean reauthentication.
 run_step m05_clean_auth_window sleep 61
+if [[ $m05_store == containerd ]]; then
+    run_step m05_clean_metadata_budget python3 "$m05/clean-metadata-budget.py"
+fi
