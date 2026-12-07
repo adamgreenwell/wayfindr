@@ -1,0 +1,38 @@
+# M13 AMD64 recovery qualification harness
+
+The `m13-amd64-recovery-qualification.yml` workflow is deliberately manual and
+main-only. Each store and fault combination gets a fresh Ubuntu 24.04 AMD64
+source VM and a separate restore VM. The source installs published v1.7.1,
+upgrades the published helper to 0.11.1, and plans published v1.7.2. The
+worktree only supplies qualification code; it is never mounted into the guest
+as application or helper code.
+
+The three faults have separate boundaries:
+
+- `stale`: stop only the newly created target queue container during runtime
+  verification. The same container ID is restarted before explicit recovery.
+- `origin`: keep normal `/up` on the held target at 503 while a signed `/up`
+  request receives a cached 200 without challenge proof. The source signed
+  route is proven healthy before Start. Restore the original Caddyfile before
+  recovery.
+- `realtime`: return 503 from `/app/*` while the source `/up` remains 200.
+  The target helper's private nonce probe must refuse success. Restore the
+  original Caddyfile before recovery.
+
+Each run requires `recovery_required` on the original operation, both holds,
+archive custody, and a migration receipt before repair. A direct fixture check
+reads the held target data. `recover-apply` must succeed on that same operation;
+the target role IDs, migration receipt, and archive stay bound. The updated
+source then passes the support loop, nine invariant snapshot, configured
+private WSS probe, and a real agent-session `/broadcasting/auth` check with an
+unauthenticated refusal. A separate VM restores the original archive, repeats the
+snapshot and WSS checks, and passes a cold boot with a changed boot ID.
+
+Only bounded JSON receipts enter the public artifact directory. The credential,
+fixture source values, Caddy private state, protective archive, and handoff
+remain inside disposable guests and the private runner work directory. The
+schema-2 report is a **proposed single cell**: its local validator must have
+only the four expected global matrix issues, and the summary records zero
+accepted cases until evidence review. No M13 AMD64 VM run has been dispatched.
+After this harness merges and main CI passes, dispatch the six main-only jobs
+and review each cell's public receipts independently.

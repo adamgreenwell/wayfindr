@@ -181,7 +181,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 || $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -302,10 +302,18 @@ else
         watcher=$!
         trap 'kill "$watcher" 2>/dev/null || true' EXIT
     fi
+    if [[ $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
+        run_step m13_arm python3 /root/m13-amd64/fault.py arm "$operation" "$release_span"
+    fi
     if [[ $release_span == network ]]; then
         run_step browser_disconnect python3 /root/m09-amd64/browser-network.py disconnect --base "$origin" --work "$proof/operator"
     else
         run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+    fi
+    if [[ $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
+        run_step m13_held python3 /root/m13-amd64/fault.py held "$operation" "$release_span"
+        run_step m13_repair python3 /root/m13-amd64/fault.py repair "$operation" "$release_span"
+        run_step m13_recover /usr/local/bin/wayfindr-updater recover-apply --operation "$operation"
     fi
     if [[ $release_span == reboot ]]; then
         if ! wait "$watcher"; then
@@ -370,11 +378,15 @@ if [[ $release_span == m14 ]]; then
     run_step m14_browser_auth_updated python3 /root/m14-amd64/browser-auth.py \
         updated_source --base "$origin"
 fi
-if [[ $release_span == network ]]; then
+if [[ $release_span == network || $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
     run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source
 fi
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+if [[ $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
+    run_step m13_broadcast_auth python3 /root/m13-amd64/verify-broadcast-auth.py "$operation"
+    run_step m13_recovered python3 /root/m13-amd64/fault.py recovered "$operation" "$release_span"
+fi
 if [[ $release_span == m14 ]]; then
     run_step m14_final python3 /root/m14-amd64/final-check.py "$operation"
 fi
