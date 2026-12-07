@@ -8,12 +8,15 @@ remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Even fifty bounded cases do not complete the matrix.
 
-The accepted baseline is **50/100**. The two M03 cells in
+The accepted bounded baseline is **54/100**. The two M03 cells in
 [PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355) passed
 [five merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47719151910),
-advancing the count from **48/100** to **50/100**.
-The four M09/M11 cells below would bring it to **54/100** only after this
-evidence change merges and its own separate main CI passes.
+advancing the count from **48/100** to **50/100**. Four M09/M11 cells in
+[PR #1363](https://github.com/adamgreenwell/wayfindr/pull/1363) then passed
+[five separate merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47724380832),
+bringing it to **54/100**. The M08 AMD64/classic case below would bring it to
+**55/100** only after this evidence change merges and passes its own main CI.
+The failed containerd replay contributes no cell.
 The previous 46 counted both distinct ARM64/containerd M14 cells in the
 [merged report](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json),
 accepted through [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280)
@@ -46,7 +49,38 @@ bounded output does not reveal the cause. Attempt 2 passed. These are rechecks
 of existing cells, so those six remain counted in the **48/100** pre-M03
 baseline; the full matrix and independent non-author acceptance remain open.
 
-## December 6 AMD64 M09 network loss and M11 VM reboot — proposed fifty-first through fifty-fourth of 100
+## December 6 AMD64/classic M08 long jobs — proposed fifty-fifth of 100
+
+The [main-only KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47723839673)
+on `f75fc1a29efcc160db6f6818e9e905511bb4ca0f` passed after that commit's
+[five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47722516205).
+It used published `v1.7.1` and `v1.7.2` images and helper 0.11.1 on a fresh
+Ubuntu 24.04 AMD64/classic source VM. A distinct empty classic VM ordinarily
+restored the exact source archive. The [schema-2 case](evidence/managed-update/2026-12-06-m08-long-jobs-amd64-classic-schema2.json)
+and [bounded report](evidence/managed-update/2026-12-06-m08-long-jobs-amd64-classic-detail.json)
+are byte-for-byte copies from public artifact `16018617950`.
+
+A real PostgreSQL transaction remained active past the 120-second drain
+deadline. The helper held maintenance and stopped the source roles without a
+force kill, refused backup with exit 79, created no archive, and never started
+migration. After the writer committed, explicit recovery returned the same
+five source roles at `failed_safe / previous_serving_verified`. The harness
+verified and removed only that stopped backup one-off before another Plan. A
+second 70-second transaction was still active after drain and committed before
+backup; its single reviewed Start finished `succeeded / serving_verified`
+with five target roles and two committed probe rows.
+
+The independent restore replayed a post-archive erasure, matched all nine
+source invariants, recovered original keys and TLS/proxy identity, five source
+roles, configured HTTPS, private WSS, support, and both writer rows. Its cold
+boot changed the boot ID and passed S3 readiness and all nine invariants again.
+The seven scenario checks are true and the case-local updater validator has
+zero issues. The full validator still exits `2` for missing matrix coverage;
+user-session broadcast authorization and independent non-author acceptance
+remain open. The separate [containerd replay](https://github.com/adamgreenwell/wayfindr/actions/runs/47723848237)
+failed before a public case was produced, so this proposal covers classic only.
+
+## December 6 AMD64 M09 network loss and M11 VM reboot — fifty-first through fifty-fourth of 100
 
 Three [GitHub-hosted KVM runs](https://github.com/adamgreenwell/wayfindr/actions/runs/47718706275)
 on pinned main `149328d5d4209f487d193bd5bae79d35c95b03fc` completed four
