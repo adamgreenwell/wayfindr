@@ -54,7 +54,7 @@ ordinary_backup() {
     tar -tzf "$archive" >/dev/null
     printf '%s\n' "$archive" >"$HOST_PROOF/archive-path"
     cd "$HOST_APP"
-    runuser -u www-data -- php8.4 /tmp/wayfindr-m04-fixture/verify-backup.php "$archive" "$key" \
+    runuser -u www-data -- php8.4 "$HOST_FIXTURE/verify-backup.php" "$archive" "$key" \
         >"$HOST_PROOF/source-backup.json"
     jq -e '.local_remote_bytes_equal==true and .archive_bytes>0 and
       (.archive_sha256|test("^[0-9a-f]{64}$"))' "$HOST_PROOF/source-backup.json" >/dev/null
@@ -111,7 +111,7 @@ step caddy host_caddy
 step workers host_workers
 step origin_health host_health
 step fixture_scripts host_fixture_scripts
-step s3_buckets runuser -u www-data -- php8.4 /tmp/wayfindr-m04-fixture/ensure-s3.php
+step s3_buckets runuser -u www-data -- php8.4 "$HOST_FIXTURE/ensure-s3.php"
 step operator_setup python3 "$HOST_HARNESS/operator.py" setup
 step synthetic_fixture host_fixture m01-fixture.php
 step fixture_before python3 "$HOST_HARNESS/observe.py" before

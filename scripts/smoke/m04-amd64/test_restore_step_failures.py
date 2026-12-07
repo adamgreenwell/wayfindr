@@ -53,6 +53,7 @@ class RestoreStepFailureTests(unittest.TestCase):
                 'owner=external-docker\n'
                 f'HOST_PROOF={shlex.quote(str(proof))}\n'
                 f'HOST_HARNESS={shlex.quote(str(root / "host-harness"))}\n'
+                f'HOST_FIXTURE={shlex.quote(str(root / "test-root" / "fixture"))}\n'
                 f'HOST_APP={shlex.quote(str(root / "host-app"))}\n'
                 f'HOST_TEST_ROOT={shlex.quote(str(root / "test-root"))}\n'
                 'HOST_COMMIT=abc123\n'
@@ -318,9 +319,7 @@ class RestoreStepFailureTests(unittest.TestCase):
         self.assertIn('rev-parse HEAD', calls[-1])
 
     def test_host_missing_first_fixture_stops_before_later_files(self):
-        common = COMMON_FUNCTIONS.replace(
-            '/root/m01-amd64', '$HOST_TEST_ROOT/m01',
-        ).replace('/tmp/wayfindr-m04-fixture', '$HOST_TEST_ROOT/fixture')
+        common = COMMON_FUNCTIONS.replace('/root/m01-amd64', '$HOST_TEST_ROOT/m01')
         install = f'printf "%s\\n" {PRIVATE_DETAIL} >&2\nexit 0\n'
         self.run_case(host=True, label='fixture_scripts',
                       callback='host_fixture_scripts',
@@ -329,9 +328,7 @@ class RestoreStepFailureTests(unittest.TestCase):
                       expected_status=1, common_functions=common)
 
     def test_host_first_copied_fixture_chmod_failure_stops_next_copy(self):
-        common = COMMON_FUNCTIONS.replace(
-            '/root/m01-amd64', '$HOST_TEST_ROOT/m01',
-        ).replace('/tmp/wayfindr-m04-fixture', '$HOST_TEST_ROOT/fixture')
+        common = COMMON_FUNCTIONS.replace('/root/m01-amd64', '$HOST_TEST_ROOT/m01')
         prepare = (
             '\nmkdir -p "$HOST_TEST_ROOT/m01"\n'
             'for name in m01-fixture.php m01-verify.php m01-snapshot.php '

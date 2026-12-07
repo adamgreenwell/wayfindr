@@ -4,6 +4,7 @@ set -euo pipefail
 umask 077
 
 HOST_HARNESS=/root/m04-amd64/host-php
+HOST_FIXTURE=/usr/local/share/wayfindr-m04-fixture
 HOST_PROOF=/var/tmp/wayfindr-m04-proof
 HOST_PUBLIC=/var/tmp/wayfindr-m04-public
 HOST_APP=/opt/wayfindr/apps/server
@@ -312,19 +313,22 @@ host_health() {
 }
 
 host_fixture_scripts() {
-    install -d -m 0755 /tmp/wayfindr-m04-fixture || return
+    local source_dir=${1:-/root/m01-amd64}
+    local fixture_dir=${2:-$HOST_FIXTURE}
+    [[ ! -L $fixture_dir ]] || return 1
+    install -d -m 0755 "$fixture_dir" || return
     local name
     for name in m01-fixture.php m01-verify.php m01-snapshot.php m01-erase.php m01-seed-restore-s3.php; do
-        [[ -s /root/m01-amd64/$name ]] || return 1
-        sed 's|/app/apps/server|/opt/wayfindr/apps/server|g' "/root/m01-amd64/$name" \
-            >"/tmp/wayfindr-m04-fixture/$name" || return
-        chmod 0644 "/tmp/wayfindr-m04-fixture/$name" || return
+        [[ -s $source_dir/$name ]] || return 1
+        sed 's|/app/apps/server|/opt/wayfindr/apps/server|g' "$source_dir/$name" \
+            >"$fixture_dir/$name" || return
+        chmod 0644 "$fixture_dir/$name" || return
     done
-    # The source's www-data verifier needs this readable copy.
-    # Restore verification uses the persistent root-owned harness instead.
+    # Only public helper scripts live here; private keys and archives stay in
+    # the root-owned proof/handoff. www-data needs read access after cold boot.
     for name in ensure-s3.php verify-backup.php verify-backup-lib.php; do
-        cp "$HOST_HARNESS/$name" "/tmp/wayfindr-m04-fixture/$name" || return
-        chmod 0644 "/tmp/wayfindr-m04-fixture/$name" || return
+        cp "$HOST_HARNESS/$name" "$fixture_dir/$name" || return
+        chmod 0644 "$fixture_dir/$name" || return
     done
 }
 
@@ -332,5 +336,5 @@ host_fixture() {
     local script=$1
     shift
     cd "$HOST_APP"
-    runuser -u www-data -- php8.4 "/tmp/wayfindr-m04-fixture/$script" "$@"
+    runuser -u www-data -- php8.4 "$HOST_FIXTURE/$script" "$@"
 }
