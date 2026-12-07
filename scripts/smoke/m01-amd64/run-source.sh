@@ -104,6 +104,12 @@ PY
                 <<<"$role_diagnostics" >&2 || true
         fi
     fi
+    if [[ "$name" == origin_preflight ]]; then
+        # The full probe log remains on the guest. Export only a fixed stage
+        # and exit status so a failed disposable VM can be diagnosed safely.
+        grep -E '^M01_PREFLIGHT_STAGE (release_config|source_identity|host_tls|source_service_identity|source_php_tls|source_wss|target_cache_state|target_php_tls|final_receipt) exit=[1-9][0-9]{0,2}$' \
+            "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
         local plan_state plan_step plan_http
