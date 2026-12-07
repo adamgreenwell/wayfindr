@@ -117,8 +117,9 @@ class DiagnosticTest(unittest.TestCase):
             status = 200
             headers = {}
 
-            def __init__(self, body):
+            def __init__(self, body, expected_read_limit):
                 self.body = body
+                self.expected_read_limit = expected_read_limit
 
             def __enter__(self):
                 return self
@@ -126,16 +127,18 @@ class DiagnosticTest(unittest.TestCase):
             def __exit__(self, *_args):
                 return False
 
-            def read(self):
-                return self.body
+            def read(self, limit):
+                assert limit == self.expected_read_limit
+                return self.body[:limit]
 
         class Opener:
-            def __init__(self, body):
+            def __init__(self, body, expected_read_limit):
                 self.body = body
+                self.expected_read_limit = expected_read_limit
 
             def open(self, _request, *, timeout):
                 assert timeout == 25
-                return Response(self.body)
+                return Response(self.body, self.expected_read_limit)
 
         class Cookies:
             def __init__(self, failure=None):
@@ -150,7 +153,7 @@ class DiagnosticTest(unittest.TestCase):
             (work / 'cookies.txt').write_text('private-cookie')
             with patch.object(module, 'WORK', work):
                 for body, cookie_failure, expected in (
-                    (b'private-cookie' + b'x' * 65_536, None,
+                    (b'private-cookie' + b'x' * (512 * 1024), None,
                      'M14_CSRF_SETUP phase=body_limit exception=AssertionError'),
                     (b'<html>private-cookie</html>', PermissionError('private-cookie'),
                      'M14_CSRF_SETUP phase=cookie_save exception=PermissionError'),
@@ -158,7 +161,7 @@ class DiagnosticTest(unittest.TestCase):
                     with self.subTest(expected=expected):
                         client = object.__new__(module.Client)
                         client.base = 'https://example.test:8443'
-                        client.opener = Opener(body)
+                        client.opener = Opener(body, 512 * 1024 + 1)
                         client.cookies = Cookies(cookie_failure)
                         client.diagnostic_emitted = False
                         output = StringIO()
@@ -170,6 +173,22 @@ class DiagnosticTest(unittest.TestCase):
                             expected])
                         self.assertNotIn('private-cookie', output.getvalue())
                         self.assertTrue(client.diagnostic_emitted)
+
+                large_console = (b'<html><head><meta name="csrf-token" content="'
+                                 + b'x' * 32 + b'"></head><body>'
+                                 + b'y' * 200_000 + b'</body></html>')
+                client = object.__new__(module.Client)
+                client.base = 'https://example.test:8443'
+                client.opener = Opener(large_console, 512 * 1024 + 1)
+                client.cookies = Cookies()
+                client.diagnostic_emitted = False
+                self.assertEqual(client.csrf(), 'x' * 32)
+                self.assertFalse(client.diagnostic_emitted)
+
+                client.opener = Opener(b'z' * 65_537, 65_537)
+                with self.assertRaises(AssertionError):
+                    client.call('/operator/updates/status')
+                self.assertEqual(client.call_phase, 'body_limit')
 
 
 if __name__ == '__main__':

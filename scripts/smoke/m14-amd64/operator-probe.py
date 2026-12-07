@@ -85,6 +85,9 @@ class Client:
     def call(self, path, body=None, csrf=None, *, guest=False):
         self.call_phase = 'request'
         assert path.startswith('/operator/updates') or path == '/broadcasting/auth'
+        # The console embeds its script and translations; JSON replies keep
+        # the smaller bound used by the refusal probes.
+        body_limit = 512 * 1024 if path == '/operator/updates/console' else 65_536
         headers = {'Accept': 'application/json'}
         data = None
         if body is not None:
@@ -98,17 +101,19 @@ class Client:
         try:
             with opener.open(request, timeout=25) as response:
                 self.call_phase = 'read'
-                status, response_headers, raw = response.status, response.headers, response.read()
+                status, response_headers, raw = (response.status, response.headers,
+                                                 response.read(body_limit + 1))
         except HTTPError as error:
             self.call_phase = 'read'
-            status, response_headers, raw = error.code, error.headers, error.read()
+            status, response_headers, raw = (error.code, error.headers,
+                                             error.read(body_limit + 1))
         if not guest:
             self.call_phase = 'cookie_save'
             self.cookies.save(ignore_discard=True, ignore_expires=True)
             self.call_phase = 'cookie_mode'
             (WORK / 'cookies.txt').chmod(0o600)
         self.call_phase = 'body_limit'
-        assert len(raw) <= 65_536
+        assert len(raw) <= body_limit
         return status, response_headers, raw
 
     def csrf(self):
