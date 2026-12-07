@@ -221,10 +221,10 @@ PY
     if [[ "$name" == m08_final ]]; then
         grep -E '^M08_FINAL_REASON (status|operation_state|apply|protection|gate_release|writer_order|archive_files|backup_state|backup_order|timeout_history|writer_rows|fixture|projection|receipt_write)$' "$log" | tail -1 >&2 || true
     fi
-    if [[ "$name" == m14_http_pre_plan ]]; then
+    if [[ "$name" == m14_http_pre_plan || "$name" == m14_http_refusals ]]; then
         # The failed HTTP body and traceback stay guest-local. Export one
         # strictly bounded case, check, status category, and setup class.
-        grep -E '^M14_HTTP_DIAG case=(source_state|csrf|guest_status|no_reauthentication|missing_csrf|wrong_password|forbidden_plan_field|forbidden_actor|final_state|receipt) check=(setup|transport|status|body|reason|redirect|redaction|cache) expected=(none|200|401|419|422|428) actual=(none|other|[1-5][0-9]{2})$' \
+        grep -E '^M14_HTTP_DIAG case=(source_state|csrf|guest_status|no_reauthentication|missing_csrf|wrong_password|forbidden_plan_field|forbidden_actor|final_state|receipt|post_state|reauthenticate_before_refusals|post_refusals|stale_plan|forbidden_start_command|forbidden_start_path|forbidden_start_image|forbidden_start_force|forbidden_start_actor|missing_start_csrf|cross_operation_request_id|role_off|wrong_role|role_on|mfa_on|mfa_required|mfa_off|proof_cleared|reauthenticate_before_expiry|naturally_expired_reauthentication|post_final_state|post_receipt) check=(setup|transport|status|body|reason|redirect|redaction|cache) expected=(none|200|302|401|403|409|419|422|428) actual=(none|other|[1-5][0-9]{2})$' \
             "$log" | tail -1 >&2 || true
         grep -E '^M14_CSRF_SETUP phase=(request|open|read|cookie_save|cookie_mode|body_limit|token_parse|other) exception=(AssertionError|AttributeError|FileNotFoundError|OSError|PermissionError|RuntimeError|TypeError|ValueError|Other)$' \
             "$log" | tail -1 >&2 || true

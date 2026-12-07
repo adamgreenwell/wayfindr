@@ -37,3 +37,12 @@ responses and tracebacks stay on the disposable VM. A rerun must identify the
 failure before any refusal contract is changed. Neither proposed cell is
 accepted from local tests or a job exit alone; review the schema-2 report and
 separate main CI before changing the matrix count.
+
+After the console body bound was raised, the next two-store
+[run](https://github.com/adamgreenwell/wayfindr/actions/runs/47769725126)
+passed the pre-Plan checks but stopped at `m14_http_refusals` in both stores.
+Its `unknown` job label does not identify the failed post-Plan assertion:
+that step previously exported no fixed M14 marker. The post-Plan step now
+exports the same bounded failure label, including its fixed case and HTTP
+status category when available. Both cells remain uncounted until a new run
+provides the full public receipts and restore evidence.
