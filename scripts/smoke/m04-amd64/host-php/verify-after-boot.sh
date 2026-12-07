@@ -3,14 +3,9 @@
 set -euo pipefail
 umask 077
 source /root/m04-amd64/host-php/common.sh
+source /root/m04-amd64/host-php/postboot-backup-readback.sh
 stage=preflight
-on_exit() {
-    local code=$?
-    if (( code != 0 )); then
-        printf 'M04 host cold boot failed: %s (exit %s).\n' "$stage" "$code" >&2
-    fi
-}
-trap on_exit EXIT
+trap m04_host_postboot_on_exit EXIT
 
 [[ $(id -u) == 0 ]]
 [[ -s $HOST_PROOF/restore-preboot.json && -d $HOST_PROOF/handoff ]]
@@ -34,15 +29,7 @@ while :; do
     sleep 2
 done
 [[ $healthy == true ]]
-stage=offsite_archive_readback
-key=$(cat "$HOST_PROOF/handoff/backup-key.txt")
-[[ $key =~ ^[a-zA-Z0-9_./-]+$ ]]
-php8.4 /tmp/wayfindr-m04-fixture/verify-backup.php \
-    "$HOST_PROOF/handoff/archive.tar.gz" "$key" \
-    >"$HOST_PROOF/boot-backup-readback.json" 2>"$HOST_PROOF/logs/boot-backup-readback.log"
-jq -e --arg expected "$(jq -er .archive_sha256 "$HOST_PROOF/handoff/source-backup.json")" \
-    '.local_remote_bytes_equal==true and .archive_sha256==$expected' \
-    "$HOST_PROOF/boot-backup-readback.json" >/dev/null
+m04_postboot_backup_readback
 stage=restored_data
 python3 "$HOST_HARNESS/observe.py" cold_boot >"$HOST_PROOF/logs/cold-boot-observe.log" 2>&1
 stage=fresh_owner_login
