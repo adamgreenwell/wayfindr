@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Guest-only bind mount over /usr/bin/docker; all commands exec the original.
 set -euo pipefail
-gate=/var/tmp/wayfindr-m01-proof/m07-pull-gate
+gate=/run/wayfindr-updater/m07-pull-gate
 real=$gate/docker-original
 [[ -x $real ]]
 

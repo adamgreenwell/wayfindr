@@ -168,6 +168,16 @@ PY
             "$log" | tail -1 >&2 || true
         category=m10_oneoff_cleanup_unverified
     fi
+    if [[ "$name" == m07_arm_pull ]]; then
+        # The preflight itself sees the full private namespace result. Only
+        # its fixed reason is allowed into the public workflow log.
+        local gate_preflight
+        gate_preflight=$(grep -E '^M07_GATE_PREFLIGHT (gate_directory|expected_ref|original_binary|helper_pid|helper_expected_ref|helper_docker_wrapper|helper_original_binary|helper_gate_writable|helper_original_exec|probe_unavailable)$' "$log" | tail -1 || true)
+        if [[ -n "$gate_preflight" ]]; then
+            printf '%s\n' "$gate_preflight" >&2
+            category=pull_gate_preflight
+        fi
+    fi
     if [[ "$name" == m07_pull_held ]]; then
         local gate_diagnostic
         gate_diagnostic=$(grep -E '^M07_PULL_GATE_DIAG observed=(present|absent) host_docker=(wrapper|original|other|unmounted|unavailable) helper_docker=(wrapper|original|other|unmounted|unavailable) helper_gate=(visible|hidden|unavailable) phase=(downloading|succeeded|failed_safe|blocked|other|unavailable) checkpoint=(target_download_intent|serving_verified|other|unavailable) error=(none|download_failed|source_changed|other|unavailable)$' "$log" | tail -1 || true)

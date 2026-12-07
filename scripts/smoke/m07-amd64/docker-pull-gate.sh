@@ -6,7 +6,7 @@ umask 077
 
 [[ $(id -u) == 0 && $(cat /root/m01-amd64/span) == conflict ]]
 proof=/var/tmp/wayfindr-m01-proof
-gate=$proof/m07-pull-gate
+gate=/run/wayfindr-updater/m07-pull-gate
 docker=/usr/bin/docker
 operation=$(cat "$proof/operator/operation-id.txt")
 [[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
@@ -38,6 +38,10 @@ case ${1:-} in
         printf 'ghcr.io/adamgreenwell/wayfindr@%s\n' "$2" >"$gate/expected-ref"
         mount --bind /root/m07-amd64/docker-pull-wrapper.sh "$docker"
         mountpoint -q "$docker"
+        # The published service uses PrivateTmp=true. Prove the gate and the
+        # original Docker binary are visible in its actual mount namespace
+        # before any authenticated Start can be sent.
+        python3 /root/m07-amd64/verify-pull-gate.py
         printf 'M07 target-pull gate armed on disposable source guest.\n'
         ;;
     held)

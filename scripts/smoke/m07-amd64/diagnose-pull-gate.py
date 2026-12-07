@@ -9,7 +9,7 @@ import subprocess
 
 
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
-GATE = PROOF / 'm07-pull-gate'
+GATE = Path('/run/wayfindr-updater/m07-pull-gate')
 DOCKER = Path('/usr/bin/docker')
 WRAPPER = Path('/root/m07-amd64/docker-pull-wrapper.sh')
 OPERATION = PROOF / 'operator/operation-id.txt'
