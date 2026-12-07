@@ -147,6 +147,18 @@ PY
             category=source_roles_unverified
         fi
     fi
+    if [[ "$name" == m07_pull_held ]]; then
+        local gate_diagnostic
+        gate_diagnostic=$(grep -E '^M07_PULL_GATE_DIAG observed=(present|absent) host_docker=(wrapper|original|other|unmounted|unavailable) helper_docker=(wrapper|original|other|unmounted|unavailable) helper_gate=(visible|hidden|unavailable) phase=(downloading|succeeded|failed_safe|blocked|other|unavailable) checkpoint=(target_download_intent|serving_verified|other|unavailable) error=(none|download_failed|source_changed|other|unavailable)$' "$log" | tail -1 || true)
+        if [[ -n "$gate_diagnostic" ]]; then
+            printf '%s\n' "$gate_diagnostic" >&2
+            if [[ $gate_diagnostic == *'observed=absent '* ]]; then
+                category=pull_not_observed
+            else
+                category=pull_gate_unheld
+            fi
+        fi
+    fi
     if [[ "$name" == identity_guidance ]]; then
         grep -E '^M03_PLAN_DIAG (exit=[0-9]{1,3} status=(failed|identity_conflict|other|unreadable) reason=[a-z_]{1,60}|shape( status=(true|false) runtime=(true|false) recorded=(true|false) target=(true|false) managed=(true|false) blockers=(true|false) manual=(true|false)| unreadable))$' "$log" | tail -1 >&2 || true
         grep -E '^M03_PLAN_IDENTITY version=[0-9A-Za-z.+-]{1,40} commit=([0-9a-fA-F]{40}|unknown)$' "$log" | tail -1 >&2 || true

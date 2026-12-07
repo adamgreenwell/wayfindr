@@ -46,6 +46,12 @@ case ${1:-} in
             [[ -s $gate/observed-ref ]] && break
             sleep 0.2
         done
+        if [[ ! -s $gate/observed-ref ]]; then
+            # Keep helper output private. Only fixed phase and namespace codes
+            # from this timeout may leave the guest through run_step.
+            python3 /root/m07-amd64/diagnose-pull-gate.py
+            exit 1
+        fi
         check_held
         printf 'M07 published target pull held before protection.\n'
         ;;
