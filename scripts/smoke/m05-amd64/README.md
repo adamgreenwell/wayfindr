@@ -44,3 +44,18 @@ reauthentication route's five-request limit. After the last source refusal
 checks, both stores wait 61 seconds before the clean Plan. The normal fresh
 password and CSRF proofs, the single clean Plan, and the single clean Start
 still run in their usual order.
+
+The next [containerd run](https://github.com/adamgreenwell/wayfindr/actions/runs/47871203601)
+on `f2ca17b8` passed the metadata refusal, restoration of the web container's
+hosts file, and source checks. The pull Plan then settled at
+`blocked/prepare_started/prepare_failed` before the daemon pull fault was
+installed. The fixed status does not identify the preparation cause. The job
+uploaded no receipts.
+
+On this exact unstarted containerd pull Plan failure, the harness checks the
+failed operation, helper 0.11.0 generation, original source roles and image
+index, restored live web hosts bytes, and absence of the pull proxy. It runs
+one read-only published CLI Plan for v1.7.1 and checks the same state again.
+The fixed `M05_PULL_PLAN_PROBE` code describes that later observation. The
+original Plan still fails. The diagnostic sends no operator Plan or Start
+and leaves the target image cache untouched.

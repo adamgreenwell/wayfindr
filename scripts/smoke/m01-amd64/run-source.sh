@@ -157,6 +157,10 @@ PY
             printf '%s\n' "$plan_http" >&2
             category=plan_http_refused
         fi
+        if [[ "$name" == m05_pull_plan && ${release_span:-} == failures &&
+              $(cat /root/m01-amd64/store) == containerd ]]; then
+            python3 /root/m05-amd64/plan_failure.py filter "$log" 2>/dev/null || true
+        fi
         if [[ "$name" == operator_plan && ${release_span:-} == m15 &&
               $(cat /root/m01-amd64/store) == containerd ]]; then
             # Keep the newer Plan and old journal private; export one fixed code.
