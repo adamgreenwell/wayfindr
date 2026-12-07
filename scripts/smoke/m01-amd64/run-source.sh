@@ -120,8 +120,8 @@ PY
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m06_metadata_budget ]]; then
-        # Export only the fixed gate outcome. Headers, counters, and curl
-        # diagnostics remain in the private guest log.
+        # Export only the fixed gate outcome. The probe never writes raw
+        # headers or counters to this log and discards curl diagnostics.
         grep -aE '^M06_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
             "$log" | tail -1 >&2 || true
     fi
