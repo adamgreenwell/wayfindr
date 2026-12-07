@@ -1,0 +1,40 @@
+# Draft native ARM64 M15 compatibility qualification
+
+This main-only workflow proposes one `old_app_new_helper` cell for each native
+ARM64 Docker image store. It uses two fresh, distinct Ubuntu 24.04 Lima/VZ
+guests on an Apple Silicon runner. The runner fails closed if the VZ guest, Lima,
+Docker 29.1.3 store, published release binding, or independent restore is not
+available. It never falls back to an emulated AMD64 workload or a reused guest.
+
+The M15 AMD64 predecessor ([PR #1350](https://github.com/adamgreenwell/wayfindr/pull/1350))
+must first merge into main. `materialize.py` checks that its published helper,
+old-journal, and schema-2 paths exist before any VM is started. It copies those
+scripts into a private ARM64-only harness. The source application remains
+published `v1.6.0` with official helper 0.11.0, then its idle helper is replaced
+through the separately published `v1.7.2` 0.11.1 distribution. The complete
+authenticated old operation must remain readable after replacement. A new
+reviewed `v1.7.0` Plan and one Start must succeed on the exact ARM64 target.
+
+Source and target index digests match the accepted ARM64 M01 stable-minor
+reports. Their ARM64 platform manifest/config digests are pinned separately in
+`materialize.py`. The independently published SeaweedFS 4.55 ARM64 binary is
+verified at SHA256 `ced87c09a2a5e87c7c94fd25e36c421670b97fded064026738a69f13ee8c7b96`;
+the Ubuntu cloud image is pinned in `lima.yaml`. No host directory is mounted
+into the guest.
+
+The source, target, post-archive erasure, and distinct-VM ordinary restore must
+pass all nine run-keyed invariants. Signed HTTPS, private WSS, support flow,
+five image-bound roles, archive custody, replayed erasure, and a changed restore
+boot ID are required. Only the explicitly selected bounded public receipts are
+uploaded; credentials, keys, journals, attachments, and the private archive
+stay in the VM/workflow's private temporary directory. The source VM is
+destroyed before the restore VM starts.
+
+The workflow is not dispatched by this PR and can dispatch only from main. A
+successful job would still be proposed evidence: local validator exit 2 with
+zero issues for this cell, independent review, evidence PR, and green merged-main
+CI are separate acceptance gates. `new_app_old_helper` remains blocked by the
+absence of a published pre-0.4.0 helper artifact.
+
+Native Lima/VZ execution has not yet been observed for this harness. The
+workflow's real VM run will establish or refute that capability.
