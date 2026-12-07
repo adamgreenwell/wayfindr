@@ -1,4 +1,4 @@
-"""A failed held probe exposes only bounded stage and diagnosis codes."""
+"""M13 fault probes expose only bounded stage and diagnosis codes."""
 
 from contextlib import redirect_stderr
 import importlib.util
@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import Mock
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -23,6 +24,28 @@ def public_marker(private_log, marker='M13_HELD_STAGE'):
     assert match is not None
     return subprocess.run(['grep', '-E', match.group(1)], input=private_log,
                           text=True, capture_output=True, check=False).stdout
+
+
+class ArmStageTests(unittest.TestCase):
+    def test_invalid_arm_inputs_export_only_the_fixed_stage(self):
+        result = subprocess.run([sys.executable, str(PROBE), 'arm'],
+                                text=True, capture_output=True, check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(public_marker(result.stderr + 'M13_ARM_STAGE private-detail\n',
+                                       'M13_ARM_STAGE'), 'M13_ARM_STAGE inputs\n')
+
+    def test_helper_preflight_refuses_evidence_owned_mounted_wrapper(self):
+        spec = importlib.util.spec_from_file_location('m13_arm_fault', PROBE)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        wrapper_sha = 'a' * 64
+        with (patch.object(module, 'helper_pid', return_value='123'),
+              patch.object(module, 'helper_docker_sha', return_value=wrapper_sha),
+              patch.object(module, 'helper_command', return_value='1000:1000:700'),
+              patch.object(module, 'helper_docker_version') as version):
+            with self.assertRaises(AssertionError):
+                module.verify_helper_queue_gate(wrapper_sha)
+            version.assert_not_called()
 
 
 class HeldStageTests(unittest.TestCase):

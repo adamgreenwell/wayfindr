@@ -128,6 +128,10 @@ PY
     if [[ "$name" == m07_metadata_budget ]]; then
         grep -aE '^M07_METADATA_BUDGET budget_unverified$' "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m13_arm ]]; then
+        grep -E '^M13_ARM_STAGE (inputs|source_custody|queue_gate_inputs|queue_gate_mount|helper_preflight|route_fault|receipt_write)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == m13_held ]]; then
         # Keep the traceback on the guest. Export only fixed stage, status
         # outcome, exception-class, and queue-gate-state codes.
@@ -271,7 +275,7 @@ PY
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m05_capture_metadata || "$name" == m05_capture_pull ]]; then
-        grep -E '^M05_CAPTURE_STAGE (inputs|source_snapshot|source_roles|operation_status|operation_identity|archive_absent|metadata_denial|start_receipt|pull_denial|pull_operation|protection|apply|receipt_write) exception=(AssertionError|AttributeError|CalledProcessError|FileNotFoundError|JSONDecodeError|KeyError|OSError|PermissionError|TimeoutExpired|TypeError|ValueError|Other)$' \
+        grep -E '^M05_CAPTURE_STAGE (inputs|source_snapshot|source_roles|operation_status|operation_identity|archive_absent|metadata_denial|start_receipt|pull_denial|pull_generation|pull_operation|protection|apply|receipt_write) exception=(AssertionError|AttributeError|CalledProcessError|FileNotFoundError|JSONDecodeError|KeyError|OSError|PermissionError|TimeoutExpired|TypeError|ValueError|Other)$' \
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m10_metadata_budget ]]; then category=budget_unverified; fi
