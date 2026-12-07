@@ -44,6 +44,13 @@ class MetadataResetTests(unittest.TestCase):
             + f'X-RateLimit-Reset: {NOW + 300}\r\n\r\n'.encode(), NOW),
             (305, 'core_reset'))
 
+    def test_curl_http2_status_accepts_separator_with_empty_reason(self):
+        raw = core_response(403, 0).replace(b'HTTP/2 403\r\n', b'HTTP/2 403 \r\n', 1)
+        self.assertEqual(MODULE.wait_seconds(raw, NOW), (305, 'core_reset'))
+        malformed = raw.replace(b'HTTP/2 403 \r\n', b'HTTP/2 403 \t\r\n', 1)
+        with self.assertRaises(MODULE.Unverified):
+            MODULE.wait_seconds(malformed, NOW)
+
     def test_public_budget_can_reset_or_have_enough_headroom(self):
         self.assertEqual(MODULE.wait_seconds(
             core_response(200, 0), NOW),

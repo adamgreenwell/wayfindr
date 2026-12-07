@@ -69,7 +69,13 @@ class HostPlanRetryTests(unittest.TestCase):
                 '#!/bin/bash\nset -euo pipefail\n'
                 'printf "probe %s\\n" "$*" >> "$CALL_LOG"\n'
                 '[[ $* == "/root/m04-amd64/metadata-reset.py --host-php" ]] || exit 97\n'
-                '[[ $PROBE_RESULT == pass ]]\n'
+                'printf "%s\\n" "M04_METADATA_WAIT reset_unverified private-probe-detail" >&2\n'
+                'if [[ $PROBE_RESULT == pass ]]; then\n'
+                '  printf "%s\\n" "M04_METADATA_WAIT budget_available" "M04_METADATA_WAIT retry_permitted" >&2\n'
+                'else\n'
+                '  printf "%s\\n" "M04_METADATA_WAIT reset_unverified" >&2\n'
+                '  exit 1\n'
+                'fi\n'
             )
             python.chmod(0o755)
             declarations = (
@@ -108,6 +114,8 @@ class HostPlanRetryTests(unittest.TestCase):
         self.assertTrue(calls[0].startswith('plan '))
         self.assertEqual(calls[1], 'probe /root/m04-amd64/metadata-reset.py --host-php')
         self.assertEqual(calls[2], calls[0])
+        self.assertNotIn('M04_HOST_PLAN_QUOTA', result.stderr)
+        self.assertNotIn('M04_METADATA_WAIT', result.stderr)
         self.assertTrue(receipt)
         self.assertTrue(source_plan)
 
@@ -120,6 +128,10 @@ class HostPlanRetryTests(unittest.TestCase):
                 self.assertEqual(sum(call.startswith('probe ') for call in calls), 1)
                 self.assertEqual(sum(call.startswith('plan ') for call in calls),
                                  1 if mode == 'probe_failure' else 2)
+                self.assertIn('M04_HOST_PLAN_QUOTA metadata_rate_limited', result.stderr)
+                self.assertIn('M04_METADATA_WAIT reset_unverified' if mode == 'probe_failure'
+                              else 'M04_METADATA_WAIT retry_permitted', result.stderr)
+                self.assertNotIn('private-probe-detail', result.stderr)
                 self.assertFalse(receipt)
                 self.assertFalse(source_plan)
 
@@ -130,6 +142,7 @@ class HostPlanRetryTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(len(calls), 1)
                 self.assertTrue(calls[0].startswith('plan '))
+                self.assertNotIn('M04_HOST_PLAN_QUOTA', result.stderr)
                 self.assertFalse(receipt)
                 self.assertFalse(source_plan)
 

@@ -41,12 +41,28 @@ the actual run, independently confirm restore and cold-boot behavior, then
 commit the verified evidence and update the matrix in a separate change. No
 matrix cell is accepted by this harness PR.
 
-The [last seven-owner run](https://github.com/adamgreenwell/wayfindr/actions/runs/47744180763)
+The [earlier seven-owner run](https://github.com/adamgreenwell/wayfindr/actions/runs/47744180763)
 passed the host-PHP ordinary restore and preboot checks, then failed its
 `restored_data` observation after a cold boot. Its public artifact retained
 only the source receipt, so the cause is unknown and neither M04 cell counts.
-The next run projects one fixed `M04_HOST_OBSERVE_REASON` from the already-run
+The harness projects one fixed `M04_HOST_OBSERVE_REASON` from the already-run
 postboot read-only observation. A valid failed fixture reply may identify only
 an allowlisted check; other failures identify only their fixed observation
 phase. Raw fixture output and the full log remain inside the disposable guest.
 The diagnostic does not retry the observation or change the original failure.
+
+In [run 47824713946](https://github.com/adamgreenwell/wayfindr/actions/runs/47824713946)
+on main `213acb1c76fd00d00be5102979aea75ac09f613c`, external Docker/containerd,
+deployment platform/classic, and source build/containerd stopped at the
+read-only CLI refusal with `metadata_rate_limited` and `reset_unverified`.
+Host PHP failed at `plan_cli` before restore or cold boot. Its public output
+does not identify the Plan refusal cause. None of those lanes published a
+complete owner pair.
+
+The reset probe accepts the status line that curl builds for HTTP/2, including
+a trailing separator with an empty reason phrase. The previous parser rejected
+that form even with otherwise valid rate headers. The failed jobs did not
+export response headers, so the public record cannot identify the exact reason
+each probe failed. A failed host Plan now forwards only fixed quota and reset
+codes from its private result. The existing Plan retry and wait limits still
+apply.
