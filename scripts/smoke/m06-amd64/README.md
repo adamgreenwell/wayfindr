@@ -31,6 +31,15 @@ the separate clean Plan. Its Plan and Start spend four requests in the new
 window; no refused Start is retried. The failed run uploaded no case or restore
 evidence and adds no matrix cell.
 
+The [next classic/disk run](https://github.com/adamgreenwell/wayfindr/actions/runs/47785158208)
+passed that pacing, clean Plan, and clean Start, then the clean operation ended
+`failed_safe`. It uploaded no case or restore evidence. The terminal phase alone
+does not establish why it failed. On a future fresh run, the M06 clean terminal
+classifier prints only the published helper's fixed phase, checkpoint, error,
+apply, protection, mutation, and hold codes from the status already polled for
+that operation. The full status stays in the disposable guest, and the
+diagnostic does not repeat Plan or Start.
+
 After adoption removes the scoped Actions token, the M06 source guest makes
 an anonymous GET to the exact `v1.7.1` release API endpoint and discards its
 body. It requires at least 44 remaining core requests after that probe: 24 for
