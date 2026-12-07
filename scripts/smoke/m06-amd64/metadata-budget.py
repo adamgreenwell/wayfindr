@@ -99,6 +99,9 @@ def decision(raw, now):
     seconds = math.ceil(int(reset) - now + 5)
     if not 1 <= seconds <= MAX_WAIT:
         raise BudgetUnverified()
+    if status == 200 and 'retry-after' in fields:
+        # A retry signal contradicts a successful, immediately usable budget.
+        raise BudgetUnverified()
     if status == 200 and int(remaining) >= REQUIRED_REMAINING:
         return 0
     if status != 200 and remaining != '0':
