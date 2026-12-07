@@ -1,7 +1,10 @@
 # Managed-update qualification evidence
 
-This evidence change records **50/100** bounded cells once it merges and its
-separate main CI passes. Until that gate, the accepted baseline is **48/100**.
+The accepted baseline is **48/100** while the merged-main CI for the two M03
+cells in [PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355)
+remains pending. If that gate passes, M03 brings the baseline to **50/100**.
+The four M09/M11 cells below would bring it to **54/100** only after this
+evidence change merges and its own separate main CI passes.
 The previous 46 counted both distinct ARM64/containerd M14 cells,
 `authorization` and `protocol_boundary`,
 in the [merged two-scenario report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json).
@@ -36,6 +39,56 @@ baseline, and managed updates remain unqualified for production. The
 [qualification plan](../../managed-update-qualification.md) and
 [issue #1115 record](https://github.com/adamgreenwell/wayfindr/issues/1115#issuecomment-7465992996)
 retain the evidence boundary.
+
+## December 6, 2026: AMD64 M09 and M11 — proposed fifty-first through fifty-fourth of 100
+
+Four successful GitHub-hosted KVM jobs on pinned main
+`149328d5d4209f487d193bd5bae79d35c95b03fc` covered both AMD64 image
+stores. Each case used fresh Ubuntu 24.04 source and distinct restore VMs with
+Docker 29.1.3 and Compose 5.8.1. The public schema-2 cases and bounded reports
+below are exact uploaded bytes; each report's `schema2_sha256` matches its
+case, and all four local scenario issue lists are empty.
+
+| Cell | Run and artifact | Case SHA-256 | Report SHA-256 |
+| --- | --- | --- | --- |
+| [M09 classic case](2026-12-06-m09-browser-network-loss-amd64-classic-schema2.json) and [report](2026-12-06-m09-browser-network-loss-amd64-classic-detail.json) | [47718706275](https://github.com/adamgreenwell/wayfindr/actions/runs/47718706275), `16017033045` | `a22979691496306e82cc68a6e3c244e4e23f8b229450f3bde3fb85c82af286c9` | `1fbd8f8b6f413212642913b0d6ee72b6dfdce19eb69fed022f5ffbf5855073bd` |
+| [M09 containerd case](2026-12-06-m09-browser-network-loss-amd64-containerd-schema2.json) and [report](2026-12-06-m09-browser-network-loss-amd64-containerd-detail.json) | [47718706275](https://github.com/adamgreenwell/wayfindr/actions/runs/47718706275), `16015909681` | `f012f82cbcd214176d729964d4dd68ba461bdd90239125e22dc4a4a1b3f67a1f` | `6cc41d0632162ae16af7ff74ccd2ce89205eba9c3dc3cbe7bedebdd655d5415c` |
+| [M11 classic case](2026-12-06-m11-vm-reboot-amd64-classic-schema2.json) and [report](2026-12-06-m11-vm-reboot-amd64-classic-detail.json) | [47718720256](https://github.com/adamgreenwell/wayfindr/actions/runs/47718720256), `16017441036` | `393f949c2989a7a8995a8ef98745be6f0867dd527c862fbab7694631dcedaf6c` | `3ad64d8b947b9930f7025b7e3d1f2d198d380f3be70c48efe7f18c394e20b79f` |
+| [M11 containerd case](2026-12-06-m11-vm-reboot-amd64-containerd-schema2.json) and [report](2026-12-06-m11-vm-reboot-amd64-containerd-detail.json) | [47718725921](https://github.com/adamgreenwell/wayfindr/actions/runs/47718725921), `16017890638` | `ca6a00eecf0ed537695511d58a3ceda552e8eac748eade1fa3a45be4420652ef` | `62b22c293e6e7ff5e9861835b8ce673680d0b32d77f2827bf14d52e22559dd72` |
+
+The GitHub ZIP digests, in that row order, are
+`sha256:21b6cb64b7f4d76062f26616e0a012a90045fd295a3e8fc574587cb96ea7b8e4`,
+`sha256:ebc48ef638005cb709b1e5bacd1e2a13efa19f974a28ff32870108e909bfe5cb`,
+`sha256:2870d1af16ff8ace43381116a8740d9fe6f509f4fcf0518405008408c462baf3`,
+and `sha256:a36a3e0723a6acebb9cc53d4d9a25d9e931ee19ba4a1954badc100f14a8e8022`.
+
+For M09, one reviewed Start was accepted before the client reset its
+connection without reading a response. The host continued the same run.
+Fresh login recovered that operation, Plan, Start identity, and progress by
+read-only console, status, events, and history calls; it sent zero reconnect
+mutations. Both published `v1.7.0` to `v1.7.1` updates succeeded with one
+start, backup, and migration intent each. Five fresh target roles, nine data
+checks, signed HTTPS, private WSS, and support passed.
+
+For M11, the enrolled helper was upgraded while idle from 0.11.0 to 0.11.1.
+The actual source guest rebooted at `restarting / target_restart_intent` after
+verified migration and before target creation. Its boot ID changed while
+Docker, updater systemd, archive custody, and maintenance holds persisted.
+Automatic resume was refused; an explicit `recover-apply` completed the same
+published `v1.7.1` to `v1.7.2` operation. Target roles, origin, private WSS,
+support, and nine data checks passed.
+
+Each case also ordinarily restored its exact retained source archive on a
+distinct fresh VM, replayed the post-archive erasure, and verified nine
+source-matched invariants, both attachment stores, five source roles, original
+TLS/proxy identity, private WSS, and support. All four restore VMs cold booted
+and passed S3 readiness and the invariant check again. The full validator
+still exits `2` for incomplete matrix coverage. The immutable generated
+reports retain `evidence_review_pending: true`; this separate artifact review
+does not replace independent non-author human acceptance. Private handoffs,
+credentials, full logs, and VM disks stay outside the repository. The
+[qualification plan](../../managed-update-qualification.md) keeps the wider
+matrix and production boundary explicit.
 
 ## December 6, 2026: AMD64/containerd recorded identity conflict — fiftieth of 100
 

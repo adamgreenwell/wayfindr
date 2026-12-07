@@ -8,8 +8,11 @@ remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Even fifty bounded cases do not complete the matrix.
 
-This evidence change records **50/100** bounded cells once it merges and its
-separate main CI passes. Until that gate, the accepted baseline is **48/100**.
+The accepted baseline is **48/100** while the merged-main CI for the two M03
+cells in [PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355)
+remains pending. If that gate passes, M03 brings the baseline to **50/100**.
+The four M09/M11 cells below would bring it to **54/100** only after this
+evidence change merges and its own separate main CI passes.
 The previous 46 counted both distinct ARM64/containerd M14 cells in the
 [merged report](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json),
 accepted through [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280)
@@ -41,6 +44,54 @@ failed before restore at Plan (`blocked/prepare_started/prepare_failed`); its
 bounded output does not reveal the cause. Attempt 2 passed. These are rechecks
 of existing cells, so those six remain counted in the **48/100** pre-M03
 baseline; the full matrix and independent non-author acceptance remain open.
+
+## December 6 AMD64 M09 network loss and M11 VM reboot — proposed fifty-first through fifty-fourth of 100
+
+Three [GitHub-hosted KVM runs](https://github.com/adamgreenwell/wayfindr/actions/runs/47718706275)
+on pinned main `149328d5d4209f487d193bd5bae79d35c95b03fc` completed four
+bounded AMD64 cells. Each used a fresh Ubuntu 24.04 source VM and a distinct
+fresh restore VM with Docker 29.1.3 and Compose 5.8.1. Both classic `overlay2`
+and containerd image stores were exercised. Independent review matched each
+uploaded public report to its exact schema-2 case bytes. Each case has zero
+local scenario issues; its full validator exits `2` for the still incomplete
+matrix, rather than for M09 or M11.
+
+| Cell | Published source to target | Public case and bounded report |
+| --- | --- | --- |
+| M09 AMD64/classic | `v1.7.0` to `v1.7.1` | [Schema 2](evidence/managed-update/2026-12-06-m09-browser-network-loss-amd64-classic-schema2.json), [report](evidence/managed-update/2026-12-06-m09-browser-network-loss-amd64-classic-detail.json) |
+| M09 AMD64/containerd | `v1.7.0` to `v1.7.1` | [Schema 2](evidence/managed-update/2026-12-06-m09-browser-network-loss-amd64-containerd-schema2.json), [report](evidence/managed-update/2026-12-06-m09-browser-network-loss-amd64-containerd-detail.json) |
+| M11 AMD64/classic | `v1.7.1` to `v1.7.2` | [Schema 2](evidence/managed-update/2026-12-06-m11-vm-reboot-amd64-classic-schema2.json), [report](evidence/managed-update/2026-12-06-m11-vm-reboot-amd64-classic-detail.json) |
+| M11 AMD64/containerd | `v1.7.1` to `v1.7.2` | [Schema 2](evidence/managed-update/2026-12-06-m11-vm-reboot-amd64-containerd-schema2.json), [report](evidence/managed-update/2026-12-06-m11-vm-reboot-amd64-containerd-detail.json) |
+
+In the [M09 two-store run](https://github.com/adamgreenwell/wayfindr/actions/runs/47718706275),
+one reviewed Start was accepted before the client reset its connection without
+reading the HTTP response. Host progress advanced while disconnected. A fresh
+operator login reopened the same operation, Plan, host generation, and Start
+identity through console, status, events, and history reads without another
+mutation. The journal retained one start, protective backup, and migration
+intent. Both targets reached `succeeded / serving_verified` with five fresh
+pinned roles, nine fixture invariants, signed HTTPS, private WSS, and support.
+
+In the M11 [classic](https://github.com/adamgreenwell/wayfindr/actions/runs/47718720256)
+and [containerd](https://github.com/adamgreenwell/wayfindr/actions/runs/47718725921)
+runs, the enrolled helper was upgraded while idle from 0.11.0 to 0.11.1. The
+same source guest rebooted at `restarting / target_restart_intent` after one
+verified migration intent and before target creation. Its boot ID changed;
+Docker and the updater returned under systemd, while maintenance and archive
+holds remained. The helper reported `recovery_required` at the retained
+checkpoint and refused automatic resume. An explicit `recover-apply` completed
+the same operation at `succeeded / serving_verified` with verified target
+roles, signed origin, private WSS, support, and nine invariants.
+
+All four cases retained an archive, replayed the post-archive erasure on a
+distinct restore VM, and verified the nine source-matched invariants, both
+attachment stores, five source roles, original TLS/proxy identity, private
+WSS, and support. Each restore VM then cold booted and passed S3 readiness and
+the invariant check again. The [evidence index](evidence/managed-update/README.md)
+records the exact public hashes and artifact IDs. Private handoffs, credentials,
+and VM disks remain outside this repository. Browser user-session broadcast
+authorization, the rest of the matrix, and independent non-author acceptance
+remain open. Managed updates remain unqualified for production.
 
 ## December 6 AMD64 M03 recorded identity conflict — forty-ninth and fiftieth of 100
 
@@ -78,8 +129,8 @@ and uploaded artifact digest
 `sha256:fd817d0e262fbc11da28490f44268b27dcf86cc56ac573d4dcb814468e9d6b0c`.
 Both local `legacy_identity` cases have zero issues. The full validator exits
 `2` for the remaining scenarios and platform/store cells. The wider matrix
-and independent non-author acceptance remain open. This evidence PR's separate
-main CI gates the increase from **48/100** to **50/100**.
+and independent non-author acceptance remain open. The M03 evidence PR's
+separate main CI gates the increase from **48/100** to **50/100**.
 
 ## December 6 AMD64/containerd M02 published skipped span — forty-eighth of 100
 
