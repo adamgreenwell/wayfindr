@@ -128,6 +128,10 @@ PY
     if [[ "$name" == m07_metadata_budget ]]; then
         grep -aE '^M07_METADATA_BUDGET budget_unverified$' "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m13_arm ]]; then
+        grep -E '^M13_ARM_STAGE (inputs|source_custody|queue_gate_inputs|queue_gate_mount|helper_preflight|route_fault|receipt_write)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == m13_held ]]; then
         # Keep the traceback on the guest. Export only fixed stage, status
         # outcome, exception-class, and queue-gate-state codes.
@@ -216,7 +220,7 @@ PY
         # The preflight itself sees the full private namespace result. Only
         # its fixed reason is allowed into the public workflow log.
         local gate_preflight
-        gate_preflight=$(grep -E '^M07_GATE_PREFLIGHT (gate_directory|expected_ref|original_binary|helper_pid|helper_expected_ref|helper_docker_wrapper|helper_original_binary|helper_gate_writable|helper_original_exec|probe_unavailable)$' "$log" | tail -1 || true)
+        gate_preflight=$(grep -E '^M07_GATE_PREFLIGHT (gate_directory|expected_ref|original_binary|helper_pid|helper_expected_ref|helper_docker_wrapper|helper_original_binary|helper_gate_writable|helper_original_exec|helper_wrapper_exec|probe_unavailable)$' "$log" | tail -1 || true)
         if [[ -n "$gate_preflight" ]]; then
             printf '%s\n' "$gate_preflight" >&2
             category=pull_gate_preflight

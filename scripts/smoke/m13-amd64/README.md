@@ -59,6 +59,18 @@ writes its root-owned receipts under the shared updater runtime directory
 in /run. Only after observing the held operation does the host probe
 validate and import those bounded receipts into its private proof directory.
 
+The following [classic run](https://github.com/adamgreenwell/wayfindr/actions/runs/47821397657)
+on main `213acb1c76fd00d00be5102979aea75ac09f613c` passed Plan, then failed
+while arming the fault before Start. It produced no public artifact or cell.
+The guest copy had preserved the upload user's ownership on the wrapper,
+which fails the arm guard that requires a root-owned executable. The public
+log does not establish which arm check failed. Stale-service staging now
+sets only the wrapper to root ownership and mode 0500. Before Start, the arm
+preflight verifies the wrapper's metadata and exact bytes inside the helper's
+mount namespace, then invokes a read-only Docker version check with the
+helper's restricted credentials. Future arm failures emit one fixed stage;
+the underlying command output and traceback remain private.
+
 The three faults have separate boundaries:
 
 - `stale`: stop only the newly created target queue container during runtime

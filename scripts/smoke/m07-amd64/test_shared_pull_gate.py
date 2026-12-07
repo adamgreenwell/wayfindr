@@ -33,6 +33,8 @@ class SharedPullGateTests(unittest.TestCase):
         self.assertIn('original=/usr/local/lib/wayfindr-updater/m07-docker-original',
                       gate_script)
         self.assertIn('real=/usr/local/lib/wayfindr-updater/m07-docker-original', wrapper)
+        self.assertLess(gate_script.index('chown --no-dereference 0:0 "$wrapper"'),
+                        gate_script.index('mount --bind "$wrapper"'))
         self.assertLess(gate_script.index('mount --bind'),
                         gate_script.index('python3 /root/m07-amd64/verify-pull-gate.py'))
         self.assertLess(source.index('run_step m07_arm_pull'),
@@ -72,22 +74,39 @@ class SharedPullGateTests(unittest.TestCase):
             self.assertEqual(error.exception.code, 'helper_expected_ref')
             self.assertNotIn(expected.decode().strip(), error.exception.code)
 
-    def test_visible_gate_proves_exact_wrapper_binary_and_executable(self):
+    def verify_visible_gate(self, mount_mode=b'0:0:500\n', wrapper_exit=0):
         with tempfile.TemporaryDirectory() as directory:
             gate, expected, original, wrapper, docker = self.fixture(Path(directory))
             observed = []
+
             def visible_helper(_pid, *args):
                 observed.append(args)
                 if args[0] == 'cat':
                     return subprocess.CompletedProcess(args, 0, expected)
+                if args == ('stat', '-c', '%u:%g:%a', str(docker)):
+                    return subprocess.CompletedProcess(args, 0, mount_mode)
                 if args[0] == 'sha256sum':
                     path = Path(args[1])
                     value = hashlib.sha256(path.read_bytes()).hexdigest()
                     return subprocess.CompletedProcess(args, 0,
                         (value + '  ' + str(path) + '\n').encode())
-                if args[0] == 'test' or args == (str(original), '--version'):
+                if args[0] == 'test':
                     return subprocess.CompletedProcess(args, 0, b'')
+                if args[0] == '/usr/bin/setpriv':
+                    self.assertEqual(args[1:8], (
+                        '--reuid=0', '--regid=1000', '--clear-groups',
+                        '--bounding-set=-all', '--inh-caps=-all', '--ambient-caps=-all',
+                        '--no-new-privs',
+                    ))
+                    self.assertIn(args[-6], (str(original), str(docker)))
+                    self.assertEqual(args[-5:], (
+                        '--host', 'unix:///var/run/docker.sock', '--config',
+                        '/etc/wayfindr-updater/docker', '--version',
+                    ))
+                    code = wrapper_exit if args[-6] == str(docker) else 0
+                    return subprocess.CompletedProcess(args, code, b'Docker version 29.1.3\n')
                 raise AssertionError(args)
+
             with (mock.patch.object(preflight, 'GATE', gate),
                   mock.patch.object(preflight, 'ORIGINAL', original),
                   mock.patch.object(preflight, 'WRAPPER', wrapper),
@@ -95,8 +114,21 @@ class SharedPullGateTests(unittest.TestCase):
                   mock.patch.object(preflight, 'helper_pid', return_value='123'),
                   mock.patch.object(preflight, 'helper_command', side_effect=visible_helper)):
                 preflight.verify()
-            self.assertIn((str(original), '--version'), observed)
-            self.assertIn(('test', '-w', str(gate)), observed)
+            return [args[-6] for args in observed if args[0] == '/usr/bin/setpriv'], original, docker
+
+    def test_visible_gate_executes_original_and_wrapper_with_restricted_credentials(self):
+        executed, original, docker = self.verify_visible_gate()
+        self.assertEqual(executed, [str(original), str(docker)])
+
+    def test_evidence_owned_wrapper_refuses_start(self):
+        with self.assertRaises(preflight.GatePreflightError) as error:
+            self.verify_visible_gate(mount_mode=b'1000:1000:700\n')
+        self.assertEqual(error.exception.code, 'helper_docker_wrapper')
+
+    def test_wrapper_execution_failure_refuses_start(self):
+        with self.assertRaises(preflight.GatePreflightError) as error:
+            self.verify_visible_gate(wrapper_exit=126)
+        self.assertEqual(error.exception.code, 'helper_wrapper_exec')
 
     def test_writable_original_refuses_start(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -115,11 +147,14 @@ class SharedPullGateTests(unittest.TestCase):
         match = re.search(r"grep -E '([^']*M07_GATE_PREFLIGHT[^']*)'", source)
         self.assertIsNotNone(match)
         private = ('M07_GATE_PREFLIGHT helper_expected_ref\n'
+                   'M07_GATE_PREFLIGHT helper_wrapper_exec\n'
+                   'M07_GATE_PREFLIGHT helper_wrapper_exec private-path\n'
                    'M07_GATE_PREFLIGHT secret-image-reference\n'
                    'private-error-detail\n')
         filtered = subprocess.run(['grep', '-E', match.group(1)], input=private,
                                   text=True, capture_output=True, check=False).stdout
-        self.assertEqual(filtered, 'M07_GATE_PREFLIGHT helper_expected_ref\n')
+        self.assertEqual(filtered, 'M07_GATE_PREFLIGHT helper_expected_ref\n'
+                         'M07_GATE_PREFLIGHT helper_wrapper_exec\n')
 
 
 if __name__ == '__main__':
