@@ -289,8 +289,8 @@ check_guest() {
 
 copy_harness() {
   scp "${scp_options[@]}" -r scripts/smoke/m01-amd64 evidence@127.0.0.1:m01-amd64
-  if [[ $span == m14 && $store == classic ]]; then
-    # Reuse the exact M13 custody fence; stage it only for this classic span.
+  if [[ $span == m14 ]]; then
+    # Stage the same custody fence beside the M14 operator for either store.
     scp "${scp_options[@]}" scripts/smoke/m13-amd64/plan_failure.py evidence@127.0.0.1:m01-amd64/plan_failure.py
   fi
   if [[ $span == identity ]]; then

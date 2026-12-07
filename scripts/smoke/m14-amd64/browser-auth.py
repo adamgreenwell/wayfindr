@@ -51,7 +51,9 @@ def main():
     status, headers, refused = client.call('/broadcasting/auth',
                                      {**valid, 'channel_name': foreign}, csrf)
     assert status == 403 and len(refused) < 4096
-    audit_body(refused, headers.get_content_type())
+    # Laravel's broadcaster raises an access-denied exception with no message
+    # when the conversation channel policy refuses this existing foreign channel.
+    audit_body(refused, headers.get_content_type(), allow_empty_message=True)
     secrets_to_check = [client.password, csrf, *(cookie.value for cookie in client.cookies)]
     assert not any(secret and secret.encode() in raw + refused for secret in secrets_to_check)
     receipt = {'schema': 1, 'stage': args.stage, 'authenticated_session': True,

@@ -2,6 +2,12 @@ name: M04 AMD64 unsupported ownership qualification
 
 on:
   workflow_dispatch:
+    inputs:
+      lane:
+        description: Run every owner pair or diagnose only the host PHP pair
+        type: choice
+        options: [all, host-php]
+        default: all
 
 permissions:
   contents: read
@@ -12,7 +18,7 @@ concurrency:
 
 jobs:
   docker-owner:
-    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.lane == 'all' }}
     strategy:
       fail-fast: false
       matrix:
@@ -52,7 +58,7 @@ jobs:
           retention-days: 14
 
   host-php:
-    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.lane == 'all' || inputs.lane == 'host-php') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -81,14 +87,14 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: m04-host-php
+          name: ${{ inputs.lane == 'host-php' && format('diag-m04-host-php-{0}-{1}', github.run_id, github.run_attempt) || 'm04-host-php' }}
           path: ${{ runner.temp }}/m04-host-php/public/
           if-no-files-found: warn
           retention-days: 14
 
   assemble-local-cases:
     needs: [docker-owner, host-php]
-    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.lane == 'all' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

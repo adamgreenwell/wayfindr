@@ -1,6 +1,7 @@
 """Exercise fixed M14 failure labels and the guest-to-job privacy filter."""
 
 from contextlib import redirect_stderr
+from email.message import Message
 from io import StringIO
 import importlib.util
 import json
@@ -108,6 +109,39 @@ class DiagnosticTest(unittest.TestCase):
                          'M14_HTTP_DIAG case=reauthenticate_before_refusals '
                          'check=status expected=200 actual=429')
         self.assertNotIn('private-', output.getvalue())
+
+    def test_wrong_role_403_accepts_published_blank_message_and_requires_no_store(self):
+        spec = importlib.util.spec_from_file_location('m14_probe_wrong_role', HERE / 'operator-probe.py')
+        module = importlib.util.module_from_spec(spec)
+        with patch.object(Path, 'read_text', return_value=json.dumps({'identity': {}})):
+            spec.loader.exec_module(module)
+        client = object.__new__(module.Client)
+        client.diagnostic_emitted = False
+        client.password = 'private-password'
+        client.cookies = ()
+        headers = Message()
+        headers['Content-Type'] = 'application/json'
+        headers['Cache-Control'] = 'no-store'
+        client.call = lambda *_args, **_kwargs: (403, headers, b'{"message":""}')
+        start = '/operator/updates/example/start'
+        name, receipt = client.refusal('wrong_role', start, 403)
+        self.assertEqual(name, 'wrong_role')
+        self.assertEqual(receipt['status'], 403)
+        self.assertTrue(receipt['public_body_redacted'])
+        with self.assertRaises(AssertionError):
+            client.refusal('another_case', start, 403)
+
+        client.call = lambda *_args, **_kwargs: (422, headers, b'{"message":""}')
+        with redirect_stderr(StringIO()), self.assertRaises(AssertionError):
+            client.refusal('wrong_role', start, 422)
+
+        client.call = lambda *_args, **_kwargs: (403, headers, b'{"message":""}')
+        headers.replace_header('Cache-Control', 'max-age=60')
+        output = StringIO()
+        with redirect_stderr(output), self.assertRaises(AssertionError):
+            client.refusal('wrong_role', start, 403)
+        self.assertEqual(output.getvalue().strip(),
+                         'M14_HTTP_DIAG case=wrong_role check=cache expected=403 actual=403')
 
     def test_csrf_setup_emits_only_status_or_transport_class(self):
         spec = importlib.util.spec_from_file_location('m14_probe_csrf_diagnostic', HERE / 'operator-probe.py')

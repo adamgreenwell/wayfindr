@@ -71,6 +71,15 @@ mount namespace, then invokes a read-only Docker version check with the
 helper's restricted credentials. Future arm failures emit one fixed stage;
 the underlying command output and traceback remain private.
 
+The [classic rerun](https://github.com/adamgreenwell/wayfindr/actions/runs/47837583547)
+on main `9a6cad6176d58c4610078e65e10c50c0a0a69655` passed the held fault,
+same-operation recovery, separate restore, and cold-boot steps. The report
+builder then raised `NameError` at its original Docker digest check. The job
+retained its bounded source and restore receipts but produced no schema-2
+case. The builder now defines the lowercase SHA-256 matcher used by that
+check. Accepting the receipts still requires independent evidence review and
+a separate evidence PR.
+
 The three faults have separate boundaries:
 
 - `stale`: stop only the newly created target queue container during runtime

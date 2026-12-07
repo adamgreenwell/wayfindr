@@ -54,20 +54,28 @@ case $action in
         test "$(systemctl is-active docker)" = active
         systemctl show docker -p Environment | grep -Fq 'HTTPS_PROXY=http://127.0.0.1:9'
         test "$(docker version --format '{{.Server.Version}}')" = 29.1.3
-        /usr/local/bin/wayfindr-updater status --operation "$operation_id" --json |
-            jq -e --arg operation "$operation_id" \
-                '.operation.operation_id==$operation and .operation.phase=="failed_safe" and
-                 .operation.checkpoint=="previous_serving_verified"' >/dev/null
+        status=$(/usr/local/bin/wayfindr-updater status --operation "$operation_id" --json)
+        jq -e --arg operation "$operation_id" --arg tag "$target_tag" '
+            .helper_version=="0.11.0" and .active_operation==null and
+            (.generation | test("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")) and
+            .operation.executor_generation==.generation and
+            .operation.operation_id==$operation and .operation.release_tag==$tag and
+            .operation.phase=="failed_safe" and .operation.checkpoint=="previous_serving_verified" and
+            .operation.error=="artifact_verification_failed" and .operation.mutation_started==false and
+            (.operation.plan_id | test("^[0-9a-f]{64}$")) and
+            (.operation.revision | type=="number" and .>=1 and .==floor)' <<<"$status" >/dev/null
         if docker image inspect "$target_ref" >"$proof/m05-after-start-image-inspect-private.log" 2>&1; then
             echo 'M05 target became cached after the failed Start.' >&2
             exit 1
         fi
         grep -Fq 'No such image:' "$proof/m05-after-start-image-inspect-private.log"
-        jq -cn --arg operation "$operation_id" \
-            '{schema:1,scope:"docker_daemon_https_proxy_127_0_0_1_9",
-              operation_id:$operation,phase:"failed_safe",
-              checkpoint:"previous_serving_verified",proxy_enabled_at_observation:true,
-              target_uncached_after_start:true}' \
+        jq -c '{schema:1,scope:"docker_daemon_https_proxy_127_0_0_1_9",
+                helper_version,executor_generation:.generation,
+                operation:(.operation | {operation_id,requested_tag:.release_tag,plan_id,
+                    phase,checkpoint,error,mutation_started,revision,
+                    source:(.source | {version,commit}),
+                    target:(.target | {tag,version,commit,image_digest})}),
+                proxy_enabled_at_observation:true,target_uncached_after_start:true}' <<<"$status" \
             >"$proof/pull-after-start-uncached.json"
         ;;
     clear)

@@ -64,3 +64,27 @@ unstarted terminal failure, the classic guest now checks operation and source
 custody around one read-only published CLI Plan and emits an allowlisted
 `M14_PLAN_PROBE` result. The full CLI response remains guest-local. This does
 not resubmit the operator Plan or Start, and the failed run adds no matrix cell.
+
+The next [containerd run](https://github.com/adamgreenwell/wayfindr/actions/runs/47823513411)
+on `213acb1c76fd00d00be5102979aea75ac09f613c` passed Plan and received the
+expected 403 for the revoked operator role. Its bounded marker identified a
+body audit failure, and the job produced no public artifact or cell. The
+published role middleware aborts without a message. The production JSON
+handler in the pinned Laravel 13.44.1 renders that 403 with one empty `message`
+field. The harness accepts this exact shape for the wrong-role 403 while
+still requiring JSON, the body bound, redaction, and `Cache-Control: no-store`.
+The same exact envelope is accepted only after the separate foreign-channel
+request returns 403, because the published broadcaster raises its access-denied
+exception without a message. The failed run did not reach the channel probe.
+
+The next containerd-only [run](https://github.com/adamgreenwell/wayfindr/actions/runs/47851618066)
+on `b964b8e647ac3ef52208aeeae642da48a3f69cda` passed the pre-Plan HTTP
+checks and observer adoption, then Plan returned
+`blocked/prepare_started/prepare_failed`. The workflow stopped before the
+post-Plan HTTP checks, Start, and restore, with no public artifact or matrix
+cell. Both stores now use the same guarded classifier on an exact unstarted
+terminal preparation failure. It verifies the published source image's local
+ID (classic config digest or containerd index digest), operation custody, and
+unchanged serving roles around one read-only published CLI Plan. The bounded
+code describes that separate observation. The harness then returns the
+original operator Plan failure.
