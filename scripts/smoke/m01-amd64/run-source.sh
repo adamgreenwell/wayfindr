@@ -482,6 +482,12 @@ for attempt in {1..180}; do
     phase=$(jq -r '.operation.phase // ""' <<<"$status")
     if [[ "$phase" == succeeded ]]; then terminal=true; break; fi
     if [[ "$phase" == failed_safe || "$phase" == recovery_required || "$phase" == cancelled ]]; then
+        if [[ $release_span == disk || $release_span == backup ]]; then
+            # The status was already fetched for this operation. Only the
+            # classifier's fixed codes leave the disposable guest.
+            python3 /root/m06-amd64/clean-terminal-diagnostic.py "$operation" \
+                <<<"$status" >&2
+        fi
         printf 'M01 source update ended at %s.\n' "$phase" >&2
         exit 1
     fi
