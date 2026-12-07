@@ -92,13 +92,17 @@ def decision(raw, now):
         raise BudgetUnverified()
     if int(limit) != 60 or int(remaining) > 60 or not 1_000_000_000 <= int(reset) <= 9_999_999_999:
         raise BudgetUnverified()
+    # A healthy-looking counter with a stale or implausibly distant reset is
+    # contradictory too. Check its window before accepting a ready response.
+    if int(reset) <= now:
+        raise BudgetUnverified()
+    seconds = math.ceil(int(reset) - now + 5)
+    if not 1 <= seconds <= MAX_WAIT:
+        raise BudgetUnverified()
     if status == 200 and int(remaining) >= REQUIRED_REMAINING:
         return 0
     if status != 200 and remaining != '0':
         # A 403/429 with available core budget may be a secondary limit.
-        raise BudgetUnverified()
-    seconds = math.ceil(int(reset) - now + 5)
-    if not 1 <= seconds <= MAX_WAIT:
         raise BudgetUnverified()
     retry_after = fields.get('retry-after')
     if retry_after is not None:

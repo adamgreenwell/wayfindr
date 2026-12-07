@@ -72,6 +72,8 @@ class MetadataBudgetTests(unittest.TestCase):
             response(extra='x-ratelimit-reset: 1800000060\r\n'),
             response(status=429, remaining=12),
             response(status=500, remaining=0),
+            response(status=200, remaining=44, reset=NOW - 1),
+            response(status=200, remaining=44, reset=NOW + budget.MAX_WAIT),
             response(status=200, remaining=43, reset=NOW - 10),
             response(status=200, remaining=43, reset=NOW + budget.MAX_WAIT),
             response(status=429, remaining=0, reset=NOW + 5,
