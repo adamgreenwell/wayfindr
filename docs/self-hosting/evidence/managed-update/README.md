@@ -2,7 +2,7 @@
 
 ## Current accepted checkpoint — December 7, 2026 UTC
 
-The accepted bounded matrix is **78/100** distinct scenario/platform/store
+The accepted bounded matrix is **83/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -19,6 +19,7 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1438](https://github.com/adamgreenwell/wayfindr/pull/1438) | M13 `stale_services` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939) | **68/100** |
 | [#1445](https://github.com/adamgreenwell/wayfindr/pull/1445) | M13 `stale_services` / containerd, M06 `disk_failure` / classic, M04 `unsupported_ownership` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47866647285) | **72/100** |
 | [#1453](https://github.com/adamgreenwell/wayfindr/pull/1453) | M06 `disk_failure` / containerd, M14 `authorization` and `protocol_boundary` / classic and containerd, M15 `old_app_new_helper` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47879222637) | **78/100** |
+| [#1454](https://github.com/adamgreenwell/wayfindr/pull/1454) | M05 `metadata_failure` and `pull_failure` / classic, M06 `backup_failure` / classic, M07 `conflicting_operations` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47904464880) | **83/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
@@ -30,6 +31,8 @@ The #1445 acceptance is bound to its exact merged-main commit
 `55e1b2a5a9cce39dd93db001757f58224b8cb43a` and the separate push CI above.
 The #1453 acceptance is bound to its exact merged-main commit
 `2da61faf73c5f5b7fbb20e33047dcebb5955c233` and the separate push CI above.
+The #1454 acceptance is bound to its exact merged-main commit
+`400ab6b1321e75371f6eea8ea5ad7cb0bd130364` and the separate push CI above.
 
 An earlier [M06 AMD64/classic disk-failure run](https://github.com/adamgreenwell/wayfindr/actions/runs/47803756299)
 on exact main `2237e8cd92bbaa4916ee0edc50e78bc142f780fa` passed observer
@@ -43,13 +46,16 @@ first-probe, reset-wait, and second-probe reason codes without publishing
 headers, counters, or private guest logs. It does not retroactively resolve
 this run's cause.
 
-The generated reports retain their captured `evidence_review_pending: true`,
-`managed_update_cases_added: 0`, and `full_matrix_complete: false` fields;
-this later ledger acceptance does not rewrite those immutable receipts. Twelve
-cells remain blocked on published artifacts: M02 `major_actions` and
-`below_floor`, and M15 `new_app_old_helper`, each across four native
-platform/store combinations. The rest of U8 and independent non-author U9
-enrollment, reconnect, and recovery acceptance remain open. Managed updates
+The captured M06 and M07 reports in #1454 retain
+`evidence_review_pending: true` and `managed_update_cases_added: 0`. The
+older M05 report contains `managed_update_cases_added: 2` and omits
+`evidence_review_pending`. All four immutable reports retain
+`full_matrix_complete: false`.
+
+The twelve cells that require published artifacts remain blocked. They cover
+M02 `major_actions` and `below_floor` and M15 `new_app_old_helper` across
+the four native platform/store combinations. The rest of U8 and independent
+non-author U9 enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
