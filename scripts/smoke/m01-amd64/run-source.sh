@@ -120,6 +120,16 @@ PY
             category=plan_http_refused
         fi
     fi
+    if [[ "$name" == m10_early_restarts ]]; then
+        # The private controller log may include operation IDs and subprocess
+        # detail. Let its own fixed-code filter emit one bounded reason.
+        local early_diagnostic
+        early_diagnostic=$(python3 /root/m10-amd64/diagnostics.py filter "$log" 2>/dev/null || true)
+        if [[ -n "$early_diagnostic" ]]; then
+            printf '%s\n' "$early_diagnostic" >&2
+            category=m10_early_failure
+        fi
+    fi
     if [[ "$name" == identity_guidance ]]; then
         grep -E '^M03_PLAN_DIAG (exit=[0-9]{1,3} status=(failed|identity_conflict|other|unreadable) reason=[a-z_]{1,60}|shape( status=(true|false) runtime=(true|false) recorded=(true|false) target=(true|false) managed=(true|false) blockers=(true|false) manual=(true|false)| unreadable))$' "$log" | tail -1 >&2 || true
         grep -E '^M03_PLAN_IDENTITY version=[0-9A-Za-z.+-]{1,40} commit=([0-9a-fA-F]{40}|unknown)$' "$log" | tail -1 >&2 || true
