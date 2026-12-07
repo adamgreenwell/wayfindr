@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 from html.parser import HTMLParser
+from http.client import HTTPException
 import http.cookiejar
 import json
 from pathlib import Path
@@ -12,7 +13,7 @@ import ssl
 import subprocess
 import sys
 import time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import (build_opener, HTTPCookieProcessor, HTTPRedirectHandler,
                             HTTPSHandler, ProxyHandler, Request)
@@ -104,11 +105,26 @@ class Client:
         return status, response_headers, raw
 
     def csrf(self):
-        status, _, raw = self.call('/operator/updates/console')
-        assert status == 200
+        try:
+            status, _, raw = self.call('/operator/updates/console')
+        except (URLError, TimeoutError, ConnectionError, ssl.SSLError, HTTPException):
+            print(marker('csrf', 'transport'), file=sys.stderr)
+            self.diagnostic_emitted = True
+            raise
+        if status != 200:
+            print(marker('csrf', 'status', status), file=sys.stderr)
+            self.diagnostic_emitted = True
+            raise AssertionError('operator console status')
         fields = Fields()
-        fields.feed(raw.decode())
-        assert isinstance(fields.csrf, str) and len(fields.csrf) >= 20
+        try:
+            fields.feed(raw.decode())
+            assert isinstance(fields.csrf, str) and len(fields.csrf) >= 20
+        except (UnicodeError, ValueError, AssertionError):
+            # A 200 response without the expected token is still only a
+            # bounded status observation; its body stays in the guest log.
+            print(marker('csrf', 'status', status), file=sys.stderr)
+            self.diagnostic_emitted = True
+            raise
         return fields.csrf
 
     def reauthenticate(self, csrf):
