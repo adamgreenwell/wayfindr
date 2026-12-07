@@ -5,6 +5,7 @@ import importlib.util
 from io import StringIO
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -119,39 +120,50 @@ class CleanMetadataBudgetTest(unittest.TestCase):
         self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_BUDGET budget_verified\n')
 
     def test_bad_context_prevents_any_network_probe(self):
-        def rejects():
+        def rejects(stage):
             with patch.object(gate, 'fetch_headers') as fetch, redirect_stderr(StringIO()) as output:
                 self.assertEqual(gate.main(), 1)
             fetch.assert_not_called()
-            self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_BUDGET context_unverified\n')
+            self.assertEqual(output.getvalue(), f'M05_CLEAN_METADATA_CONTEXT initial {stage}\n'
+                             'M05_CLEAN_METADATA_BUDGET context_unverified\n')
 
         self.status['active_operation'] = OPERATION
-        rejects()
+        rejects('pull_custody')
         self.status['active_operation'] = None
         self.status['generation'] = EXECUTOR
-        rejects()
+        rejects('pull_custody')
         self.status['generation'] = POST_CLEAR
+        revision = self.status.pop('revision')
+        rejects('helper_status')
+        self.status['revision'] = revision
+        terminal_operation = self.terminal.pop('operation')
+        self.write('pull-after-start-uncached.json', self.terminal)
+        rejects('pull_receipts')
+        self.terminal['operation'] = terminal_operation
         self.terminal['operation']['revision'] += 1
         self.write('pull-after-start-uncached.json', self.terminal)
-        rejects()
+        rejects('pull_custody')
         self.terminal['operation']['revision'] -= 1
         self.write('pull-after-start-uncached.json', self.terminal)
+        labels = self.containers[0]['Config']['Labels']
+        with patch.dict(labels, {'com.docker.compose.project': 'fixture-private-project'}):
+            rejects('running_roles')
         self.hosts += b'127.0.0.1 api.github.com\n'
-        rejects()
+        rejects('web_hosts')
         self.hosts = (self.proof / 'm05-web-hosts-private').read_bytes()
         self.environment = b'HTTPS_PROXY=http://127.0.0.1:9'
-        rejects()
+        rejects('daemon_proxy')
         self.environment = b''
         self.token.symlink_to(self.proof / 'missing')
-        rejects()
+        rejects('lane')
         self.token.unlink()
         clean_operation = self.proof / 'operator/operation-id.txt'
         clean_operation.parent.mkdir()
         clean_operation.symlink_to(self.proof / 'missing')
-        rejects()
+        rejects('lane')
         clean_operation.unlink()
         clean_operation.write_text(OPERATION)
-        rejects()
+        rejects('lane')
 
     def test_reset_wait_cannot_consume_another_probe_after_custody_changes(self):
         real_verify = budget.verify
@@ -165,7 +177,34 @@ class CleanMetadataBudgetTest(unittest.TestCase):
                 redirect_stderr(StringIO()) as output:
             self.assertEqual(gate.main(), 1)
         fetch.assert_called_once_with(self.roles['web'])
-        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_BUDGET first_low_second_invalid\n')
+        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_CONTEXT before_probe pull_custody\n'
+                         'M05_CLEAN_METADATA_BUDGET first_low_second_invalid\n')
+
+    def test_final_recheck_reports_custody_failure_without_another_request(self):
+        real_verify = budget.verify
+
+        def response(_web):
+            self.hosts += b'127.0.0.1 api.github.com\n'
+            return headers()
+
+        with patch.object(budget, 'verify', side_effect=lambda fetch: real_verify(fetch=fetch, clock=lambda: NOW)), \
+                patch.object(gate, 'fetch_headers', side_effect=response) as fetch, \
+                redirect_stderr(StringIO()) as output:
+            self.assertEqual(gate.main(), 1)
+        fetch.assert_called_once_with(self.roles['web'])
+        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_CONTEXT after_probe web_hosts\n'
+                         'M05_CLEAN_METADATA_BUDGET context_unverified\n')
+
+    def test_public_context_filter_keeps_only_fixed_phase_and_stage(self):
+        source = (SMOKE / 'm01-amd64/run-source.sh').read_text()
+        pattern = re.search(r"grep -aE '(\^M05_CLEAN_METADATA_CONTEXT [^']+\$)'", source).group(1)
+        allowed = 'M05_CLEAN_METADATA_CONTEXT before_probe web_hosts\n'
+        lines = (allowed +
+                 'M05_CLEAN_METADATA_CONTEXT unexpected web_hosts\n'
+                 'M05_CLEAN_METADATA_CONTEXT initial unknown_stage\n'
+                 'M05_CLEAN_METADATA_CONTEXT initial web_hosts fixture-private-hosts\n')
+        result = subprocess.run(['grep', '-aE', pattern], input=lines, text=True, capture_output=True, check=True)
+        self.assertEqual(result.stdout, allowed)
 
     def test_low_budget_can_wait_and_recheck_the_same_web_once(self):
         real_verify = budget.verify

@@ -121,6 +121,8 @@ PY
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m05_clean_metadata_budget ]]; then
+        grep -aE '^M05_CLEAN_METADATA_CONTEXT (initial|before_probe|after_probe) (lane|source_image|pull_receipts|helper_status|pull_custody|recorded_roles|running_roles|web_hosts|daemon_proxy|context_changed)$' \
+            "$log" | tail -1 >&2 || true
         grep -aE '^M05_CLEAN_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
             "$log" | tail -1 >&2 || true
     fi

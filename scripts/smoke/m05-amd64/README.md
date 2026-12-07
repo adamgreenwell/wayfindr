@@ -101,7 +101,15 @@ and the removed scoped harness token. It rechecks custody during the gate.
 
 The probe uses M07's strict anonymous core header validation with a reserve
 of 44, at most two requests, and at most one verified reset wait of 65 minutes.
-Only fixed `M05_CLEAN_METADATA_BUDGET` results leave the guest. The published
-planner still fetches and verifies its own metadata and the harness submits
-the existing single authenticated clean Plan and Start. The gate adds no
-qualification receipt or matrix cell.
+Fixed `M05_CLEAN_METADATA_BUDGET` results leave the guest. On custody failure,
+`M05_CLEAN_METADATA_CONTEXT` reports the checked stage and the observation
+phase (`initial`, `before_probe`, or `after_probe`). The published planner
+fetches and verifies its own metadata and the harness submits the existing
+single authenticated clean Plan and Start. The gate adds no qualification
+receipt or matrix cell.
+
+The [containerd run on `2818b2cb`](https://github.com/adamgreenwell/wayfindr/actions/runs/47934095734/job/147029994213)
+passed both refusal captures, proxy clearance, source support and WSS, and
+the quiet window. The clean metadata gate stopped with the generic
+`context_unverified` result before the clean Plan could run. The run produced
+zero public artifacts and contributes zero cases.
