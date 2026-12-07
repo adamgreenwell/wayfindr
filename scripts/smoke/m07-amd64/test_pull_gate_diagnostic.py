@@ -46,7 +46,7 @@ class PullGateDiagnosticTest(unittest.TestCase):
             root = Path(directory)
             gate = root / 'gate'
             gate.mkdir()
-            original = gate / 'docker-original'
+            original = root / 'docker-original'
             original.write_bytes(b'original-docker')
             wrapper = root / 'wrapper'
             wrapper.write_bytes(b'wrapper-docker')
@@ -78,6 +78,7 @@ class PullGateDiagnosticTest(unittest.TestCase):
                 raise AssertionError(argv)
 
             with (mock.patch.object(diagnostic, 'GATE', gate),
+                  mock.patch.object(diagnostic, 'ORIGINAL', original),
                   mock.patch.object(diagnostic, 'DOCKER', docker),
                   mock.patch.object(diagnostic, 'WRAPPER', wrapper),
                   mock.patch.object(diagnostic, 'OPERATION', operation),

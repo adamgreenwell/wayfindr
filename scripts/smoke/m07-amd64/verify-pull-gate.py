@@ -11,6 +11,7 @@ import sys
 
 GATE = Path('/run/wayfindr-updater/m07-pull-gate')
 DOCKER = Path('/usr/bin/docker')
+ORIGINAL = Path('/usr/local/lib/wayfindr-updater/m07-docker-original')
 WRAPPER = Path('/root/m07-amd64/docker-pull-wrapper.sh')
 UNIT = 'wayfindr-updater.service'
 EXPECTED = re.compile(rb'ghcr\.io/adamgreenwell/wayfindr@sha256:[0-9a-f]{64}\n\Z')
@@ -69,9 +70,12 @@ def verify():
     expected = expected_path.read_bytes()
     if not EXPECTED.fullmatch(expected) or expected_path.is_symlink():
         raise GatePreflightError('expected_ref')
-    original = GATE / 'docker-original'
-    if (not original.is_file() or original.is_symlink() or not original.stat().st_mode & 0o100
-            or original.stat().st_uid != os.geteuid()):
+    original = ORIGINAL
+    parent = original.parent
+    if (not parent.is_dir() or parent.is_symlink() or parent.stat().st_uid != os.geteuid()
+            or parent.stat().st_mode & 0o022 or not original.is_file()
+            or original.is_symlink() or original.stat().st_uid != os.geteuid()
+            or original.stat().st_mode & 0o777 != 0o500):
         raise GatePreflightError('original_binary')
     original_sha = digest(original)
     wrapper_sha = digest(WRAPPER)

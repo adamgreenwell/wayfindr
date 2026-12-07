@@ -2,7 +2,7 @@
 # Guest-only bind mount over /usr/bin/docker; all commands exec the original.
 set -euo pipefail
 gate=/run/wayfindr-updater/m07-pull-gate
-real=$gate/docker-original
+real=/usr/local/lib/wayfindr-updater/m07-docker-original
 [[ -x $real ]]
 
 if [[ $# == 7 && $1 == --host && $2 == unix:///var/run/docker.sock &&

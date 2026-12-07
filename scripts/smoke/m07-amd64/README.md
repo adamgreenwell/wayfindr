@@ -16,9 +16,13 @@ both duplicate jobs passed and were independently audited in
 was proposed pending its separate merged-main CI. Both conflict jobs
 failed before a public case at the hidden pull gate. The
 [gate repair in PR #1386](https://github.com/adamgreenwell/wayfindr/pull/1386)
-is merged. Dispatch `kind: conflict` to retry only the missing cases after
-the repair and selector each pass separate merged-main CI. The old failed jobs
-do not count as evidence.
+and conflict-only selector were merged. A [fresh conflict-only run](https://github.com/adamgreenwell/wayfindr/actions/runs/47754062493)
+on main `ad977f2d03973f2435ea415a41147db3e9415df9` failed in both stores
+before Start at `M07_GATE_PREFLIGHT helper_original_exec`: the copied Docker
+binary was visible and byte-matched in the helper's namespace, but execution
+from the runtime directory failed. Neither run produced a public case; no
+conflict cell is counted. Retry only the missing cases after this executable
+path repair passes separate merged-main CI.
 
 The duplicate probe replays one Plan request, starts and cancels that operation
 with a replayed Cancel identity, and proves that no archive or migration was
@@ -41,13 +45,15 @@ checks that proof on every write. A bounded local expiry marker renews the proof
 only near its 300-second limit; extra reauthentication during a fast replay
 would exhaust the operator's shared one-minute throttle bucket.
 
-The published helper's systemd unit has `PrivateTmp=true`, so the pull gate
-and copied original Docker binary live in its root-only runtime directory at
-`/run/wayfindr-updater/m07-pull-gate`. Before any Start, the harness checks
-from the helper's own mount and root namespace that it sees the exact expected
-image reference, the mounted wrapper, and the original executable binary, and
-that it can write to the gate. A failed preflight emits only a fixed stage
-code and refuses to send Start.
+The published helper's systemd unit has `PrivateTmp=true`, so the root-only
+pull gate lives at `/run/wayfindr-updater/m07-pull-gate`. The byte-checked
+original Docker binary lives in the helper's existing executable code directory
+at `/usr/local/lib/wayfindr-updater`. Before any Start, the harness checks
+root ownership and non-writable mode, then checks from the helper's own mount
+and root namespace that it sees the exact expected image reference, the mounted
+wrapper, and the original binary's bytes, can execute that binary, and can
+write to the gate. A failed preflight emits only a fixed stage code and refuses
+to send Start.
 
 If the source never observes the held pull, the guest emits one fixed diagnostic
 line with host/helper Docker wrapper visibility, helper access to the gate,
