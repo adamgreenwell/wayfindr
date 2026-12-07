@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 import uuid
 
+from pull_evidence import terminal_receipt, verify_lane_generations
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--evidence-dir', type=Path, required=True)
 parser.add_argument('--template', type=Path, required=True)
@@ -95,9 +97,7 @@ assert roles_before == roles_metadata == roles_proxy == roles_pull == roles_fina
 assert metadata['schema'] == pull['schema'] == 1
 assert metadata['kind'] == 'metadata_failure' and pull['kind'] == 'pull_failure'
 assert metadata['helper_version'] == pull['helper_version'] == projected['helper_version'] == '0.11.0'
-generations = (metadata['generation'], pull['generation'], projected['generation'])
-assert all(str(uuid.UUID(value)) == value for value in generations)
-assert generations[0] == generations[1] == generations[2]
+verify_lane_generations(metadata, pull, projected)
 assert metadata['source_role_ids'] == pull['source_role_ids'] == roles_before
 assert metadata['direct_denial_exit'] == 7 and metadata['transport_denial_observed'] is True
 assert pull['target_uncached'] is True and pull['direct_pull_denied'] is True
@@ -106,11 +106,8 @@ assert pull['failed_protection'] == {
     'phase': 'resuming', 'custody_verified': False, 'services_recovered': True,
     'hold_owned': False, 'archive_sha256': None, 'manifest_sha256': None,
     'archive_bytes': None, 'offsite_uploaded': None, 'offsite_verification': None}
-assert pull_post_start == {
-    'schema': 1, 'scope': 'docker_daemon_https_proxy_127_0_0_1_9',
-    'operation_id': pull['operation']['operation_id'], 'phase': 'failed_safe',
-    'checkpoint': 'previous_serving_verified',
-    'proxy_enabled_at_observation': True, 'target_uncached_after_start': True}
+assert pull_post_start == terminal_receipt(
+    pull['operation'], pull['helper_version'], pull['generation'])
 assert pull['start_replayed'] is False and pull['protective_archive_created'] is False
 assert metadata['source_serving_verified'] is True and pull['source_serving_verified'] is True
 assert compare['all_nine_invariants_source_matched'] is True
@@ -118,7 +115,6 @@ meta_op, pull_op, clean_op = metadata['operation'], pull['operation'], projected
 operation_ids = (meta_op['operation_id'], pull_op['operation_id'], clean_op['operation_id'])
 assert all(str(uuid.UUID(value)) == value for value in operation_ids)
 assert len(set(operation_ids)) == 3
-assert clean_op['executor_generation'] == generations[0]
 for op, template in ((meta_op, report['scenarios'][0]['operation']),
                      (pull_op, report['scenarios'][1]['operation'])):
     assert set(op) == set(template) and op['requested_tag'] == pair['target_tag']

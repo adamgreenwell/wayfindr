@@ -29,6 +29,7 @@ ERRORS = {'stale': 'runtime_verification_failed',
           'realtime': 'runtime_verification_failed'}
 HEX = re.compile(r'[0-9a-f]{64}\Z')
 IMAGE_ID = re.compile(r'sha256:[0-9a-f]{64}\Z')
+arm_stage = 'inputs'
 held_stage = 'inputs'
 held_reason = 'unexpected'
 
@@ -53,6 +54,11 @@ def held_queue_stage(gate=None):
     if (gate / 'operation').is_file():
         return 'armed'
     return 'absent'
+
+
+def failed_arm(error_type, error, traceback):
+    print(f'M13_ARM_STAGE {arm_stage}', file=sys.stderr)
+    sys.__excepthook__(error_type, error, traceback)
 
 
 def failed_held(error_type, error, traceback):
@@ -261,23 +267,55 @@ def install_caddy(value):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
 
 
-def helper_docker_sha():
+def helper_pid():
     pid = command('systemctl', 'show', '--value', '--property', 'MainPID',
                   'wayfindr-updater.service')
     assert pid.isdecimal() and int(pid) > 1
-    result = command('nsenter', '--target', pid, '--mount', '--root', '--',
-                     'sha256sum', str(DOCKER)).split()
+    return pid
+
+
+def helper_command(pid, *args):
+    return command('nsenter', '--target', pid, '--mount', '--root', '--', *args)
+
+
+def helper_docker_sha(pid=None):
+    pid = helper_pid() if pid is None else pid
+    result = helper_command(pid, 'sha256sum', str(DOCKER)).split()
     assert len(result) == 2 and HEX.fullmatch(result[0]) and result[1] == str(DOCKER)
     return result[0]
 
 
+def helper_docker_version(pid, path):
+    # Match the published helper's Docker process credentials and environment.
+    return helper_command(
+        pid, '/usr/bin/setpriv', '--reuid=0', '--regid=1000', '--clear-groups',
+        '--bounding-set=-all', '--inh-caps=-all', '--ambient-caps=-all',
+        '--no-new-privs', '/usr/bin/env', '-i',
+        'PATH=/usr/sbin:/usr/bin:/sbin:/bin', 'LANG=C.UTF-8', 'HOME=/nonexistent',
+        'DOCKER_CONFIG=/etc/wayfindr-updater/docker',
+        str(path), '--host', 'unix:///var/run/docker.sock', '--config',
+        '/etc/wayfindr-updater/docker', '--version')
+
+
+def verify_helper_queue_gate(wrapper_sha):
+    pid = helper_pid()
+    assert helper_docker_sha(pid) == wrapper_sha
+    assert helper_command(pid, 'stat', '-c', '%u:%g:%a', str(DOCKER)) == '0:0:500'
+    expected_version = helper_docker_version(pid, REAL_DOCKER)
+    assert expected_version.startswith('Docker version ')
+    assert helper_docker_version(pid, DOCKER) == expected_version
+    assert helper_pid() == pid
+
+
 def arm_queue_gate(operation, source_queue):
+    global arm_stage
+    arm_stage = 'queue_gate_inputs'
     runtime = GATE.parent.lstat()
     wrapper = WRAPPER.lstat()
     assert (stat.S_ISDIR(runtime.st_mode) and runtime.st_uid == 0
             and not runtime.st_mode & 0o022 and stat.S_ISREG(wrapper.st_mode)
-            and wrapper.st_uid == 0 and wrapper.st_mode & stat.S_IXUSR
-            and not wrapper.st_mode & 0o022)
+            and wrapper.st_uid == wrapper.st_gid == 0
+            and stat.S_IMODE(wrapper.st_mode) == 0o500)
     assert DOCKER.is_file() and not DOCKER.is_symlink()
     assert not GATE.exists() and not REAL_DOCKER.exists()
     assert subprocess.run(['mountpoint', '-q', str(DOCKER)], check=False,
@@ -298,6 +336,7 @@ def arm_queue_gate(operation, source_queue):
         path = GATE / name
         path.write_text(value + '\n')
         path.chmod(0o600)
+    arm_stage = 'queue_gate_mount'
     command('mount', '--bind', str(WRAPPER), str(DOCKER))
     assert subprocess.run(['mountpoint', '-q', str(DOCKER)], check=False,
                           stdout=subprocess.DEVNULL,
@@ -306,7 +345,8 @@ def arm_queue_gate(operation, source_queue):
     if helper_docker_sha() != wrapper_sha:
         command('systemctl', 'restart', 'wayfindr-updater.service', timeout=60)
         command('systemctl', 'is-active', '--quiet', 'wayfindr-updater.service')
-    assert helper_docker_sha() == wrapper_sha
+    arm_stage = 'helper_preflight'
+    verify_helper_queue_gate(wrapper_sha)
     original_path = GATE / 'original-sha256'
     original_path.write_text(original_sha + '\n')
     original_path.chmod(0o600)
@@ -327,6 +367,8 @@ def restore_queue_gate():
 
 
 def arm(operation, kind):
+    global arm_stage
+    arm_stage = 'source_custody'
     plan = status(operation)['operation']
     assert (plan['phase'], plan['checkpoint'], plan['error']) == (
         'blocked', 'plan_reported', 'execution_not_available')
@@ -342,6 +384,7 @@ def arm(operation, kind):
         arm_queue_gate(operation, roles['queue'])
         scope = 'target_queue_only'
     else:
+        arm_stage = 'route_fault'
         original_path = PROOF / 'm13-original-Caddyfile'
         with original_path.open('xb') as output:
             output.write(original)
@@ -353,6 +396,7 @@ def arm(operation, kind):
         else:
             assert curl('/app/__m13_probe')[0] == 503
         scope = 'signed_held_up_only' if kind == 'origin' else 'realtime_route_only'
+    arm_stage = 'receipt_write'
     save('m13-fault.json', {'schema': 1, 'scenario': SCENARIOS[kind],
                            'operation_id': operation, 'scope': scope,
                            'plan_id': plan['plan_id'], 'plan_revision': plan['revision'],
@@ -530,8 +574,11 @@ def recovered(operation, kind):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) > 1 and sys.argv[1] == 'held':
-        sys.excepthook = failed_held
+    if len(sys.argv) > 1:
+        if sys.argv[1] == 'arm':
+            sys.excepthook = failed_arm
+        elif sys.argv[1] == 'held':
+            sys.excepthook = failed_held
     assert os.geteuid() == 0 and len(sys.argv) == 4
     action, operation, kind = sys.argv[1:]
     assert action in {'arm', 'held', 'repair', 'recovered'}
