@@ -75,6 +75,38 @@ matrix coverage. Private handoffs, full logs, and VM disks remain outside
 the repository. The two stale-service jobs in the same run failed at the
 held probe before public artifacts and are excluded from this proposal.
 
+## December 6, 2026: AMD64 M13 broken origin recovery — proposed, count unchanged
+
+The two successful `broken_origin` jobs in the
+[six-case KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47733440038)
+used pinned main `14ac7a769059874b220334484e3b9da26a4f5e80`. That commit's
+[separate main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47732508539)
+and this evidence change's own main CI must be green before either cell can be
+accepted. The generated reports retain `evidence_review_pending: true`,
+`managed_update_cases_added: 0`, and `full_matrix_complete: false`. This PR
+changes no accepted count. The two realtime cells are proposed separately in
+[PR #1380](https://github.com/adamgreenwell/wayfindr/pull/1380).
+
+| Cell and bounded receipts | Artifact ZIP SHA-256 | Schema-2 SHA-256 | Run detail SHA-256 | Recovery detail SHA-256 |
+| --- | --- | --- | --- | --- |
+| [Classic case](2026-12-06-m13-broken-origin-amd64-classic-schema2.json), [run detail](2026-12-06-m13-broken-origin-amd64-classic-run-detail.json), [recovery detail](2026-12-06-m13-broken-origin-amd64-classic-recovery-detail.json); artifact `16023781248` | `5e8622a29c111bd3b6b6c8c712189dccdf18fb1a5ddea1f95dce3451cbecda06` | `c2e6f9b6d04087a0caa0cca8cbce379e60836e271e8c67a93cfb0f429c53219a` | `4a3cfce0f368fa01f87a00937800850caa6d0f8e359b0917b90adb3007f9c271` | `7cf8c96bd1cf8398391ab5d6007359eab029dc0497e9182d40afed34eb3fc9b5` |
+| [Containerd case](2026-12-06-m13-broken-origin-amd64-containerd-schema2.json), [run detail](2026-12-06-m13-broken-origin-amd64-containerd-run-detail.json), [recovery detail](2026-12-06-m13-broken-origin-amd64-containerd-recovery-detail.json); artifact `16024325330` | `9b8c67ae6fee89ddfc05d1fce3d121a28424c1d9f87a69d8071dc65eeec271a9` | `30c8b42f4b878a2a81e6855460a5c7e838a243a20814002d893eb52bf04bcfde` | `bb90e967f5482fb028a23f180f3f14c7853eab78bca319c119e53f3d6d21447f` | `c3f31f186bf02a146bd6939ce783326faaf737a44547a7bc50963de9be1831e7` |
+
+Independent reconstruction from each artifact's public receipts matched its
+schema-2 and recovery detail JSON apart from the generated finish timestamp.
+The held source returned a cached signed `/up` response without the required
+proof while normal `/up` remained in maintenance. Restoring the original
+proxy configuration allowed explicit recovery of the same operation, with
+unchanged archive custody and migration receipt. Five target roles, nine
+source-matched data invariants, authenticated private WSS, and user-session
+broadcast authorization passed. Each exact retained source archive was then
+ordinarily restored on a distinct empty VM, followed by a cold boot with a
+changed boot ID. Nine invariants, WSS, and support checks passed after boot.
+Both local case issue lists are empty. The full updater validator exits `2`
+for unrelated matrix gaps. Private handoffs, full logs, and VM disks remain
+outside the repository. Both stale-service jobs in the same run failed at
+the held probe before public artifacts and are excluded from this proposal.
+
 ## December 6, 2026: AMD64/classic M08 long jobs — proposed fifty-fifth of 100
 
 The [successful KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47723839673)
