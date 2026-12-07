@@ -7,6 +7,16 @@ upgrades the published helper to 0.11.1, and plans published v1.7.2. The
 worktree only supplies qualification code; it is never mounted into the guest
 as application or helper code.
 
+The default `fault: all` dispatch runs all six store/fault combinations.
+Choosing `fault: stale` runs only the classic and containerd stale-service
+jobs, each with fresh guests. The selection is made in the workflow matrix;
+the main-only guard and evidence checks are the same for both choices. The
+first [six-case run](https://github.com/adamgreenwell/wayfindr/actions/runs/47733440038)
+passed both origin and both realtime cases, while both stale cases failed at
+the held probe before public artifacts. The bounded held-stage diagnostic is
+now merged; a new `stale` dispatch will exercise it without repeating the
+four passing cases.
+
 The three faults have separate boundaries:
 
 - `stale`: stop only the newly created target queue container during runtime
@@ -33,6 +43,6 @@ fixture source values, Caddy private state, protective archive, and handoff
 remain inside disposable guests and the private runner work directory. The
 schema-2 report is a **proposed single cell**: its local validator must have
 only the four expected global matrix issues, and the summary records zero
-accepted cases until evidence review. No M13 AMD64 VM run has been dispatched.
-After this harness merges and main CI passes, dispatch the six main-only jobs
-and review each cell's public receipts independently.
+accepted cases until evidence review. After this selector merges and main CI
+passes, dispatch only the stale jobs and review each public receipt
+independently. The failed original jobs add no cases.
