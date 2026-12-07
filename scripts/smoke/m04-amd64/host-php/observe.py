@@ -27,6 +27,50 @@ NAMES = {'conversations', 'local_attachments', 'remote_attachments',
          'encrypted_settings', 'application_key', 'erasure_tombstones',
          'installation_identity', 'tls_certificates', 'proxy_configuration'}
 HEX = re.compile(r'[0-9a-f]{64}\Z')
+COLD_BOOT_PHASES = {'preflight', 'fixture_inputs', 'fixture_verify',
+                    'fixture_snapshot', 'fixture_contract', 'host_binding',
+                    'tls_handshake', 'signed_origin', 'receipt'}
+COLD_BOOT_PHASE = 'preflight'
+
+
+def mark_cold_boot_phase(stage: str, phase: str) -> None:
+    """Track which part of the one existing read-only observation failed."""
+    global COLD_BOOT_PHASE
+    if stage == 'cold_boot':
+        COLD_BOOT_PHASE = phase
+
+
+def unique_object(pairs):
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError('duplicate_json_key')
+        value[key] = item
+    return value
+
+
+def cold_boot_reason(error: Exception) -> str:
+    """Return only a fixed phase or failed fixture check, never raw output."""
+    phase = COLD_BOOT_PHASE if COLD_BOOT_PHASE in COLD_BOOT_PHASES else 'preflight'
+    if phase == 'fixture_verify' and isinstance(error, subprocess.CalledProcessError):
+        raw = error.stdout
+        if type(raw) is bytes and len(raw) <= 8192:
+            try:
+                value = json.loads(raw, object_pairs_hook=unique_object)
+                checks = value.get('checks') if type(value) is dict else None
+                if (type(value) is dict and set(value) == {'stage', 'checks', 'passed'}
+                        and value['stage'] == 'restored' and value['passed'] is False
+                        and type(checks) is dict
+                        and set(checks) == NAMES - {'tls_certificates', 'proxy_configuration'}
+                        and all(type(item) is bool for item in checks.values())):
+                    failed = [name for name, passed in checks.items() if not passed]
+                    if len(failed) == 1:
+                        return 'fixture_verify_' + failed[0]
+                    if len(failed) > 1:
+                        return 'fixture_verify_multiple'
+            except (UnicodeError, ValueError, RecursionError):
+                pass
+    return phase + '_unavailable'
 
 
 def call(*args: str, timeout: int = 30) -> bytes:
@@ -62,18 +106,23 @@ def fixture(script: str, stage: str) -> dict:
 
 
 def observe(stage: str) -> None:
+    mark_cold_boot_phase(stage, 'preflight')
     if stage not in STAGES or env('APP_URL') != ORIGIN:
         raise ValueError('stage_or_origin_invalid')
     destination = PROOF / f'native-{stage}.json'
     if destination.exists():
         raise ValueError('stage_already_exists')
+    mark_cold_boot_phase(stage, 'fixture_inputs')
     private = json.loads((APP / 'storage/app/m01-private.json').read_text())
     key = base64.b64decode(private['run_key_b64'], validate=True)
     if len(key) != 32:
         raise ValueError('run_key_invalid')
     fixture_stage = 'restored' if stage == 'cold_boot' else stage
+    mark_cold_boot_phase(stage, 'fixture_verify')
     verified = fixture('m01-verify.php', fixture_stage)
+    mark_cold_boot_phase(stage, 'fixture_snapshot')
     snapshot = fixture('m01-snapshot.php', fixture_stage)
+    mark_cold_boot_phase(stage, 'fixture_contract')
     if verified.get('passed') is not True or set(verified.get('checks', {})) != NAMES - {'tls_certificates', 'proxy_configuration'}:
         raise ValueError('fixture_verification_failed')
     if not all(value is True for value in verified['checks'].values()) or set(snapshot.get('digests', {})) != set(verified['checks']):
@@ -81,6 +130,7 @@ def observe(stage: str) -> None:
     if not all(HEX.fullmatch(value) for value in snapshot['digests'].values()):
         raise ValueError('fixture_digest_shape_invalid')
 
+    mark_cold_boot_phase(stage, 'host_binding')
     root = Path('/usr/local/share/ca-certificates/wayfindr-m04-lab.crt').read_bytes()
     caddy = Path('/etc/caddy/Caddyfile').read_bytes()
     caddy_text = caddy.decode('utf-8')
@@ -94,6 +144,7 @@ def observe(stage: str) -> None:
                       'php_fastcgi unix//run/php/php8.4-fpm.sock'):
         if directive not in caddy_text:
             raise ValueError('host_proxy_route_invalid')
+    mark_cold_boot_phase(stage, 'tls_handshake')
     context = ssl.create_default_context()
     with socket.create_connection(('10.0.2.15', 8443), timeout=10) as connection:
         with context.wrap_socket(connection, server_hostname='10.0.2.15') as tls:
@@ -103,6 +154,7 @@ def observe(stage: str) -> None:
     leaf_sha = sha(leaf)
     root_sha = sha(root)
     root_der_sha = sha(ssl.PEM_cert_to_DER_cert(root.decode('ascii')))
+    mark_cold_boot_phase(stage, 'signed_origin')
     response = call('curl', '--noproxy', '*', '--fail', '--silent', '--show-error',
                     '--max-time', '15', '--output', '/dev/null', '--write-out',
                     '%{http_code} %{ssl_verify_result}', ORIGIN + '/up').decode()
@@ -121,6 +173,7 @@ def observe(stage: str) -> None:
         'count': 4, 'verified': True}
     if set(invariants) != NAMES:
         raise ValueError('nine_invariants_missing')
+    mark_cold_boot_phase(stage, 'receipt')
     result = {
         'stage': stage,
         'machine_id': Path('/etc/machine-id').read_text().strip(),
@@ -174,6 +227,8 @@ if __name__ == '__main__':
             raise ValueError('usage')
         print(json.dumps({'verified': True, 'action': sys.argv[1]}))
     except Exception as error:
+        if len(sys.argv) == 2 and sys.argv[1] == 'cold_boot':
+            print('M04_HOST_OBSERVE_REASON ' + cold_boot_reason(error), file=sys.stderr)
         print(json.dumps({'verified': False, 'reason': str(error) if isinstance(error, ValueError)
                           else 'observation_unavailable'}), file=sys.stderr)
         raise SystemExit(1)

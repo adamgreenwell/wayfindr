@@ -40,3 +40,13 @@ After a successful workflow, review each job log and bounded receipt against
 the actual run, independently confirm restore and cold-boot behavior, then
 commit the verified evidence and update the matrix in a separate change. No
 matrix cell is accepted by this harness PR.
+
+The [last seven-owner run](https://github.com/adamgreenwell/wayfindr/actions/runs/47744180763)
+passed the host-PHP ordinary restore and preboot checks, then failed its
+`restored_data` observation after a cold boot. Its public artifact retained
+only the source receipt, so the cause is unknown and neither M04 cell counts.
+The next run projects one fixed `M04_HOST_OBSERVE_REASON` from the already-run
+postboot read-only observation. A valid failed fixture reply may identify only
+an allowlisted check; other failures identify only their fixed observation
+phase. Raw fixture output and the full log remain inside the disposable guest.
+The diagnostic does not retry the observation or change the original failure.
