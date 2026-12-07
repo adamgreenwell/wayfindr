@@ -10,8 +10,12 @@ as application or helper code.
 The default `fault: all` dispatch runs all six store/fault combinations.
 Choosing `fault: stale` runs only the classic and containerd stale-service
 jobs, each with fresh guests. The selection is made in the workflow matrix;
-the main-only guard and evidence checks are the same for both choices. The
-first [six-case run](https://github.com/adamgreenwell/wayfindr/actions/runs/47733440038)
+the main-only guard and evidence checks are the same for both choices.
+The `store: both` default preserves that matrix. Choosing `store: classic` or
+`store: containerd` limits either fault choice to one store, so `fault: stale`
+with one store dispatches one diagnostic job.
+
+The first [six-case run](https://github.com/adamgreenwell/wayfindr/actions/runs/47733440038)
 passed both origin and both realtime cases, while both stale cases failed at
 the held probe before public artifacts. The bounded held-stage diagnostic is
 now merged; a new `stale` dispatch will exercise it without repeating the

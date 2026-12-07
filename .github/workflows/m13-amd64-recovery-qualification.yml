@@ -3,6 +3,11 @@ name: M13 AMD64 recovery qualification
 on:
   workflow_dispatch:
     inputs:
+      store:
+        description: Docker image store to exercise
+        type: choice
+        options: [both, classic, containerd]
+        default: both
       fault:
         description: Faults to exercise
         type: choice
@@ -22,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        store: [classic, containerd]
+        store: ${{ fromJSON(inputs.store == 'classic' && '["classic"]' || inputs.store == 'containerd' && '["containerd"]' || '["classic","containerd"]') }}
         fault: ${{ fromJSON(inputs.fault == 'stale' && '["stale"]' || '["stale","origin","realtime"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
