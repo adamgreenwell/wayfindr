@@ -37,13 +37,15 @@ HTTP, and terminal-state codes leave the guest. The raw subprocess output,
 cookies, operation IDs and helper journal stay private. An ambiguous failed
 Plan is not retried on the same VM.
 
-The earlier protected operation retains its stopped source-image backup
-one-off for archive custody. Cleanup binds that one-off to the same operation
-and checked archive digest, then removes only the separately captured stopped
-target-image assessment one-off. The five serving source container IDs and
-the backup one-off stay unchanged, and any additional one-off among those
-five source roles refuses the case. The public cleanup receipt names both
-bound one-offs and states that no unrecognized source-role one-off was present.
+The earlier protected operation leaves a stopped source-image backup one-off.
+Cleanup binds it to the same operation and checked archive digest, then removes
+the separately captured stopped target-image assessment one-off. After checking
+that the archive and source roles survived, it removes only that exact stopped
+backup one-off. It verifies the archive again and requires exactly the same five
+serving source container IDs with no one-offs before the published observer's
+Plan snapshot. The public cleanup receipt records both removed one-offs and
+their checked identities; later M10 steps use the archive and receipt, not a
+live backup one-off.
 
 For both held one-offs, the PostgreSQL lock waiter must come from that exact
 container's inspected address on its shared database network. The assessment
