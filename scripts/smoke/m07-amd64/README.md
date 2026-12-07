@@ -7,9 +7,12 @@ installs the exact published `v1.7.0` release, enrolls the published helper,
 and updates to published `v1.7.1`. It reuses the M01 source fixture, observer,
 offsite protective archive, independent fresh restore VM and cold-boot checks.
 
-The default `kind: all` dispatch runs all four store/request combinations.
-Choosing `kind: conflict` runs only the two conflicting-operation stores with
-fresh guests; the main-only guard and all evidence checks are unchanged. In
+The default `store: both` and `kind: all` dispatch runs all four store/request
+combinations. Choosing `kind: conflict` with both stores runs the two missing
+conflicting-operation cases with fresh guests. Selecting `store: classic` or
+`store: containerd` limits either kind choice to that store, so `kind: conflict`
+with one store dispatches one qualification job. The main-only guard and all
+evidence checks are unchanged. In
 [the first four-case run](https://github.com/adamgreenwell/wayfindr/actions/runs/47734210297),
 both duplicate jobs passed and were independently audited in
 [PR #1387](https://github.com/adamgreenwell/wayfindr/pull/1387). That evidence
