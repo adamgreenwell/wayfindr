@@ -8,18 +8,41 @@ import sys
 import time
 import uuid
 
+capture_stage = 'inputs'
+
+
+def bounded_exception(exc_type, exc, traceback):
+    # The traceback stays in the private guest log. Only fixed codes may be
+    # relayed by run-source.sh to the public workflow log.
+    exception = exc_type.__name__
+    if exception not in {
+        'AssertionError', 'AttributeError', 'CalledProcessError',
+        'FileNotFoundError', 'JSONDecodeError', 'KeyError', 'OSError',
+        'PermissionError', 'TimeoutExpired', 'TypeError', 'ValueError',
+    }:
+        exception = 'Other'
+    print(f'M05_CAPTURE_STAGE {capture_stage} exception={exception}',
+          file=sys.stderr, flush=True)
+    sys.__excepthook__(exc_type, exc, traceback)
+
+
+sys.excepthook = bounded_exception
+
 assert len(sys.argv) == 3 and sys.argv[1] in {'metadata', 'pull'}
 kind, operation_id = sys.argv[1:]
 assert str(uuid.UUID(operation_id)) == operation_id
 proof = Path('/var/tmp/wayfindr-m01-proof')
 read = lambda name: json.loads((proof / name).read_text())
 pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())['patch']
+capture_stage = 'source_snapshot'
 before = read('native-before.json')
 stage = 'after_metadata' if kind == 'metadata' else 'after_pull'
 after = read('native-' + stage + '.json')
+capture_stage = 'source_roles'
 roles_before = read('source-roles-before.json')['roles']
 roles_after = read('source-roles-' + stage + '.json')['roles']
 assert roles_before == roles_after and len(roles_after) == 5
+capture_stage = 'source_snapshot'
 assert before['machine_id'] == after['machine_id']
 assert before['app_snapshot']['all_nine_verified'] and after['app_snapshot']['all_nine_verified']
 assert before['host_default_tls_verified'] and after['host_default_tls_verified']
@@ -28,6 +51,7 @@ for name, value in before['app_snapshot']['invariants'].items():
     assert value['run_hmac'] == after['app_snapshot']['invariants'][name]['run_hmac'], name
 
 terminal = {'blocked'} if kind == 'metadata' else {'failed_safe'}
+capture_stage = 'operation_status'
 for _ in range(180):
     status = json.loads(subprocess.check_output(
         ['/usr/local/bin/wayfindr-updater', 'status', '--operation', operation_id, '--json'],
@@ -41,6 +65,7 @@ for _ in range(180):
 else:
     raise ValueError('fault_operation_unsettled')
 
+capture_stage = 'operation_identity'
 assert status['helper_version'] == '0.11.0'
 assert op['operation_id'] == operation_id and op['release_tag'] == pair['target_tag']
 assert op['executor_generation'] == status['generation']
@@ -51,8 +76,10 @@ projected = {key: op[key] for key in keys}
 projected['requested_tag'] = op['release_tag']
 projected['apply'] = None
 projected['protection'] = None
+capture_stage = 'archive_absent'
 assert not (Path('/var/lib/wayfindr-updater/protection') / operation_id / 'archive.tar.gz').exists()
 if kind == 'metadata':
+    capture_stage = 'metadata_denial'
     assert not (proof / 'operator-metadata/start-request-id.txt').exists()
     denial = read('metadata-denial.json')
     assert denial['direct_denial_exit'] == 7 and denial['transport_denial_observed'] is True
@@ -68,10 +95,12 @@ if kind == 'metadata':
            'source_role_ids': roles_after, 'source_serving_verified': True}
     path = proof / 'metadata-refusal.json'
 else:
+    capture_stage = 'start_receipt'
     start_id = (proof / 'operator-pull/start-request-id.txt').read_text()
     assert str(uuid.UUID(start_id)) == start_id
     start_response = read('operator-pull/start-response.json')
     assert start_response['snapshot']['operation']['operation_id'] == operation_id
+    capture_stage = 'pull_denial'
     denial = read('pull-denial.json')
     assert denial['target_uncached'] is True and denial['direct_pull_denied'] is True
     after_start = read('pull-after-start-uncached.json')
@@ -80,11 +109,13 @@ else:
         'operation_id': operation_id, 'phase': 'failed_safe',
         'checkpoint': 'previous_serving_verified',
         'proxy_enabled_at_observation': True, 'target_uncached_after_start': True}
+    capture_stage = 'pull_operation'
     assert op['phase'] == 'failed_safe' and op['checkpoint'] == 'previous_serving_verified'
     assert op['error'] == 'artifact_verification_failed' and op['plan_id'] is not None
     assert op['source'] == {'version': pair['source_tag'][1:], 'commit': pair['source_commit']}
     assert op['target'] == {'tag': pair['target_tag'], 'version': pair['target_tag'][1:],
                             'commit': pair['target_commit'], 'image_digest': pair['target_index']}
+    capture_stage = 'protection'
     protection = op['protection']
     assert isinstance(protection, dict)
     assert protection['phase'] == 'resuming'
@@ -93,6 +124,7 @@ else:
     assert all(protection[key] is None for key in
                ('archive_sha256', 'manifest_sha256', 'archive_bytes',
                 'offsite_uploaded', 'offsite_verification'))
+    capture_stage = 'apply'
     apply = op['apply']
     assert apply['phase'] == 'fallback' and apply['error'] == 'artifact_verification_failed'
     assert apply['migration_started'] is False and apply['migration_verified'] is False
@@ -116,6 +148,7 @@ else:
                 'offsite_uploaded', 'offsite_verification')},
            'source_role_ids': roles_after, 'source_serving_verified': True}
     path = proof / 'pull-refusal.json'
+capture_stage = 'receipt_write'
 assert not path.exists()
 path.write_text(json.dumps(out, sort_keys=True, indent=2) + '\n')
 print(json.dumps({'kind': out['kind'], 'phase': op['phase'],

@@ -100,6 +100,21 @@ class M05PlanDiagnosticsTest(unittest.TestCase):
                 self.assertNotIn('private role inspection detail', result.stderr)
                 self.assertIn('private role inspection detail', private_log)
 
+    def test_capture_pull_reports_only_fixed_stage_and_exception(self):
+        result, private_log = self.run_failed_step('m05_capture_pull', [
+            'M05_CAPTURE_STAGE protection exception=AssertionError',
+            'M05_CAPTURE_STAGE private_secret exception=AssertionError',
+            'M05_CAPTURE_STAGE apply exception=private_secret',
+            'private operation status and request ID',
+        ])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('M05_CAPTURE_STAGE protection exception=AssertionError',
+                      result.stderr)
+        self.assertIn('m05_capture_pull (unknown, exit 1)', result.stderr)
+        self.assertNotIn('private_secret', result.stderr)
+        self.assertNotIn('private operation status', result.stderr)
+        self.assertIn('private operation status', private_log)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -231,6 +231,10 @@ PY
         grep -E '^M06_CAPTURE_STAGE (inputs|proof_inputs|source_roles|source_snapshot|support_wss|fault_injection|ordinary_backups|operation_status|operation_identity|protection|apply|start_receipt|receipt_write)$' \
             "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m05_capture_metadata || "$name" == m05_capture_pull ]]; then
+        grep -E '^M05_CAPTURE_STAGE (inputs|source_snapshot|source_roles|operation_status|operation_identity|archive_absent|metadata_denial|start_receipt|pull_denial|pull_operation|protection|apply|receipt_write) exception=(AssertionError|AttributeError|CalledProcessError|FileNotFoundError|JSONDecodeError|KeyError|OSError|PermissionError|TimeoutExpired|TypeError|ValueError|Other)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"
 }
