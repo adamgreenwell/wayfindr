@@ -8,6 +8,31 @@ import json
 from pathlib import Path
 import uuid
 
+
+def verified_target_wss(root: Path) -> dict:
+    """Require the bounded private WSS observation from the updated source."""
+    value = json.loads((root / 'updated-source-wss.json').read_text())
+    checks = ('configured_wss', 'private_subscription_authenticated',
+              'published_nonce_received', 'peer_verification')
+    assert type(value) is dict and set(value) == {
+        'stage', 'user_session_broadcast_authorization_covered', *checks}
+    assert value['stage'] == 'updated_source'
+    assert all(value[key] is True for key in checks)
+    assert value['user_session_broadcast_authorization_covered'] is False
+    return value
+
+
+def bind_m15_target_wss(root: Path, scenario: dict, receipts: tuple, sha_many) -> None:
+    """Bind the post-update private WSS receipt to target serving."""
+    value = verified_target_wss(root)
+    name = 'updated-source-wss.json'
+    scenario['observer_receipt_sha256'] = sha_many(*(receipts + (name,)))
+    scenario['serving']['observer_receipt_sha256'] = sha_many(
+        'native-after.json', 'source-projection.json', name)
+    scenario['serving']['realtime_verified'] = all(value[key] for key in
+        ('configured_wss', 'private_subscription_authenticated',
+         'published_nonce_received', 'peer_verification'))
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--evidence-dir', type=Path, required=True)
 parser.add_argument('--template', type=Path, required=True)
@@ -393,6 +418,8 @@ else:
         scenario['journey_before']={key: pre[key] for key in ('operation_id','plan_id','request_id','revision')}
         scenario['serving']['observer_receipt_sha256']=sha_many(
             'native-after.json','source-projection.json','updated-source-wss.json')
+    if span == 'm15':
+        bind_m15_target_wss(root, scenario, scenario_receipts, sha_many)
 
 out=args.output
 assert not out.exists()

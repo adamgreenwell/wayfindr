@@ -459,7 +459,7 @@ elif [[ $span == m14 ]]; then
 elif [[ $span == m15 ]]; then
   source_receipts+=(target-image.json helper-upgrade.json m15-old-journal-before.json
     m15-upgrade-complete.json m15-old-journal-after.json m15-helper-provenance.json native-after_fault.json
-    support-loop-updated_source.json)
+    support-loop-updated_source.json updated-source-wss.json)
 elif [[ $span == duplicate || $span == conflict ]]; then
   source_receipts+=(target-image.json native-after_fault.json source-roles-before.json
     source-roles-after_fault.json support-loop-refused_source.json refused-source-wss.json

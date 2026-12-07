@@ -376,7 +376,7 @@ if [[ $release_span == m14 ]]; then
     run_step m14_browser_auth_updated python3 /root/m14-amd64/browser-auth.py \
         updated_source --base "$origin"
 fi
-if [[ $release_span == network || $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
+if [[ $release_span == network || $release_span == stale || $release_span == origin || $release_span == realtime || $release_span == m15 ]]; then
     run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source
 fi
 run_step snapshot_after python3 "$harness/collect-stage.py" after

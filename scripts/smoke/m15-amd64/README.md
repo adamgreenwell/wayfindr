@@ -24,6 +24,11 @@ required. Only bounded hashes, fixed codes, release identities, and synthetic
 operation IDs leave the guests. Passwords, sessions, raw journals, helper
 credentials, keys, attachments, and the archive stay private.
 
+The updated source must prove an authenticated private WSS subscription and
+published nonce after the target is serving. Its bounded receipt is validated
+and hashed into both the M15 scenario and target-serving evidence. The restore
+VM's separate WSS proof remains required.
+
 `new_app_old_helper` remains blocked. Every published app with a managed
 updater contract through v1.7.2 requires protocol 1 and helper 0.4.0 or newer;
 0.4.0 is the first published helper. A synthetic 0.3.0 helper, hand-replaced
