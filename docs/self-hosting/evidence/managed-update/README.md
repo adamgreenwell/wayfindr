@@ -22,6 +22,18 @@ The #1406 acceptance is bound to its exact merged-main commit
 The #1422 acceptance is bound to its exact merged-main commit
 `ab4de1e77b47b9be89f5b4f0ff43e469ff1f1c0c` and the separate push CI above.
 
+The fresh [M06 AMD64/classic disk-failure run](https://github.com/adamgreenwell/wayfindr/actions/runs/47803756299)
+on exact main `2237e8cd92bbaa4916ee0edc50e78bc142f780fa` passed observer
+adoption at 10:52:11 UTC, then stopped at the anonymous metadata-budget gate
+at 11:26:43 UTC. It produced no public artifact and reached neither Plan nor
+Start, so it adds no matrix cell. The roughly 34-minute interval is consistent
+with the gate's single bounded reset wait, but the public `budget_unverified`
+result cannot establish whether the second probe was invalid or still below
+the reserved floor. A subsequent M06-only diagnostic emits fixed context,
+first-probe, reset-wait, and second-probe reason codes without publishing
+headers, counters, or private guest logs. It does not retroactively resolve
+this run's cause.
+
 The generated reports retain their captured `evidence_review_pending: true`,
 `managed_update_cases_added: 0`, and `full_matrix_complete: false` fields;
 this later ledger acceptance does not rewrite those immutable receipts. Twelve
