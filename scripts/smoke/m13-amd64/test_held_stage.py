@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -56,21 +57,24 @@ class HeldStageTests(unittest.TestCase):
                          'M13_HELD_STAGE status_poll\n')
         self.assertEqual(public_marker(private.getvalue() +
                                        'M13_HELD_DIAG reason=private-operation-detail '
-                                       'class=RuntimeError watcher=absent\n',
+                                       'class=RuntimeError gate=absent\n',
                                        'M13_HELD_DIAG'),
                          'M13_HELD_DIAG reason=status_call_error '
-                         'class=RuntimeError watcher=absent\n')
+                         'class=RuntimeError gate=absent\n')
 
-    def test_terminal_status_reports_fixed_phase_and_watcher_custody(self):
+    def test_terminal_status_reports_fixed_phase_and_queue_gate_custody(self):
         spec = importlib.util.spec_from_file_location('m13_fault_terminal', PROBE)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         module.status = lambda _operation: {'operation': {'phase': 'succeeded'}}
+        module.import_queue_gate_receipts = Mock()
         with tempfile.TemporaryDirectory() as directory:
             module.PROOF = Path(directory)
-            (module.PROOF / 'm13-watcher-ready').write_text('ready\n')
-            (module.PROOF / 'm13-queue-stop-intent.json').write_text('{}\n')
-            (module.PROOF / 'm13-queue-stopped.json').write_text('{}\n')
+            module.GATE = module.PROOF / 'gate'
+            module.GATE.mkdir()
+            (module.GATE / 'operation').write_text('00000000-0000-4000-8000-000000000000\n')
+            (module.GATE / 'm13-queue-stop-intent.json').write_text('{}\n')
+            (module.GATE / 'm13-queue-stopped.json').write_text('{}\n')
             private = io.StringIO()
             with redirect_stderr(private):
                 try:
@@ -79,7 +83,8 @@ class HeldStageTests(unittest.TestCase):
                     module.failed_held(type(error), error, error.__traceback__)
             self.assertEqual(public_marker(private.getvalue(), 'M13_HELD_DIAG'),
                              'M13_HELD_DIAG reason=terminal_succeeded '
-                             'class=RuntimeError watcher=stopped\n')
+                             'class=RuntimeError gate=stopped\n')
+            module.import_queue_gate_receipts.assert_not_called()
 
     def test_invalid_status_shape_reports_exception_class_without_value(self):
         spec = importlib.util.spec_from_file_location('m13_fault_shape', PROBE)
@@ -96,7 +101,7 @@ class HeldStageTests(unittest.TestCase):
                     module.failed_held(type(error), error, error.__traceback__)
         self.assertEqual(public_marker(private.getvalue(), 'M13_HELD_DIAG'),
                          'M13_HELD_DIAG reason=status_shape_error '
-                         'class=KeyError watcher=absent\n')
+                         'class=KeyError gate=absent\n')
         self.assertNotIn('private-token', public_marker(private.getvalue(),
                                                       'M13_HELD_DIAG'))
 
