@@ -9,6 +9,11 @@ import sys
 IMAGE = 'wayfindr-local:m04-source'
 EXPECTED_COMMAND = ['php', 'artisan', 'reverb:start', '--host=0.0.0.0', '--port=8080']
 CONTAINER_ID = re.compile(r'[a-f0-9]{64}\Z')
+DENIAL = re.compile(r'(?:permission denied|operation not permitted)\b', re.IGNORECASE)
+COMPOSE = (
+    'docker', 'compose', '--env-file', '/opt/wayfindr/.env',
+    '-f', '/opt/wayfindr/compose.yml',
+)
 
 
 def run(*args, timeout=10):
@@ -29,10 +34,12 @@ def classify(message):
     if 'exec format error' in value:
         return 'exec_format'
     if ('permission denied' in value or 'operation not permitted' in value):
-        if 'exec:' in value or 'entrypoint' in value:
-            return 'exec_permission'
-        if '/storage/' in value or '/bootstrap/cache' in value:
+        target = permission_target(message)
+        if target == 'storage':
             return 'storage_permission'
+        if (target in {'entrypoint', 'env_interpreter', 'bash_interpreter',
+                       'web_binary', 'php_binary', 'artisan'} or 'exec:' in value):
+            return 'exec_permission'
         return 'permission'
     if ('no such file or directory' in value or 'not found' in value):
         if 'entrypoint' in value or 'exec:' in value:
@@ -45,6 +52,55 @@ def classify(message):
             or 'in connection.php line' in value):
         return 'application_error'
     return 'other'
+
+
+def permission_target(message):
+    """Map the denied operand to a fixed public category, never its path."""
+    saw_denial = False
+    for line in message.splitlines():
+        match = DENIAL.search(line)
+        if not match:
+            continue
+        saw_denial = True
+        # Bash may say "entrypoint: line N: exec: php: cannot execute:
+        # Permission denied". Strip the explanation, then use only the last
+        # colon-delimited operand, never the shell/entrypoint prefix.
+        prefix = line[:match.start()].rstrip()
+        if not prefix.endswith(':'):
+            continue
+        segments = [part.strip() for part in prefix[:-1].split(':') if part.strip()]
+        if segments and segments[-1].lower() == 'cannot execute':
+            segments.pop()
+        if not segments:
+            continue
+        tokens = segments[-1].split()
+        if not tokens:
+            continue
+        operand = tokens[-1]
+        operand = operand.strip('"\'').lower()
+        name = operand.rsplit('/', 1)[-1]
+        if ('/storage/' in operand or operand.startswith('storage/')
+                or '/bootstrap/cache' in operand):
+            return 'storage'
+        if name == 'wayfindr-entrypoint':
+            return 'entrypoint'
+        if name == 'env':
+            return 'env_interpreter'
+        if name in {'bash', 'sh'}:
+            return 'bash_interpreter'
+        if name == 'frankenphp':
+            return 'web_binary'
+        if name == 'artisan':
+            return 'artisan'
+        if name == 'php':
+            return 'php_binary'
+    return 'other' if saw_denial else 'none'
+
+
+def probe_result(result):
+    if result is None:
+        return 'unavailable'
+    return 'passed' if result.returncode == 0 else 'failed'
 
 
 def inspect_one(target):
@@ -68,7 +124,14 @@ def report():
         'image_architecture': 'unavailable',
         'state_error_class': 'unavailable',
         'reverb_log_class': 'unavailable',
+        'reverb_permission_target': 'unavailable',
+        'web_log_class': 'unavailable',
+        'web_permission_target': 'unavailable',
         'php_probe': 'unavailable',
+        'entrypoint_executable': 'unavailable',
+        'image_entrypoint_probe': 'unavailable',
+        'bash_probe': 'unavailable',
+        'mounted_storage_probe': 'unavailable',
     }
     ids = run(
         'docker', 'ps', '-aq', '--no-trunc',
@@ -96,6 +159,37 @@ def report():
         receipt['php_probe'] = (
             'passed' if probe is not None and probe.returncode == 0 else 'failed'
         )
+        mode = run(
+            'docker', 'run', '--rm', '--pull', 'never', '--entrypoint', 'php',
+            IMAGE, '-r',
+            'exit(is_executable("/usr/local/bin/wayfindr-entrypoint") ? 0 : 1);',
+            timeout=20,
+        )
+        if mode is not None:
+            receipt['entrypoint_executable'] = (
+                'yes' if mode.returncode == 0 else
+                'no' if mode.returncode == 1 else 'unavailable'
+            )
+        # This uses only the image's disposable filesystem. The live Compose
+        # volume is never attached to an entrypoint that can mkdir in storage.
+        receipt['image_entrypoint_probe'] = probe_result(run(
+            'docker', 'run', '--rm', '--pull', 'never',
+            '--env', 'WAYFINDR_AUTO_MIGRATE=0', IMAGE, '/usr/bin/true',
+            timeout=20,
+        ))
+        receipt['bash_probe'] = probe_result(run(
+            'docker', 'run', '--rm', '--pull', 'never', '--entrypoint', 'bash',
+            IMAGE, '-c', 'exit 0', timeout=20,
+        ))
+        receipt['mounted_storage_probe'] = probe_result(run(
+            *COMPOSE, 'run', '--rm', '--no-deps', '-T',
+            '--entrypoint', 'php', 'reverb', '-r',
+            'exit(is_dir("/app/apps/server/storage") && '
+            'is_writable("/app/apps/server/storage") && '
+            'is_writable("/app/apps/server/storage/framework/cache") && '
+            'is_writable("/app/apps/server/bootstrap/cache") ? 0 : 1);',
+            timeout=30,
+        ))
     if container is None:
         return receipt
 
@@ -111,7 +205,22 @@ def report():
     receipt['state_error_class'] = classify(str(state.get('Error') or ''))
     logs = run('docker', 'logs', '--tail', '100', candidates[0])
     if logs is not None:
-        receipt['reverb_log_class'] = classify(logs.stdout + logs.stderr)
+        output = logs.stdout + logs.stderr
+        receipt['reverb_log_class'] = classify(output)
+        receipt['reverb_permission_target'] = permission_target(output)
+    web = run(
+        'docker', 'ps', '-aq', '--no-trunc',
+        '--filter', 'label=com.docker.compose.project=wayfindr-self-hosting',
+        '--filter', 'label=com.docker.compose.service=web',
+    )
+    if web is not None and web.returncode == 0:
+        web_ids = web.stdout.splitlines()
+        if len(web_ids) == 1 and CONTAINER_ID.fullmatch(web_ids[0]):
+            web_logs = run('docker', 'logs', '--tail', '100', web_ids[0])
+            if web_logs is not None:
+                output = web_logs.stdout + web_logs.stderr
+                receipt['web_log_class'] = classify(output)
+                receipt['web_permission_target'] = permission_target(output)
     return receipt
 
 
