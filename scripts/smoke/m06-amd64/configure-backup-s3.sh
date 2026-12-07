@@ -76,4 +76,25 @@ docker compose --env-file .env -f compose.yml exec -T web php -r '
     }
     exit($client->doesBucketExistV2($disk["bucket"]) ? 0 : 1);
 ' </dev/null
+# HeadBucket only proves the endpoint accepts bucket metadata. Exercise the
+# published Laravel backup disk's exact stream/write/read/delete adapter before
+# either ordinary or protective backup. The shared M03 library uses one fresh,
+# bounded disposable object and never reads an existing backup on this path.
+web=wayfindr-self-hosting-web-1
+docker cp /root/m06-amd64/backup-disk-preflight.php "$web:/tmp/backup-disk-preflight.php"
+docker cp /root/m06-amd64/probe-backup-s3-lib.php "$web:/tmp/probe-backup-s3-lib.php"
+docker exec -u 0:0 "$web" chmod 0644 /tmp/backup-disk-preflight.php /tmp/probe-backup-s3-lib.php
+if probe=$(docker exec -w /app/apps/server "$web" php /tmp/backup-disk-preflight.php "$gateway" \
+    2>"$proof/backup-s3-preflight-private.log"); then
+    probe_status=0
+else
+    probe_status=$?
+fi
+if [[ $probe =~ ^M06_BACKUP_S3_PREFLIGHT\ config=(match|mismatch|unknown)\ prefix=(match|mismatch|unknown)\ write=(true|false|unknown)\ exists=(present|missing|unknown)\ read=(match|mismatch|skipped)\ cleanup=(removed|left|not_needed|unknown)$ ]]; then
+    printf '%s\n' "$probe"
+else
+    printf '%s\n' 'M06_BACKUP_S3_PREFLIGHT unavailable'
+fi
+test "$probe_status" -eq 0
+test "$probe" = 'M06_BACKUP_S3_PREFLIGHT config=match prefix=match write=true exists=present read=match cleanup=removed'
 echo 'Separate ordinary backup S3 endpoint ready.'

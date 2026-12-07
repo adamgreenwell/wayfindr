@@ -6,6 +6,17 @@ umask 077
 diagnostic_stage=inputs
 ordinary_backup_failure() {
     local code=$?
+    trap - ERR
+    if [[ $diagnostic_stage == backup_command ]]; then
+        # The command output and any private offsite details remain in the
+        # guest. Classify only the original failed command's untouched log.
+        local reason
+        reason=$(python3 /root/m06-amd64/classify-backup-command.py \
+            "$proof/ordinary-backup-$stage-private.log" 2>/dev/null) || reason='M06_BACKUP_REASON command_failure'
+        if [[ $reason =~ ^M06_BACKUP_REASON\ (offsite_upload|managed_update_busy|database_dump|destination|archive|attachment|post_archive|backup_body_unclassified|backup_preflight|command_failure)$ ]]; then
+            printf '%s\n' "$reason" >&2
+        fi
+    fi
     printf 'M06_ORDINARY_BACKUP_STAGE %s\n' "$diagnostic_stage" >&2
     exit "$code"
 }
