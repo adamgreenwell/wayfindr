@@ -15,7 +15,8 @@ function m04BackupReadbackReason(Throwable $error): string
 {
     $allowed = [
         'invalid_input', 'local_archive_unavailable', 'remote_s3_unavailable',
-        'object_missing', 'remote_read_failed', 'bytes_mismatch', 'unknown',
+        'object_missing', 'remote_read_failed', 'bytes_mismatch',
+        'verifier_internal_failure',
     ];
 
     if ($error instanceof M04BackupReadbackFailure
@@ -23,7 +24,7 @@ function m04BackupReadbackReason(Throwable $error): string
         return $error->reason;
     }
 
-    return 'unknown';
+    return 'verifier_internal_failure';
 }
 
 /**

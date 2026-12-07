@@ -1,15 +1,24 @@
 #!/usr/bin/env bash
 # Source from verify-after-boot.sh so log lifecycle and failure handling stay testable.
 
+m04_readback_fallback=unknown
+
 m04_host_postboot_on_exit() {
     local code=$?
     if (( code != 0 )); then
         if [[ $stage == offsite_archive_readback ]]; then
             local reason
             reason=$(bash "$HOST_HARNESS/emit-backup-readback-reason.sh" \
-                "$HOST_PROOF/logs/boot-backup-readback.log" 2>/dev/null) || \
+                "$HOST_PROOF/logs/boot-backup-readback.log" \
+                "$m04_readback_fallback" 2>/dev/null) || \
                 reason='M04_BACKUP_READBACK_REASON unknown'
             case "$reason" in
+                'M04_BACKUP_READBACK_REASON key_unavailable'|\
+                'M04_BACKUP_READBACK_REASON verifier_failed_without_marker'|\
+                'M04_BACKUP_READBACK_REASON verifier_internal_failure'|\
+                'M04_BACKUP_READBACK_REASON source_receipt_invalid'|\
+                'M04_BACKUP_READBACK_REASON verifier_output_invalid'|\
+                'M04_BACKUP_READBACK_REASON final_bytes_mismatch'|\
                 'M04_BACKUP_READBACK_REASON invalid_input'|\
                 'M04_BACKUP_READBACK_REASON local_archive_unavailable'|\
                 'M04_BACKUP_READBACK_REASON remote_s3_unavailable'|\
@@ -26,18 +35,78 @@ m04_host_postboot_on_exit() {
 }
 
 m04_postboot_backup_readback() {
-    local key expected
+    local key expected expected_bytes actual actual_bytes size
     local readback_log="$HOST_PROOF/logs/boot-backup-readback.log"
+    local source_receipt="$HOST_PROOF/handoff/source-backup.json"
+    local verifier_output="$HOST_PROOF/boot-backup-readback.json"
+    local jq_log="$HOST_PROOF/logs/boot-backup-jq.log"
 
     # Drop any marker from an earlier invocation before the stage can emit one.
     (: >"$readback_log") 2>/dev/null || return
+    m04_readback_fallback=unknown
     stage=offsite_archive_readback
-    key=$(cat "$HOST_PROOF/handoff/backup-key.txt" 2>/dev/null) || return
+
+    if [[ ! -s $HOST_PROOF/handoff/backup-key.txt ]] ||
+        ! key=$(cat "$HOST_PROOF/handoff/backup-key.txt" 2>/dev/null) ||
+        [[ ! $key =~ ^[a-zA-Z0-9_./-]+$ ]]; then
+        m04_readback_fallback=key_unavailable
+        return 1
+    fi
+    size=$(python3 -c 'import os,sys; print(os.stat(sys.argv[1]).st_size)' \
+        "$source_receipt" 2>/dev/null) || {
+        m04_readback_fallback=source_receipt_invalid
+        return 1
+    }
+    if [[ ! $size =~ ^[0-9]+$ || $size -eq 0 || $size -gt 8192 ]] ||
+        ! jq -e -s 'length==1 and (.[0] | type=="object" and
+            .ordinary_command_exit==0 and .archive_version=="1.7.1" and
+            .local_remote_bytes_equal==true and
+            (.archive_sha256 | type=="string" and test("^[0-9a-f]{64}$")) and
+            (.archive_bytes | type=="number" and .>0 and .==floor))' \
+            "$source_receipt" >/dev/null 2>"$jq_log"; then
+        m04_readback_fallback=source_receipt_invalid
+        return 1
+    fi
+    expected=$(jq -er .archive_sha256 "$source_receipt" 2>"$jq_log") || {
+        m04_readback_fallback=source_receipt_invalid
+        return 1
+    }
+    expected_bytes=$(jq -er .archive_bytes "$source_receipt" 2>"$jq_log") || {
+        m04_readback_fallback=source_receipt_invalid
+        return 1
+    }
+
     (php8.4 /tmp/wayfindr-m04-fixture/verify-backup.php \
         "$HOST_PROOF/handoff/archive.tar.gz" "$key" \
-        >"$HOST_PROOF/boot-backup-readback.json" 2>"$readback_log") 2>/dev/null || return
-    expected=$(jq -er .archive_sha256 "$HOST_PROOF/handoff/source-backup.json" 2>/dev/null) || return
-    jq -e --arg expected "$expected" \
-        '.local_remote_bytes_equal==true and .archive_sha256==$expected' \
-        "$HOST_PROOF/boot-backup-readback.json" >/dev/null 2>"$HOST_PROOF/logs/boot-backup-jq.log" || return
+        >"$verifier_output" 2>"$readback_log") 2>/dev/null || {
+        m04_readback_fallback=verifier_failed_without_marker
+        return 1
+    }
+    size=$(python3 -c 'import os,sys; print(os.stat(sys.argv[1]).st_size)' \
+        "$verifier_output" 2>/dev/null) || {
+        m04_readback_fallback=verifier_output_invalid
+        return 1
+    }
+    if [[ ! $size =~ ^[0-9]+$ || $size -eq 0 || $size -gt 8192 ]] ||
+        ! jq -e -s 'length==1 and (.[0] | type=="object" and
+            (keys == ["archive_bytes", "archive_sha256", "local_remote_bytes_equal"]) and
+            .local_remote_bytes_equal==true and
+            (.archive_sha256 | type=="string" and test("^[0-9a-f]{64}$")) and
+            (.archive_bytes | type=="number" and .>0 and .==floor))' \
+            "$verifier_output" >/dev/null 2>"$jq_log"; then
+        m04_readback_fallback=verifier_output_invalid
+        return 1
+    fi
+    actual=$(jq -er .archive_sha256 "$verifier_output" 2>"$jq_log") || {
+        m04_readback_fallback=verifier_output_invalid
+        return 1
+    }
+    actual_bytes=$(jq -er .archive_bytes "$verifier_output" 2>"$jq_log") || {
+        m04_readback_fallback=verifier_output_invalid
+        return 1
+    }
+    if [[ $actual != "$expected" || $actual_bytes != "$expected_bytes" ]]; then
+        m04_readback_fallback=final_bytes_mismatch
+        return 1
+    fi
 }

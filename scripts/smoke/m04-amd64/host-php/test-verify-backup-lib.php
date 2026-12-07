@@ -71,8 +71,8 @@ try {
     expectReason('bytes_mismatch',
         static fn () => $verify($archive, 'safe/key',
             static fn (string $key): string => 'different bytes', $never, $never));
-    if (m04BackupReadbackReason(new RuntimeException('private fixture value')) !== 'unknown'
-        || m04BackupReadbackReason(new M04BackupReadbackFailure("private\nmarker")) !== 'unknown') {
+    if (m04BackupReadbackReason(new RuntimeException('private fixture value')) !== 'verifier_internal_failure'
+        || m04BackupReadbackReason(new M04BackupReadbackFailure("private\nmarker")) !== 'verifier_internal_failure') {
         throw new RuntimeException('private exception text could cross the boundary');
     }
     echo "M04 bounded backup readback failure injection passed.\n";
