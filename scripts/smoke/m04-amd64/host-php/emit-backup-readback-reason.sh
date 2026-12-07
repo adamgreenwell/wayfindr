@@ -8,6 +8,12 @@ import sys
 
 prefix = b'M04_BACKUP_READBACK_REASON '
 allowed = {
+    b'key_unavailable',
+    b'verifier_failed_without_marker',
+    b'verifier_internal_failure',
+    b'source_receipt_invalid',
+    b'verifier_output_invalid',
+    b'final_bytes_mismatch',
     b'invalid_input',
     b'local_archive_unavailable',
     b'remote_s3_unavailable',
@@ -17,8 +23,27 @@ allowed = {
     b'unknown',
 }
 reason = b'unknown'
+fallback = b'unknown'
 
-if len(sys.argv) == 2:
+if len(sys.argv) == 3:
+    try:
+        candidate = sys.argv[2].encode('ascii')
+        if candidate in allowed:
+            fallback = candidate
+    except UnicodeError:
+        pass
+
+# These labels come from wrapper gates after a successful verifier command,
+# or before it ran. A stray verifier-log marker cannot replace their result.
+wrapper_reasons = {
+    b'key_unavailable', b'source_receipt_invalid',
+    b'verifier_output_invalid', b'final_bytes_mismatch',
+}
+if fallback in wrapper_reasons:
+    sys.stdout.buffer.write(prefix + fallback + b'\n')
+    sys.exit(0)
+
+if len(sys.argv) in (2, 3):
     try:
         # A binary or oversized log is ambiguous and cannot provide a reason.
         with Path(sys.argv[1]).open('rb') as private_log:
@@ -28,6 +53,8 @@ if len(sys.argv) == 2:
                        if line.startswith(prefix) and line[len(prefix):] in allowed]
             if len(matches) == 1:
                 reason = matches[0]
+            elif len(matches) == 0:
+                reason = fallback
     except OSError:
         pass
 
