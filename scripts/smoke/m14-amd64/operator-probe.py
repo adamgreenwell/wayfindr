@@ -10,6 +10,7 @@ from pathlib import Path
 import secrets
 import ssl
 import subprocess
+import sys
 import time
 from urllib.error import HTTPError
 from urllib.parse import urlparse
@@ -18,6 +19,7 @@ from urllib.request import (build_opener, HTTPCookieProcessor, HTTPRedirectHandl
 from uuid import uuid4
 
 from response_audit import audit_body
+from diagnostics import EXPECTED, marker
 
 
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
@@ -73,6 +75,7 @@ class Client:
         self.password = (WORK / 'password.txt').read_text()
         self.context = ssl.create_default_context()
         self.opener = self.make_opener(self.cookies)
+        self.diagnostic_emitted = False
 
     def make_opener(self, jar):
         return build_opener(ProxyHandler({}), HTTPCookieProcessor(jar),
@@ -115,52 +118,76 @@ class Client:
 
     def refusal(self, name, path, expected_status, *, body=None, csrf=None,
                 reason=None, redirect=None, guest=False):
-        status, headers, raw = self.call(path, body, csrf, guest=guest)
-        assert status == expected_status, (name, status)
-        value = audit_body(raw, headers.get_content_type(), redirect=redirect is not None)
-        observed_reason = value.get('reason') if isinstance(value, dict) else None
-        if reason is not None:
-            assert observed_reason == reason, (name, observed_reason)
-        else:
-            assert observed_reason is None, (name, observed_reason)
-        location = urlparse(headers.get('Location', '')).path or None
-        if redirect is not None:
-            assert location == redirect, (name, location)
-        supplied_password = body.get('current_password', '') if isinstance(body, dict) else ''
-        secrets_to_check = [self.password, supplied_password, csrf or '',
-                            *(cookie.value for cookie in self.cookies)]
-        assert not any(needle and needle.encode() in raw for needle in secrets_to_check)
-        if redirect is None:
-            assert headers.get('Cache-Control', '').startswith('no-store')
-        result = {'status': status, 'reason': observed_reason if reason is not None else None,
-                  'public_body_sha256': hashlib.sha256(raw).hexdigest(),
-                  'public_body_redacted': True}
-        if redirect is not None:
-            result['redirect_path'] = location
-        return name, result
+        actual = None
+        check = 'transport'
+        try:
+            status, headers, raw = self.call(path, body, csrf, guest=guest)
+            actual = status
+            check = 'status'
+            assert status == expected_status, (name, status)
+            check = 'body'
+            value = audit_body(raw, headers.get_content_type(), redirect=redirect is not None)
+            observed_reason = value.get('reason') if isinstance(value, dict) else None
+            check = 'reason'
+            if reason is not None:
+                assert observed_reason == reason, (name, observed_reason)
+            else:
+                assert observed_reason is None, (name, observed_reason)
+            check = 'redirect'
+            location = urlparse(headers.get('Location', '')).path or None
+            if redirect is not None:
+                assert location == redirect, (name, location)
+            check = 'redaction'
+            supplied_password = body.get('current_password', '') if isinstance(body, dict) else ''
+            secrets_to_check = [self.password, supplied_password, csrf or '',
+                                *(cookie.value for cookie in self.cookies)]
+            assert not any(needle and needle.encode() in raw for needle in secrets_to_check)
+            check = 'cache'
+            if redirect is None:
+                assert headers.get('Cache-Control', '').startswith('no-store')
+            result = {'status': status, 'reason': observed_reason if reason is not None else None,
+                      'public_body_sha256': hashlib.sha256(raw).hexdigest(),
+                      'public_body_redacted': True}
+            if redirect is not None:
+                result['redirect_path'] = location
+            return name, result
+        except Exception:
+            if name in EXPECTED:
+                print(marker(name, check, actual), file=sys.stderr)
+                self.diagnostic_emitted = True
+            raise
 
 
 def pre_plan(client):
-    before = private_status()
-    assert before['active_operation'] is None and before['operation'] is None
-    csrf = client.csrf()
-    plan = {'release_tag': PAIR['target_tag'], 'request_id': str(uuid4())}
-    cases = dict([
-        client.refusal('guest_status', '/operator/updates/status', 401, guest=True),
-        client.refusal('no_reauthentication', '/operator/updates/plan', 428,
-                       body=plan, csrf=csrf, reason='reauthentication_required'),
-        client.refusal('missing_csrf', '/operator/updates/reauthenticate', 419,
-                       body={'current_password': client.password}),
-        client.refusal('wrong_password', '/operator/updates/reauthenticate', 422,
-                       body={'current_password': 'wrong-' + secrets.token_hex(16)}, csrf=csrf),
-        client.refusal('forbidden_plan_field', '/operator/updates/plan', 422,
-                       body={**plan, 'command': 'php artisan migrate'}, csrf=csrf),
-        client.refusal('forbidden_actor', '/operator/updates/plan', 422,
-                       body={**plan, 'actor': {'id': 999999}}, csrf=csrf),
-    ])
-    assert private_status()['operation'] is None
-    save('m14-operator-pre.json', {'schema': 1, 'cases': cases,
-                                   'no_operation_dispatched': True})
+    stage = 'source_state'
+    try:
+        before = private_status()
+        assert before['active_operation'] is None and before['operation'] is None
+        stage = 'csrf'
+        csrf = client.csrf()
+        plan = {'release_tag': PAIR['target_tag'], 'request_id': str(uuid4())}
+        cases = dict([
+            client.refusal('guest_status', '/operator/updates/status', 401, guest=True),
+            client.refusal('no_reauthentication', '/operator/updates/plan', 428,
+                           body=plan, csrf=csrf, reason='reauthentication_required'),
+            client.refusal('missing_csrf', '/operator/updates/reauthenticate', 419,
+                           body={'current_password': client.password}),
+            client.refusal('wrong_password', '/operator/updates/reauthenticate', 422,
+                           body={'current_password': 'wrong-' + secrets.token_hex(16)}, csrf=csrf),
+            client.refusal('forbidden_plan_field', '/operator/updates/plan', 422,
+                           body={**plan, 'command': 'php artisan migrate'}, csrf=csrf),
+            client.refusal('forbidden_actor', '/operator/updates/plan', 422,
+                           body={**plan, 'actor': {'id': 999999}}, csrf=csrf),
+        ])
+        stage = 'final_state'
+        assert private_status()['operation'] is None
+        stage = 'receipt'
+        save('m14-operator-pre.json', {'schema': 1, 'cases': cases,
+                                       'no_operation_dispatched': True})
+    except Exception:
+        if not client.diagnostic_emitted:
+            print(marker(stage, 'setup'), file=sys.stderr)
+        raise
 
 
 def post_plan(client):

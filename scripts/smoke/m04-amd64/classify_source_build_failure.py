@@ -103,6 +103,34 @@ def probe_result(result):
     return 'passed' if result.returncode == 0 else 'failed'
 
 
+def probe_exit(result):
+    """Keep Docker's exit status useful without exporting its raw output."""
+    if result is None:
+        return 'unavailable'
+    return {
+        0: 'zero', 1: 'one', 126: 'exec_denied', 127: 'missing_command',
+    }.get(result.returncode, 'other')
+
+
+def storage_checks(result):
+    """Accept only the three fixed booleans printed by the read-only PHP probe."""
+    unavailable = {key: 'unavailable' for key in (
+        'storage_root', 'framework_cache', 'bootstrap_cache',
+    )}
+    if result is None or len(result.stdout) > 256:
+        return unavailable
+    try:
+        value = json.loads(result.stdout)
+    except (TypeError, ValueError):
+        return unavailable
+    if not isinstance(value, dict) or set(value) != set(unavailable):
+        return unavailable
+    if any(type(item) is not bool for item in value.values()):
+        return unavailable
+    return {key: 'writable' if value[key] else 'not_writable'
+            for key in unavailable}
+
+
 def inspect_one(target):
     result = run('docker', 'inspect', target)
     if result is None or result.returncode != 0:
@@ -130,8 +158,15 @@ def report():
         'php_probe': 'unavailable',
         'entrypoint_executable': 'unavailable',
         'image_entrypoint_probe': 'unavailable',
+        'image_entrypoint_exit': 'unavailable',
+        'image_entrypoint_error_class': 'unavailable',
+        'env_interpreter_probe': 'unavailable',
+        'bash_entrypoint_probe': 'unavailable',
         'bash_probe': 'unavailable',
         'mounted_storage_probe': 'unavailable',
+        'mounted_storage_exit': 'unavailable',
+        'mounted_storage_error_class': 'unavailable',
+        'mounted_storage_checks': storage_checks(None),
     }
     ids = run(
         'docker', 'ps', '-aq', '--no-trunc',
@@ -172,24 +207,52 @@ def report():
             )
         # This uses only the image's disposable filesystem. The live Compose
         # volume is never attached to an entrypoint that can mkdir in storage.
-        receipt['image_entrypoint_probe'] = probe_result(run(
+        entrypoint = run(
             'docker', 'run', '--rm', '--pull', 'never',
             '--env', 'WAYFINDR_AUTO_MIGRATE=0', IMAGE, '/usr/bin/true',
+            timeout=20,
+        )
+        receipt['image_entrypoint_probe'] = probe_result(entrypoint)
+        receipt['image_entrypoint_exit'] = probe_exit(entrypoint)
+        if entrypoint is not None:
+            receipt['image_entrypoint_error_class'] = classify(
+                entrypoint.stdout + entrypoint.stderr)
+        # Both probes use only the image's disposable filesystem. Running the
+        # script with bash bypasses its shebang, separating script-body failure
+        # from an execve/interpreter failure without touching the live volume.
+        receipt['env_interpreter_probe'] = probe_result(run(
+            'docker', 'run', '--rm', '--pull', 'never',
+            '--entrypoint', '/usr/bin/env', IMAGE, 'bash', '-c', 'exit 0',
+            timeout=20,
+        ))
+        receipt['bash_entrypoint_probe'] = probe_result(run(
+            'docker', 'run', '--rm', '--pull', 'never',
+            '--env', 'WAYFINDR_AUTO_MIGRATE=0', '--entrypoint', 'bash',
+            IMAGE, '/usr/local/bin/wayfindr-entrypoint', '/usr/bin/true',
             timeout=20,
         ))
         receipt['bash_probe'] = probe_result(run(
             'docker', 'run', '--rm', '--pull', 'never', '--entrypoint', 'bash',
             IMAGE, '-c', 'exit 0', timeout=20,
         ))
-        receipt['mounted_storage_probe'] = probe_result(run(
+        mounted = run(
             *COMPOSE, 'run', '--rm', '--no-deps', '-T',
             '--entrypoint', 'php', 'reverb', '-r',
-            'exit(is_dir("/app/apps/server/storage") && '
-            'is_writable("/app/apps/server/storage") && '
-            'is_writable("/app/apps/server/storage/framework/cache") && '
-            'is_writable("/app/apps/server/bootstrap/cache") ? 0 : 1);',
+            '$checks = ['
+            '"storage_root" => is_dir("/app/apps/server/storage") && '
+            'is_writable("/app/apps/server/storage"), '
+            '"framework_cache" => is_writable("/app/apps/server/storage/framework/cache"), '
+            '"bootstrap_cache" => is_writable("/app/apps/server/bootstrap/cache")]; '
+            'echo json_encode($checks, JSON_THROW_ON_ERROR); '
+            'exit(in_array(false, $checks, true) ? 1 : 0);',
             timeout=30,
-        ))
+        )
+        receipt['mounted_storage_probe'] = probe_result(mounted)
+        receipt['mounted_storage_exit'] = probe_exit(mounted)
+        receipt['mounted_storage_checks'] = storage_checks(mounted)
+        if mounted is not None:
+            receipt['mounted_storage_error_class'] = classify(
+                mounted.stdout + mounted.stderr)
     if container is None:
         return receipt
 

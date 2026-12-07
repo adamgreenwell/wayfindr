@@ -28,7 +28,12 @@ response envelopes and pass a private-detail scan before redaction is claimed.
 Credentials, cookies, raw HTTP bodies,
 HMAC frames, and the archive remain inside the disposable run.
 
-The workflow is **undispatched** until the shared M03 Caddy restore path is
-repaired. Neither proposed cell is accepted from local tests or a job exit
-alone; review the schema-2 report and separate main CI before changing the
-matrix count.
+The shared M03 Caddy restore path is repaired. The first AMD64 two-store
+[run](https://github.com/adamgreenwell/wayfindr/actions/runs/47723856608)
+stopped at `m14_http_pre_plan` in both stores without public artifacts or
+countable cells. On a failed pre-Plan refusal, the guest now exports only a
+fixed case/check label and expected versus actual HTTP status category; raw
+responses and tracebacks stay on the disposable VM. A rerun must identify the
+failure before any refusal contract is changed. Neither proposed cell is
+accepted from local tests or a job exit alone; review the schema-2 report and
+separate main CI before changing the matrix count.
