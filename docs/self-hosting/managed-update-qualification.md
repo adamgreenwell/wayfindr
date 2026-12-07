@@ -10,7 +10,7 @@ separately. Bounded cases alone do not complete the matrix.
 
 ## Current accepted checkpoint — December 7, 2026 UTC
 
-The accepted bounded matrix is **67/100** distinct scenario/platform/store
+The accepted bounded matrix is **68/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -24,11 +24,14 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1381](https://github.com/adamgreenwell/wayfindr/pull/1381) | M13 `broken_origin` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47743212868) | **65/100** |
 | [#1406](https://github.com/adamgreenwell/wayfindr/pull/1406) | M10 `helper_restart` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47779663917) | **66/100** |
 | [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422) | M10 `helper_restart` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607) | **67/100** |
+| [#1438](https://github.com/adamgreenwell/wayfindr/pull/1438) | M13 `stale_services` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939) | **68/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
 The #1422 acceptance is bound to its exact merged-main commit
 `ab4de1e77b47b9be89f5b4f0ff43e469ff1f1c0c` and the separate push CI above.
+The #1438 acceptance is bound to its exact merged-main commit
+`9ae11bd38942b6d6d33e1002835dec9965c0d522` and the separate push CI above.
 
 The generated reports retain their captured `evidence_review_pending: true`,
 `managed_update_cases_added: 0`, and `full_matrix_complete: false` fields;
@@ -39,6 +42,24 @@ platform/store combinations. The rest of U8 and independent non-author U9
 enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
+
+## Historical sixty-eighth-cell proposal — December 7 AMD64/classic M13 stale services
+
+The classic KVM job on `9a6cad6176d58c4610078e65e10c50c0a0a69655` held the
+update on a stale target queue and recovered the same operation. The exact
+source archive restored on a distinct empty VM, where the cold boot changed
+the boot ID and passed postboot verification. The final builder then raised
+`NameError: name 'HEX' is not defined`. The failed job preserved 24 bounded
+receipts in artifact `16067997985`. The schema-2 case and recovery detail were
+reconstructed offline with the #1436 matcher correction, and the validator
+recognized the single `stale_services` case with only matrix-wide issues.
+[Evidence provenance and hashes](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64classic-m13-stale-services)
+
+The matrix was **67/100** when this case was proposed. Independent review
+and five green checks on the exact evidence merge accepted one distinct cell,
+bringing the matrix to **68/100**.
+[Evidence PR #1438](https://github.com/adamgreenwell/wayfindr/pull/1438) ·
+[Merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939)
 
 ## Historical sixty-seventh-cell proposal — December 7 AMD64/classic M10 helper restart
 
@@ -65,7 +86,7 @@ independent evidence review and five green checks on the evidence PR's exact
 merged-main commit were still required, and the accepted matrix was **66/100**.
 Those gates passed for [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422)
 and its [merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607),
-so this classic cell is included in the **67/100** current checkpoint above.
+so this classic cell brought the accepted matrix to **67/100** at that time.
 Managed updates remain **unqualified for production**.
 
 ## Historical 65-cell proposal — December 7 AMD64/containerd M10 helper restart
