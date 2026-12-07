@@ -235,6 +235,87 @@ accepted checkpoint was **68/100** at proposal time. This containerd cell
 requires formal evidence acceptance and five green checks on its exact
 evidence merge. Managed updates remain unqualified for production.
 
+## Proposal — December 7, 2026 AMD64/containerd M14 authorization and protocol boundary
+
+The hosted KVM job on exact main `42862fe6660d3b28079713e56885622ce9a77983`
+completed the refusal checks, one authenticated update, and an independent
+ordinary restore followed by a cold boot. Artifact `16079807358` contains
+27 bounded JSON receipts. Its ZIP SHA-256 is
+`4b1049f388613c88023d09994b9687ea4df30c0f81951ff6d7e09fcd34a57e1e`.
+The two files below match the upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47861931755/job/146778038213) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47861931755/artifacts/16079807358)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m14-authorization-protocol-amd64-containerd-schema2.json) | `cf77d09a81a964e5641f0cdc4a539ce9c916713420dfc2f8b0068f5e1483cdd5` |
+| [Bounded run report](2026-12-07-m14-authorization-protocol-amd64-containerd-run-detail.json) | `8424b7fd94371bb65e32054f481a2ca41ad22854c10ef67f1abfbf0ebfa039de` |
+
+With helper 0.11.1, six pre-Plan and thirteen post-Plan HTTP refusals covered
+operator authorization and request boundaries. Twelve Unix-socket refusals
+covered protocol, installation and peer identity, nonces, credentials, and
+forbidden fields. The reviewed operation remained `blocked / plan_reported`
+without mutation through the post-Plan and socket checks. The signed-in
+operator's own private channel was authorized and an existing cross-account
+channel returned a redacted 403 before Start and after the update. One
+authenticated Start by the same operator advanced the same operation to
+`succeeded / serving_verified` from published v1.7.1 to v1.7.2.
+
+A distinct empty containerd VM restored the exact retained source archive and
+replayed erasure. The nine invariants, source roles, original TLS and proxy,
+private WSS, and support passed. The cold boot changed the restore boot ID and
+passed the postboot checks, including S3 readiness. The protected archive's
+offsite upload was unconfigured. The bounded upload holds response hashes and
+the handoff digest. Raw response headers and handoff bytes stayed private.
+An independent rebuild with the pinned source and captured finish timestamp
+reproduced the hosted case. Local validation exited `2`, with both
+`authorization` and `protocol_boundary` present and only the four matrix-wide
+gaps.
+
+The captured report marks two proposed cells, zero added, evidence review
+pending, and the full matrix incomplete. The accepted checkpoint at capture
+was **68/100**. Formal evidence acceptance and five green checks on the exact
+evidence merge remain pending. Managed updates remain unqualified for
+production.
+
+## Proposal — December 7, 2026 AMD64/classic M14 authorization and protocol boundary
+
+The hosted KVM job on exact main `42862fe6660d3b28079713e56885622ce9a77983`
+completed the refusal checks, one authenticated update, and an independent
+ordinary restore with a changed-boot-ID cold boot. Artifact `16082018311`
+contains 27 bounded JSON receipts. Its ZIP SHA-256 is
+`87f77d7593eacd8d71bb0bc42c943319b88eaeabac61fa567275a8ad5b8cfcac`.
+The case and report below match the hosted upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47865821746/job/146791744739) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47865821746/artifacts/16082018311)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m14-authorization-protocol-amd64-classic-schema2.json) | `cad00394bab4becc1865d308f645f40364b178c15e3ff1e6c70973970b8562c0` |
+| [Bounded run report](2026-12-07-m14-authorization-protocol-amd64-classic-run-detail.json) | `c495f8516c7ed319360d30738ede7f00356b8805ccc126c7cedfef595a78a79d` |
+
+With helper 0.11.1, the source passed six pre-Plan and thirteen post-Plan
+HTTP refusals and twelve Unix-socket refusals. The reviewed operation
+remained `blocked / plan_reported` without mutation during the refusal
+checks. The operator's own private channel was authorized and an existing
+cross-account channel returned a redacted 403 before Start and after the
+update. One authenticated Start by the same operator brought the same
+operation to `succeeded / serving_verified` from published v1.7.1 to v1.7.2.
+
+A distinct empty classic overlay2 VM restored the exact retained v1.7.1
+source archive and replayed erasure. It verified nine invariants, source
+roles, original TLS and proxy, private WSS, and support. The changed boot ID
+and postboot checks, including S3 readiness, passed. Offsite archive upload
+was unconfigured. The bounded report records the private handoff digest.
+An independent rebuild from the pinned source and captured finish timestamp
+reproduced the hosted case. The validator exited `2`, with two local cases
+and only the four expected matrix-wide gaps.
+
+The captured report records two proposed cells, zero added, evidence review
+pending, and the full matrix incomplete. Both cells await formal evidence
+acceptance and five green checks on the exact evidence merge. Managed
+updates remain unqualified for production.
+
 ## Historical proposal — December 7, 2026 AMD64/classic M13 stale services
 
 On exact main `9a6cad6176d58c4610078e65e10c50c0a0a69655`, the classic KVM
