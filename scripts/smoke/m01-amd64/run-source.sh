@@ -23,7 +23,7 @@ run_step() {
         local code=$?
     fi
     local category=unknown
-    if [[ "$name" == m06_metadata_budget ]]; then category=budget_unverified
+    if [[ "$name" == m06_metadata_budget || "$name" == m07_metadata_budget ]]; then category=budget_unverified
     elif grep -Eiq 'no space left on device' "$log"; then category=disk_full
     elif grep -Eiq 'connection refused|timed out' "$log"; then category=transport
     elif grep -Eiq 'permission denied|operation not permitted' "$log"; then category=permission
@@ -118,6 +118,9 @@ PY
         # and exit status so a failed disposable VM can be diagnosed safely.
         grep -E '^M01_PREFLIGHT_STAGE (release_config|source_identity|host_tls|source_service_identity|source_php_tls|source_wss|target_cache_state|target_php_tls|final_receipt) exit=[1-9][0-9]{0,2}$' \
             "$log" | tail -1 >&2 || true
+    fi
+    if [[ "$name" == m07_metadata_budget ]]; then
+        grep -aE '^M07_METADATA_BUDGET budget_unverified$' "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m13_held ]]; then
         # Keep the traceback on the guest. Export only fixed stage, status
@@ -345,6 +348,12 @@ if [[ $release_span == disk || $release_span == backup ]]; then
     # budget before either M06 Plan; the published planner still verifies all
     # release metadata itself and no Start is retried after an unknown outcome.
     run_step m06_metadata_budget python3 /root/m06-amd64/metadata-budget.py
+fi
+if [[ $release_span == conflict ]]; then
+    # The published planner uses this web container's anonymous core bucket.
+    # Verify a bounded reserve before the first M07 Plan or Start; neither
+    # request is retried when its outcome is refused or unknown.
+    run_step m07_metadata_budget python3 /root/m07-amd64/metadata-budget.py
 fi
 if [[ $release_span == m15 ]]; then
     run_step m15_helper_provenance python3 /root/m15-amd64/helper-proof.py
