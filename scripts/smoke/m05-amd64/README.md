@@ -81,3 +81,27 @@ observation stops the run because its nested Docker command may still be
 settling. A failed gate reports only a fixed `M05_SOURCE_READINESS` reason.
 It creates no evidence receipt and does not replace or relax any published
 Start or protection check.
+
+The [containerd run](https://github.com/adamgreenwell/wayfindr/actions/runs/47887912156/job/146869925452)
+on `5af2daa2e867e90609083ca95a5fdc7df7628d20` passed both refusal captures,
+the uncached-after-Start check, proxy clearance, source support and WSS, and
+the 61-second authentication quiet window. The clean operator Plan then
+settled at `blocked/prepare_started/prepare_failed`. It reached neither clean
+Start nor restore and uploaded no artifact. The helper's fixed code does not
+identify the preparation cause or establish that GitHub rate limiting occurred.
+
+Before its one clean Plan, the containerd lane checks anonymous GitHub core
+budget from the exact published source web container against the v1.7.1
+release API URL. This follows both faults, the retained pull and source
+proofs, and the existing authentication quiet window. The gate requires the
+v1.7.0 source and v1.7.1 target, helper 0.11.0, the unchanged retained pull
+operation and post-clear generation with no active operation, all five source
+containers, the original live web hosts bytes, the absent Docker fault proxy,
+and the removed scoped harness token. It rechecks custody during the gate.
+
+The probe uses M07's strict anonymous core header validation with a reserve
+of 44, at most two requests, and at most one verified reset wait of 65 minutes.
+Only fixed `M05_CLEAN_METADATA_BUDGET` results leave the guest. The published
+planner still fetches and verifies its own metadata and the harness submits
+the existing single authenticated clean Plan and Start. The gate adds no
+qualification receipt or matrix cell.

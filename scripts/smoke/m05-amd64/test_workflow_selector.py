@@ -3,6 +3,9 @@
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 
 
@@ -40,6 +43,46 @@ class M05HarnessTests(unittest.TestCase):
         self.assertEqual(len(both), 2)
         self.assertIn('WAYFINDR_M01_AMD64_SPAN: failures', workflow)
         self.assertIn('m05-amd64-${{ matrix.store }}-failures-${{ github.run_id }}-', workflow)
+
+    def test_hosted_report_keeps_m05_cases_pending(self):
+        runner = (ROOT / 'scripts/smoke/m01-amd64/run-two-vms.sh').read_text()
+        writer = re.search(
+            r'(?ms)^python3 - "\$workdir/public/report\.json" [^\n]+ '
+            r"<<'PY'\n(.*?)\nPY$",
+            runner,
+        )
+        self.assertIsNotNone(writer)
+        cases = (
+            ('failures', 'classic', 'classic overlay2', 2),
+            ('failures', 'containerd', 'containerd', 2),
+            ('m14', 'classic', 'classic overlay2', 2),
+            ('disk', 'containerd', 'containerd', 1),
+            ('patch', 'classic', 'classic overlay2', None),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / 'report.json'
+            case = Path(directory) / 'case.json'
+            case.write_text('{}')
+            for span, store, label, proposed in cases:
+                with self.subTest(span=span, store=store):
+                    docker = json.dumps({'engine': '29.1.3', 'store': label, 'empty': True})
+                    result = subprocess.run(
+                        [sys.executable, '-c', writer.group(1), str(report), str(case),
+                         'source', 'restore', 'handoff-sha', docker, docker, label, store, span],
+                        capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    value = json.loads(report.read_text())
+                    if proposed is None:
+                        self.assertEqual(value['managed_update_cases_added'], 1)
+                        self.assertNotIn('proposed_matrix_cases', value)
+                        self.assertNotIn('evidence_review_pending', value)
+                        self.assertTrue(result.stdout.endswith('bounded cases qualified.\n'))
+                    else:
+                        self.assertEqual(value['managed_update_cases_added'], 0)
+                        self.assertEqual(value['proposed_matrix_cases'], proposed)
+                        self.assertIs(value['evidence_review_pending'], True)
+                        self.assertTrue(result.stdout.endswith('evidence review pending.\n'))
 
     def test_source_refusals_finish_before_one_quiet_window_and_clean_plan(self):
         faults = Path(__file__).with_name('run-faults.sh').read_text()

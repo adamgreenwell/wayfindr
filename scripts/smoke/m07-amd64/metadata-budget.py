@@ -29,13 +29,13 @@ NAME = re.compile(r'[A-Za-z0-9-]+\Z')
 NUMBER = re.compile(r'(?:0|[1-9][0-9]{0,10})\Z')
 DOCKER = ('/usr/bin/docker', '--host', 'unix:///var/run/docker.sock',
           '--config', '/etc/wayfindr-updater/docker')
-CURL = (*DOCKER, 'exec', '-w', '/app/apps/server', WEB,
-        'curl', '--disable', '--proto', '=https',
-        '--tlsv1.2', '--silent', '--show-error', '--connect-timeout', '5',
-        '--max-time', '20', '--max-redirs', '0', '--max-filesize', '2000000',
-        '--header', 'Accept: application/json',
-        '--header', 'User-Agent: Wayfindr release planner',
-        '--dump-header', '-', '--output', '/dev/null', URL)
+WEB_CURL = ('curl', '--disable', '--proto', '=https',
+            '--tlsv1.2', '--silent', '--show-error', '--connect-timeout', '5',
+            '--max-time', '20', '--max-redirs', '0', '--max-filesize', '2000000',
+            '--header', 'Accept: application/json',
+            '--header', 'User-Agent: Wayfindr release planner',
+            '--dump-header', '-', '--output', '/dev/null')
+CURL = (*DOCKER, 'exec', '-w', '/app/apps/server', WEB, *WEB_CURL, URL)
 ENV = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'}
 
 
@@ -131,9 +131,9 @@ def decision(raw, now):
     return seconds
 
 
-def fetch_headers(run=subprocess.run):
+def fetch_headers(run=subprocess.run, *, command=CURL):
     try:
-        result = run(CURL, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        result = run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                      stderr=subprocess.DEVNULL, env=ENV, timeout=25, check=False)
     except (OSError, subprocess.TimeoutExpired):
         raise BudgetUnverified() from None

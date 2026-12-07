@@ -23,7 +23,8 @@ run_step() {
         local code=$?
     fi
     local category=unknown
-    if [[ "$name" == m06_metadata_budget || "$name" == m07_metadata_budget ]]; then category=budget_unverified
+    if [[ "$name" == m05_clean_metadata_budget || "$name" == m06_metadata_budget ||
+          "$name" == m07_metadata_budget ]]; then category=budget_unverified
     elif grep -Eiq 'no space left on device' "$log"; then category=disk_full
     elif grep -Eiq 'connection refused|timed out' "$log"; then category=transport
     elif grep -Eiq 'permission denied|operation not permitted' "$log"; then category=permission
@@ -117,6 +118,10 @@ PY
         # The full probe log remains on the guest. Export only a fixed stage
         # and exit status so a failed disposable VM can be diagnosed safely.
         grep -E '^M01_PREFLIGHT_STAGE (release_config|source_identity|host_tls|source_service_identity|source_php_tls|source_wss|target_cache_state|target_php_tls|final_receipt) exit=[1-9][0-9]{0,2}$' \
+            "$log" | tail -1 >&2 || true
+    fi
+    if [[ "$name" == m05_clean_metadata_budget ]]; then
+        grep -aE '^M05_CLEAN_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m06_metadata_budget ]]; then
