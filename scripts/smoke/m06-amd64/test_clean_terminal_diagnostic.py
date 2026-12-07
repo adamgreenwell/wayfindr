@@ -77,15 +77,29 @@ class CleanTerminalDiagnosticTest(unittest.TestCase):
         self.assertEqual(result.stdout, 'M06_CLEAN_TERMINAL unavailable\n')
         self.assertEqual(result.stderr, '')
 
-    def test_source_loop_classifies_only_m06_after_terminal_status(self):
+    def test_failed_optional_probe_preserves_terminal_marker_and_exit(self):
         source = (ROOT / 'scripts/smoke/m01-amd64/run-source.sh').read_text()
-        branch = source.split('if [[ "$phase" == failed_safe || "$phase" == recovery_required '
-                              '|| "$phase" == cancelled ]]; then', 1)[1]
-        branch = branch.split('exit 1', 1)[0]
-        self.assertIn('if [[ $release_span == disk || $release_span == backup ]]', branch)
-        self.assertIn('clean-terminal-diagnostic.py "$operation"', branch)
-        self.assertIn('<<<"$status" >&2', branch)
-        self.assertNotIn('operator.py', branch)
+        start = source.index('    if [[ "$phase" == failed_safe || '
+                             '"$phase" == recovery_required || '
+                             '"$phase" == cancelled ]]; then')
+        branch = source[start:source.index('    sleep 5', start)]
+        for span in ('disk', 'backup'):
+            with self.subTest(span=span):
+                shell = f'''set -euo pipefail
+release_span={span}
+operation={OPERATION}
+status='{{}}'
+phase=failed_safe
+python3() {{ printf 'private diagnostic failure\\n' >&2; return 37; }}
+{branch}
+printf 'unreachable\\n'
+'''
+                result = subprocess.run(['bash', '-c', shell], text=True,
+                                        capture_output=True, check=False)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stderr,
+                                 'M01 source update ended at failed_safe.\n')
+                self.assertEqual(result.stdout, '')
 
 
 if __name__ == '__main__':

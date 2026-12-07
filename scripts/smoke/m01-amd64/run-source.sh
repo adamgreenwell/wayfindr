@@ -484,9 +484,12 @@ for attempt in {1..180}; do
     if [[ "$phase" == failed_safe || "$phase" == recovery_required || "$phase" == cancelled ]]; then
         if [[ $release_span == disk || $release_span == backup ]]; then
             # The status was already fetched for this operation. Only the
-            # classifier's fixed codes leave the disposable guest.
-            python3 /root/m06-amd64/clean-terminal-diagnostic.py "$operation" \
-                <<<"$status" >&2
+            # classifier's fixed codes leave the disposable guest. If the
+            # optional probe fails, preserve the original terminal marker.
+            if m06_diagnostic=$(python3 /root/m06-amd64/clean-terminal-diagnostic.py \
+                "$operation" <<<"$status" 2>/dev/null); then
+                printf '%s\n' "$m06_diagnostic" >&2
+            fi
         fi
         printf 'M01 source update ended at %s.\n' "$phase" >&2
         exit 1
