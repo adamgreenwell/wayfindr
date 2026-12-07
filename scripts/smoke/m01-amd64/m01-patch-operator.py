@@ -23,6 +23,9 @@ assert span in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'ba
 pair_name = ('patch' if span in {'failures', 'disk', 'backup', 'network', 'duplicate', 'conflict'}
              else 'identity' if span in {'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'} else 'minor' if span == 'm15' else span)
 pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[pair_name]
+if span == 'failures' and Path('/root/m01-amd64/store').read_text().strip() == 'containerd':
+    sys.path.insert(0, '/root/m05-amd64')
+    from plan_failure import diagnose as diagnose_m05_pull_plan_failure
 if span == 'restart':
     sys.path.insert(0, '/root/m10-amd64')
     from authorization import ensure_recent as ensure_m10_authorization
@@ -276,6 +279,12 @@ elif args.action in {"plan", "metadata"}:
         if (operation["checkpoint"] != "plan_reported" or operation["phase"] != "blocked"
                 or operation["error"] != "execution_not_available"):
             emit_plan_state(operation)
+            if (span == 'failures' and args.action == 'plan'
+                    and Path('/root/m01-amd64/store').read_text().strip() == 'containerd'
+                    and work == Path('/var/tmp/wayfindr-m01-proof/operator-pull')):
+                marker = diagnose_m05_pull_plan_failure(operation, pair['target_tag'], pair['source_index'])
+                if marker is not None:
+                    print(f"M05_PULL_PLAN_PROBE {marker}", flush=True)
             if span == 'restart' and work == Path('/var/tmp/wayfindr-m01-proof/operator/pre_migration'):
                 marker = diagnose_m10_plan_failure(operation, pair['target_tag'], pair['source_amd64_config'])
                 if marker is not None:

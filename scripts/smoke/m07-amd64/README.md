@@ -107,6 +107,17 @@ The authenticated conflict refusal and the duplicate lane's final Start replay
 still run as before. If the final host proof fails, the source runner exports
 only its fixed stage label.
 
+The next [classic conflict run](https://github.com/adamgreenwell/wayfindr/actions/runs/47871203223)
+on exact main `f2ca17b8c4a2cbe6cbc25b7774883b958a597165` passed observer
+adoption, then stopped with `M07_METADATA_BUDGET budget_unverified` before
+Plan. It produced no public artifact or matrix cell. The roughly 14-minute
+interval is consistent with the existing single reset wait. The bounded log
+cannot distinguish an invalid second probe from a valid result below the
+reserve. The harness now reports fixed codes for invalid context, an invalid
+first probe, a failed reset wait, an invalid second probe, or a budget still
+below the reserve after the wait. The existing web-container probe retains the
+44-request reserve, one optional bounded wait, and at most two GETs.
+
 Only bounded JSON receipts are uploaded. Operator credentials, cookies, full
 helper state and the archive remain inside the disposable run. The workflow
 produces proposed schema-2 cases; no matrix cell is accepted until a main-only

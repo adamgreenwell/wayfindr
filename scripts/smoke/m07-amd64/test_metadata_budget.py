@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 MODULE = Path(__file__).with_name('metadata-budget.py')
@@ -62,10 +62,31 @@ class MetadataBudgetTests(unittest.TestCase):
                     calls.append(1)
                     return response(status=status, remaining=0, reset=NOW + 20)
 
-                with self.assertRaises(budget.BudgetUnverified):
+                with self.assertRaises(budget.BudgetUnverified) as failure:
                     budget.verify(fetch=fetch, clock=lambda: NOW,
                                   sleep=lambda seconds: self.assertEqual(seconds, 25))
+                self.assertEqual(failure.exception.reason, 'first_low_second_low')
                 self.assertEqual(len(calls), 2)
+
+    def test_invalid_phase_and_failed_wait_keep_the_request_budget(self):
+        bad = ValueError('private transport detail')
+        low = response(remaining=43, reset=NOW + 20)
+        for reason, replies, wait_error, expected_gets, expected_waits in (
+            ('first_probe_invalid', [bad], None, 1, 0),
+            ('reset_wait_failed', [low], bad, 1, 1),
+            ('first_low_second_invalid', [low, bad], None, 2, 1),
+            ('first_low_second_invalid', [low, response(used=15)], None, 2, 1),
+        ):
+            with self.subTest(reason=reason, replies=len(replies)):
+                fetch = Mock(side_effect=replies)
+                wait = Mock(side_effect=wait_error)
+                with self.assertRaises(budget.BudgetUnverified) as failure:
+                    budget.verify(fetch=fetch, clock=lambda: NOW, sleep=wait)
+                self.assertEqual(failure.exception.reason, reason)
+                self.assertEqual(fetch.call_count, expected_gets)
+                self.assertEqual(wait.call_count, expected_waits)
+                if expected_waits:
+                    wait.assert_called_once_with(25)
 
     def test_malformed_and_regional_counters_fail_closed(self):
         invalid = (
@@ -151,10 +172,43 @@ class MetadataBudgetTests(unittest.TestCase):
     def test_failure_emits_only_fixed_marker_without_a_network_probe(self):
         marker = StringIO()
         with patch.object(budget, 'context_verified', side_effect=ValueError('private token')), \
-                patch.object(budget, 'verify', side_effect=AssertionError('network called')), \
+                patch.object(budget, 'verify') as verify, \
                 redirect_stderr(marker):
             self.assertEqual(budget.main(), 1)
-        self.assertEqual(marker.getvalue(), 'M07_METADATA_BUDGET budget_unverified\n')
+        verify.assert_not_called()
+        self.assertEqual(marker.getvalue(), 'M07_METADATA_BUDGET context_unverified\n')
+
+    def test_probe_failure_outputs_only_an_allowlisted_reason(self):
+        private = 'private token or headers'
+        for reason in (*sorted(budget.PUBLIC_FAILURES), private, None):
+            with self.subTest(reason=reason):
+                marker = StringIO()
+                with patch.object(budget, 'context_verified'), \
+                        patch.object(budget, 'verify', side_effect=budget.BudgetUnverified(reason)), \
+                        redirect_stderr(marker):
+                    self.assertEqual(budget.main(), 1)
+                expected = reason if reason in budget.PUBLIC_FAILURES else 'budget_unverified'
+                self.assertEqual(marker.getvalue(), f'M07_METADATA_BUDGET {expected}\n')
+
+    def test_source_wrapper_relays_one_fixed_reason(self):
+        source = (ROOT / 'scripts/smoke/m01-amd64/run-source.sh').read_text()
+        wrapper = source[source.index('run_step() {'):source.index('\nif [[ ${1:-} == resume ]]')]
+        with TemporaryDirectory() as directory:
+            (Path(directory) / 'logs').mkdir()
+            result = subprocess.run(
+                ['bash', '-c', 'proof=$1\n' + wrapper + """
+failure() {
+    printf '%s\\n' 'M07_METADATA_BUDGET first_low_second_low' \
+        'M07_METADATA_BUDGET first_probe_invalid private header' 'private token'
+    return 1
+}
+run_step m07_metadata_budget failure
+""", 'test', directory], text=True, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr.splitlines(), [
+            'M07_METADATA_BUDGET first_low_second_low',
+            'M01 source stage failed: m07_metadata_budget (budget_unverified, exit 1).',
+        ])
 
 
 if __name__ == '__main__':
