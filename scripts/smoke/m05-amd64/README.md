@@ -96,8 +96,16 @@ release API URL. This follows both faults, the retained pull and source
 proofs, and the existing authentication quiet window. The gate requires the
 v1.7.0 source and v1.7.1 target, helper 0.11.0, the unchanged retained pull
 operation and post-clear generation with no active operation, all five source
-containers, the original live web hosts bytes, the absent Docker fault proxy,
-and the removed scoped harness token. It rechecks custody during the gate.
+containers, the web hosts restoration, the absent Docker fault proxy, and the
+removed scoped harness token. It rechecks custody during the gate.
+
+The metadata fault clearance compares the saved and restored hosts files
+byte for byte. After the two Docker restarts, the clean gate requires all live
+hosts bytes to match except the IPv4 field in the default container hostname
+record Docker manages. That address must match the running source web
+container on the default Compose network. The live file must be free of any
+`api.github.com` mapping and stays bound across the budget checks.
+[Pinned Docker hosts-file generation](https://github.com/moby/moby/blob/docker-v29.1.3/daemon/libnetwork/sandbox_dns_unix.go#L107-L161)
 
 The probe uses M07's strict anonymous core header validation with a reserve
 of 44, at most two requests, and at most one verified reset wait of 65 minutes.
@@ -113,3 +121,8 @@ passed both refusal captures, proxy clearance, source support and WSS, and
 the quiet window. The clean metadata gate stopped with the generic
 `context_unverified` result before the clean Plan could run. The run produced
 zero public artifacts and contributes zero cases.
+
+The [diagnostic run on `20a53b2c`](https://github.com/adamgreenwell/wayfindr/actions/runs/47939824711/job/147050121536)
+passed the same earlier stages, then reported `initial web_hosts`. The clean
+Plan and ordinary restore were still pending when the run ended. The diagnostic
+identifies the live hosts check and preserves the private file contents.

@@ -91,9 +91,15 @@ class CleanMetadataBudgetTest(unittest.TestCase):
                                                   'com.docker.compose.project': 'wayfindr-self-hosting',
                                                   'com.docker.compose.oneoff': 'False'}}}
                            for role, cid in self.roles.items()]
-        self.hosts = b'127.0.0.1 localhost\n'
+        self.web_hostname = self.roles['web'][:12]
+        self.web_container = next(record for record in self.containers if record['Id'] == self.roles['web'])
+        self.web_container['Config'].update(Hostname=self.web_hostname, Domainname='')
+        self.web_network = {'IPAddress': '172.18.0.2', 'NetworkID': 'd' * 64}
+        self.web_container['NetworkSettings'] = {'Networks': {'wayfindr-self-hosting_default': self.web_network}}
+        self.hosts = b'127.0.0.1 localhost\n172.18.0.2\t' + self.web_hostname.encode('ascii') + b'\n'
         self.environment = b''
         (self.proof / 'm05-web-hosts-private').write_bytes(self.hosts)
+        (self.proof / 'm05-web-hosts-restored-private').write_bytes(self.hosts)
         self.enterContext(patch.object(guard, 'read_output', side_effect=self.read_output))
 
     def write(self, filename, value):
@@ -118,6 +124,70 @@ class CleanMetadataBudgetTest(unittest.TestCase):
             *guard.DOCKER, 'exec', '-w', '/app/apps/server', self.roles['web'], *budget.WEB_CURL,
             'https://api.github.com/repos/adamgreenwell/wayfindr/releases/tags/v1.7.1'))
         self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_BUDGET budget_verified\n')
+
+    def test_accepts_only_current_docker_address_after_restart(self):
+        self.hosts = self.hosts.replace(b'172.18.0.2', b'172.18.0.3')
+        self.web_network['IPAddress'] = '172.18.0.3'
+        real_verify = budget.verify
+        with patch.object(budget, 'verify', side_effect=lambda fetch: real_verify(fetch=fetch, clock=lambda: NOW)), \
+                patch.object(gate, 'fetch_headers', return_value=headers()) as fetch, \
+                redirect_stdout(StringIO()) as output:
+            self.assertEqual(gate.main(), 0)
+        fetch.assert_called_once_with(self.roles['web'])
+        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_BUDGET budget_verified\n')
+
+    def test_rejects_unknown_address_static_changes_and_metadata_override(self):
+        def rejects():
+            with patch.object(gate, 'fetch_headers') as fetch, redirect_stderr(StringIO()) as output:
+                self.assertEqual(gate.main(), 1)
+            fetch.assert_not_called()
+            self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_CONTEXT initial web_hosts\n'
+                             'M05_CLEAN_METADATA_BUDGET context_unverified\n')
+
+        original = self.hosts
+        samples = (
+            original.replace(b'172.18.0.2', b'172.18.0.9'),
+            original.replace(b'localhost', b'otherhost'),
+            original.replace(self.web_hostname.encode('ascii'), b'other-hostname'),
+            original + b'127.0.0.1 other-host API.GITHUB.COM. # override\n',
+            original + b'172.18.0.2\t' + self.web_hostname.encode('ascii') + b'\n',
+            original.replace(b'\t', b' '),
+        )
+        for live in samples:
+            with self.subTest(live=live):
+                self.hosts = live
+                rejects()
+
+        self.hosts = original.replace(b'172.18.0.2', b'172.18.0.3')
+        self.web_network['IPAddress'] = '172.18.0.3'
+        with patch.dict(self.web_container['NetworkSettings']['Networks'], {'extra_network': self.web_network}):
+            rejects()
+        with patch.dict(self.web_container['Config'], {'Hostname': 'unexpected-hostname'}):
+            rejects()
+
+    def test_requires_exact_byte_restoration_at_fault_clearance(self):
+        (self.proof / 'm05-web-hosts-restored-private').write_bytes(self.hosts + b'\n')
+        with patch.object(gate, 'fetch_headers') as fetch, redirect_stderr(StringIO()) as output:
+            self.assertEqual(gate.main(), 1)
+        fetch.assert_not_called()
+        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_CONTEXT initial web_hosts\n'
+                         'M05_CLEAN_METADATA_BUDGET context_unverified\n')
+
+    def test_valid_docker_address_change_during_probe_fails_continuity(self):
+        real_verify = budget.verify
+
+        def response(_web):
+            self.hosts = self.hosts.replace(b'172.18.0.2', b'172.18.0.3')
+            self.web_network['IPAddress'] = '172.18.0.3'
+            return headers()
+
+        with patch.object(budget, 'verify', side_effect=lambda fetch: real_verify(fetch=fetch, clock=lambda: NOW)), \
+                patch.object(gate, 'fetch_headers', side_effect=response) as fetch, \
+                redirect_stderr(StringIO()) as output:
+            self.assertEqual(gate.main(), 1)
+        fetch.assert_called_once_with(self.roles['web'])
+        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_CONTEXT after_probe context_changed\n'
+                         'M05_CLEAN_METADATA_BUDGET context_unverified\n')
 
     def test_bad_context_prevents_any_network_probe(self):
         def rejects(stage):
