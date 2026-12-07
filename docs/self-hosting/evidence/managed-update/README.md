@@ -2,7 +2,7 @@
 
 ## Current accepted checkpoint — December 7, 2026 UTC
 
-The accepted bounded matrix is **72/100** distinct scenario/platform/store
+The accepted bounded matrix is **78/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -18,6 +18,7 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422) | M10 `helper_restart` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607) | **67/100** |
 | [#1438](https://github.com/adamgreenwell/wayfindr/pull/1438) | M13 `stale_services` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939) | **68/100** |
 | [#1445](https://github.com/adamgreenwell/wayfindr/pull/1445) | M13 `stale_services` / containerd, M06 `disk_failure` / classic, M04 `unsupported_ownership` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47866647285) | **72/100** |
+| [#1453](https://github.com/adamgreenwell/wayfindr/pull/1453) | M06 `disk_failure` / containerd, M14 `authorization` and `protocol_boundary` / classic and containerd, M15 `old_app_new_helper` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47879222637) | **78/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
@@ -27,6 +28,8 @@ The #1438 acceptance is bound to its exact merged-main commit
 `9ae11bd38942b6d6d33e1002835dec9965c0d522` and the separate push CI above.
 The #1445 acceptance is bound to its exact merged-main commit
 `55e1b2a5a9cce39dd93db001757f58224b8cb43a` and the separate push CI above.
+The #1453 acceptance is bound to its exact merged-main commit
+`2da61faf73c5f5b7fbb20e33047dcebb5955c233` and the separate push CI above.
 
 An earlier [M06 AMD64/classic disk-failure run](https://github.com/adamgreenwell/wayfindr/actions/runs/47803756299)
 on exact main `2237e8cd92bbaa4916ee0edc50e78bc142f780fa` passed observer
@@ -192,7 +195,7 @@ verified after cold boot. Both validators exited `2` with one
 The matrix was **68/100** when these two cells were proposed. Independent
 review and the five checks on #1445's exact merged-main commit accepted both.
 
-## Proposal — December 7, 2026 AMD64/containerd M06 disk failure
+## Historical proposal — December 7, 2026 AMD64/containerd M06 disk failure
 
 The hosted KVM job on exact main `03ddf283aa8c44b1e5fcf2214153db02c2168733`
 completed the protection-custody fault, a separate clean update, and an
@@ -232,10 +235,10 @@ only `image_store_matrix_unverified`, `qualification_limited`,
 `reboot_unverified`, and `scenario_missing`. The report preserves one proposed
 cell, zero added, evidence review pending, and the incomplete matrix. The
 accepted checkpoint was **68/100** at proposal time. This containerd cell
-requires formal evidence acceptance and five green checks on its exact
-evidence merge. Managed updates remain unqualified for production.
+was accepted after independent review and five green checks on the exact
+#1453 evidence merge.
 
-## Proposal — December 7, 2026 AMD64/containerd M14 authorization and protocol boundary
+## Historical proposal — December 7, 2026 AMD64/containerd M14 authorization and protocol boundary
 
 The hosted KVM job on exact main `42862fe6660d3b28079713e56885622ce9a77983`
 completed the refusal checks, one authenticated update, and an independent
@@ -274,11 +277,10 @@ gaps.
 
 The captured report marks two proposed cells, zero added, evidence review
 pending, and the full matrix incomplete. The accepted checkpoint at capture
-was **68/100**. Formal evidence acceptance and five green checks on the exact
-evidence merge remain pending. Managed updates remain unqualified for
-production.
+was **68/100**. Independent review and five green checks on the exact #1453
+evidence merge accepted both containerd cells.
 
-## Proposal — December 7, 2026 AMD64/classic M14 authorization and protocol boundary
+## Historical proposal — December 7, 2026 AMD64/classic M14 authorization and protocol boundary
 
 The hosted KVM job on exact main `42862fe6660d3b28079713e56885622ce9a77983`
 completed the refusal checks, one authenticated update, and an independent
@@ -312,11 +314,11 @@ reproduced the hosted case. The validator exited `2`, with two local cases
 and only the four expected matrix-wide gaps.
 
 The captured report records two proposed cells, zero added, evidence review
-pending, and the full matrix incomplete. Both cells await formal evidence
-acceptance and five green checks on the exact evidence merge. Managed
-updates remain unqualified for production.
+pending, and the full matrix incomplete. Both classic cells were accepted
+after independent review and five green checks on the exact #1453 evidence
+merge.
 
-## Proposal — December 7, 2026 AMD64/containerd M15 old app with new helper
+## Historical proposal — December 7, 2026 AMD64/containerd M15 old app with new helper
 
 The hosted KVM job on exact main `f2ca17b8c4a2cbe6cbc25b7774883b958a597165`
 completed the old Plan, helper upgrade, journal readback, published app update,
@@ -350,9 +352,8 @@ reproduced the hosted case. The validator found one `old_app_new_helper`
 case with only the four expected matrix-wide gaps.
 
 The captured report records one proposed cell, zero added, evidence review
-pending, and the full matrix incomplete. The cell awaits formal evidence
-acceptance and five green checks on the exact evidence merge. Managed
-updates remain unqualified for production.
+pending, and the full matrix incomplete. Independent review and five green
+checks on the exact #1453 evidence merge accepted this containerd cell.
 
 ## Historical proposal — December 7, 2026 AMD64/classic M13 stale services
 

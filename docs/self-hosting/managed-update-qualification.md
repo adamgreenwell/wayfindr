@@ -10,7 +10,7 @@ separately. Bounded cases alone do not complete the matrix.
 
 ## Current accepted checkpoint — December 7, 2026 UTC
 
-The accepted bounded matrix is **72/100** distinct scenario/platform/store
+The accepted bounded matrix is **78/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -26,6 +26,7 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422) | M10 `helper_restart` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607) | **67/100** |
 | [#1438](https://github.com/adamgreenwell/wayfindr/pull/1438) | M13 `stale_services` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939) | **68/100** |
 | [#1445](https://github.com/adamgreenwell/wayfindr/pull/1445) | M13 `stale_services` / containerd, M06 `disk_failure` / classic, M04 `unsupported_ownership` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47866647285) | **72/100** |
+| [#1453](https://github.com/adamgreenwell/wayfindr/pull/1453) | M06 `disk_failure` / containerd, M14 `authorization` and `protocol_boundary` / classic and containerd, M15 `old_app_new_helper` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47879222637) | **78/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
@@ -35,6 +36,8 @@ The #1438 acceptance is bound to its exact merged-main commit
 `9ae11bd38942b6d6d33e1002835dec9965c0d522` and the separate push CI above.
 The #1445 acceptance is bound to its exact merged-main commit
 `55e1b2a5a9cce39dd93db001757f58224b8cb43a` and the separate push CI above.
+The #1453 acceptance is bound to its exact merged-main commit
+`2da61faf73c5f5b7fbb20e33047dcebb5955c233` and the separate push CI above.
 
 The generated reports retain their captured `evidence_review_pending: true`,
 `managed_update_cases_added: 0`, and `full_matrix_complete: false` fields;
@@ -45,6 +48,25 @@ platform/store combinations. The rest of U8 and independent non-author U9
 enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
+
+## Historical six-cell proposal — December 7 AMD64 M06, M14, and M15
+
+M06 containerd preserved the source after a custody-space refusal and
+completed a separate clean update. M14 verified operator authorization and
+helper protocol boundaries before one authenticated update on each store.
+M15 containerd verified that the old journal stayed readable after the
+published helper upgrade and completed the published app update. Each
+hosted run verified an independent ordinary restore and a changed boot ID.
+[M06 evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64containerd-m06-disk-failure) ·
+[M14 classic evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64classic-m14-authorization-and-protocol-boundary) ·
+[M14 containerd evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64containerd-m14-authorization-and-protocol-boundary) ·
+[M15 evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64containerd-m15-old-app-with-new-helper)
+
+The accepted ledger had reached **72/100** before #1453 merged. Independent
+review and five green checks on the exact evidence merge accepted six
+distinct cells, bringing the matrix to **78/100**.
+[Evidence PR #1453](https://github.com/adamgreenwell/wayfindr/pull/1453) ·
+[Merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47879222637)
 
 ## Historical four-cell proposal — December 7 AMD64 M13, M06, and M04
 
