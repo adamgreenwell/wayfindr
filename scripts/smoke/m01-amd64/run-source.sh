@@ -149,6 +149,9 @@ PY
     if [[ "$name" == m08_final ]]; then
         grep -E '^M08_FINAL_REASON (status|operation_state|apply|protection|gate_release|writer_order|archive_files|backup_state|backup_order|timeout_history|writer_rows|fixture|projection|receipt_write)$' "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m08_timeout_held ]]; then
+        grep -E '^M08_HELD_REASON (status_poll|unexpected_terminal|checkpoint_timeout|operation_state|protection|apply|active_operation|source_roles|gate_marker|archive_absent|backup_state|writer_probe|writer_active|http_fence|receipt_write)$' "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == m12_interrupted_migration ]]; then
         # The traceback and Docker output stay on the guest. Export one fixed
         # stage/reason pair after this step has already failed.
