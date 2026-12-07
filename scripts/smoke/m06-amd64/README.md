@@ -7,6 +7,16 @@ then restores the clean recovery operation's exact retained archive on a
 distinct fresh guest. The private handoff, keys, logs, and source disks stay
 inside the disposable workflow. Only allowlisted JSON receipts are uploaded.
 
+The default dispatch runs all four store/fault combinations. To bound public
+metadata pressure, choose one `store` (`classic` or `containerd`) and one
+`fault` (`disk` or `backup`) for a fresh one-job canary. Either selector can
+remain at its default to run both values. The main-only guard, fresh guests,
+artifact names, and evidence checks are identical for a selected job.
+The [first four-job run](https://github.com/adamgreenwell/wayfindr/actions/runs/47733464423)
+stopped each job at `operator_start (rate_limited)` after fault capture. It
+published no case, and the bounded marker does not identify an HTTP status.
+Those failed operations are not retried; a selected dispatch starts a fresh VM.
+
 The disk drill mounts a measured 16 MiB tmpfs only over helper protective
 custody after a reviewed Plan. The backup drill proves an ordinary offsite
 backup, stops only a separate backup S3 gateway for one Start, restores that
