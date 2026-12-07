@@ -9,6 +9,7 @@ proof=/var/tmp/wayfindr-m01-proof
 gate=/run/wayfindr-updater/m07-pull-gate
 docker=/usr/bin/docker
 original=/usr/local/lib/wayfindr-updater/m07-docker-original
+wrapper=/root/m07-amd64/docker-pull-wrapper.sh
 operation=$(cat "$proof/operator/operation-id.txt")
 [[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
 
@@ -34,13 +35,21 @@ case ${1:-} in
         ! mountpoint -q "$docker"
         [[ ! -e $gate ]]
         [[ ! -e $original && ! -L $original ]]
+        [[ -f $wrapper && -x $wrapper && ! -L $wrapper ]]
+        # SCP stages this script as the evidence user. The published helper
+        # refuses a Docker executable whose bind-mounted inode is not root-owned.
+        wrapper_sha=$(sha256sum "$wrapper" | cut -d' ' -f1)
+        chown --no-dereference 0:0 "$wrapper"
+        chmod 0500 "$wrapper"
+        [[ $(sha256sum "$wrapper" | cut -d' ' -f1) == "$wrapper_sha" ]]
+        [[ $(stat -c '%u:%g:%a' "$wrapper") == 0:0:500 ]]
         install -d -m 0700 "$gate"
         # The helper executes this byte-matched copy from its existing code
         # directory; the runtime directory retains only gate control files.
         install -o 0 -g 0 -m 0500 "$docker" "$original"
         [[ $(sha256sum "$docker" | cut -d' ' -f1) == "$(sha256sum "$original" | cut -d' ' -f1)" ]]
         printf 'ghcr.io/adamgreenwell/wayfindr@%s\n' "$2" >"$gate/expected-ref"
-        mount --bind /root/m07-amd64/docker-pull-wrapper.sh "$docker"
+        mount --bind "$wrapper" "$docker"
         mountpoint -q "$docker"
         # The published service uses PrivateTmp=true. Prove the gate and the
         # original Docker binary are visible in its actual mount namespace
