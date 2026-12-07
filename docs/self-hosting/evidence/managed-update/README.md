@@ -44,6 +44,37 @@ baseline, and managed updates remain unqualified for production. The
 [issue #1115 record](https://github.com/adamgreenwell/wayfindr/issues/1115#issuecomment-7465992996)
 retain the evidence boundary.
 
+## December 6, 2026: AMD64 M13 broken realtime recovery — proposed, count unchanged
+
+The two successful `broken_realtime` jobs in the
+[six-case KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47733440038)
+used pinned main `14ac7a769059874b220334484e3b9da26a4f5e80`. That commit's
+[separate main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47732508539)
+must pass before either proposed cell can be accepted. This PR records exact
+uploaded bytes for independent review; the generated reports keep
+`evidence_review_pending: true`, `managed_update_cases_added: 0`, and
+`full_matrix_complete: false`. This PR changes no accepted count; the M08
+classic case below has its own gate.
+
+| Cell and bounded receipts | Artifact ZIP SHA-256 | Schema-2 SHA-256 | Run detail SHA-256 | Recovery detail SHA-256 |
+| --- | --- | --- | --- | --- |
+| [Classic case](2026-12-06-m13-broken-realtime-amd64-classic-schema2.json), [run detail](2026-12-06-m13-broken-realtime-amd64-classic-run-detail.json), [recovery detail](2026-12-06-m13-broken-realtime-amd64-classic-recovery-detail.json); artifact `16023541038` | `3c0a8b126cfb9c586378d7ea898013259f2ce8a854a10b980f51e3769f28c0d6` | `84f7d0c363104393927d660a2362629f19d43b93e25e038ada536a00810b5771` | `96554c0abd660fee55fc8d3d318605086070e2d3d60bb6d43d84e39df35cc552` | `4c08ba240be89b2bc8e19e33f3e2e9a2710ce697e6f951097116b0c225d6ff2b` |
+| [Containerd case](2026-12-06-m13-broken-realtime-amd64-containerd-schema2.json), [run detail](2026-12-06-m13-broken-realtime-amd64-containerd-run-detail.json), [recovery detail](2026-12-06-m13-broken-realtime-amd64-containerd-recovery-detail.json); artifact `16024115364` | `a843c03673b977ca091e27837ba6e667a429b919acf9cfc265bbdb81e1ea19b7` | `8ef04cb9eb8a901fe4cc105a6bf477c78e88e2e0ee34b5a380c5506193713c96` | `7b483d9e080876726071d347368c872f8327e18a7c75c9834c0a065d343a3764` | `63447021bd8c309101fbb2abffa0e50ef945d8011972f40fdcf495e779e474f9` |
+
+Independent reconstruction from each artifact's public receipts matched its
+schema-2 and recovery detail JSON apart from the generated finish timestamp.
+Each held operation retained its archive and migration receipt, refused the
+broken realtime route, then recovered the same operation after the original
+proxy configuration was restored. Five target roles, nine source-matched data
+invariants, authenticated private WSS, and user-session broadcast
+authorization passed. The exact retained source archive was ordinarily
+restored on a distinct empty VM, then cold booted with a changed boot ID;
+the nine invariants, WSS, and support checks passed again. Both local case
+issue lists are empty. The full updater validator exits `2` for incomplete
+matrix coverage. Private handoffs, full logs, and VM disks remain outside
+the repository. The two stale-service jobs in the same run failed at the
+held probe before public artifacts and are excluded from this proposal.
+
 ## December 6, 2026: AMD64/classic M08 long jobs — proposed fifty-fifth of 100
 
 The [successful KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47723839673)
