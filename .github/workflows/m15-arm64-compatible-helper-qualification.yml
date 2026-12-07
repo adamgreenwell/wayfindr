@@ -1,0 +1,45 @@
+name: M15 ARM64 published helper compatibility qualification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  published-helper-and-restore:
+    if: ${{ github.repository == 'adamgreenwell/wayfindr' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [classic, containerd]
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 240
+    steps:
+      - name: Check out qualification harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify native Apple Silicon VM capability
+        run: |
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          command -v limactl
+          command -v python3
+          command -v shasum
+          limactl --version
+          limactl template validate scripts/smoke/m15-arm64/lima.yaml
+      - name: Probe published helper compatibility and independent ordinary restore
+        env:
+          WAYFINDR_M15_ARM64_DIR: ${{ runner.temp }}/m15-arm64-${{ matrix.store }}
+          WAYFINDR_M15_ARM64_STORE: ${{ matrix.store }}
+          WAYFINDR_M01_GITHUB_API_TOKEN: ${{ github.token }}
+        run: bash scripts/smoke/m15-arm64/run-two-vms.sh
+      - name: Retain bounded public receipts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: m15-arm64-${{ matrix.store }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/m15-arm64-${{ matrix.store }}/public/
+          if-no-files-found: warn
+          retention-days: 14
