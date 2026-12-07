@@ -30,6 +30,34 @@ m04_host_postboot_on_exit() {
             esac
             printf '%s\n' "$reason" >&2
         fi
+        if [[ $stage == restored_data ]]; then
+            local observe_reason
+            observe_reason=$(bash "$HOST_HARNESS/emit-observe-reason.sh" \
+                "$HOST_PROOF/logs/cold-boot-observe.log" 2>/dev/null) ||
+                observe_reason='M04_HOST_OBSERVE_REASON unknown'
+            case "$observe_reason" in
+                'M04_HOST_OBSERVE_REASON unknown'|\
+                'M04_HOST_OBSERVE_REASON preflight_unavailable'|\
+                'M04_HOST_OBSERVE_REASON fixture_inputs_unavailable'|\
+                'M04_HOST_OBSERVE_REASON fixture_verify_unavailable'|\
+                'M04_HOST_OBSERVE_REASON fixture_snapshot_unavailable'|\
+                'M04_HOST_OBSERVE_REASON fixture_contract_unavailable'|\
+                'M04_HOST_OBSERVE_REASON host_binding_unavailable'|\
+                'M04_HOST_OBSERVE_REASON tls_handshake_unavailable'|\
+                'M04_HOST_OBSERVE_REASON signed_origin_unavailable'|\
+                'M04_HOST_OBSERVE_REASON receipt_unavailable'|\
+                'M04_HOST_OBSERVE_REASON fixture_verify_conversations'|\
+                'M04_HOST_OBSERVE_REASON fixture_verify_local_attachments'|\
+                'M04_HOST_OBSERVE_REASON fixture_verify_remote_attachments'|\
+                'M04_HOST_OBSERVE_REASON fixture_verify_encrypted_settings'|\
+                'M04_HOST_OBSERVE_REASON fixture_verify_application_key'|\
+                'M04_HOST_OBSERVE_REASON fixture_verify_erasure_tombstones'|\
+                'M04_HOST_OBSERVE_REASON fixture_verify_installation_identity'|\
+                'M04_HOST_OBSERVE_REASON fixture_verify_multiple') ;;
+                *) observe_reason='M04_HOST_OBSERVE_REASON unknown' ;;
+            esac
+            printf '%s\n' "$observe_reason" >&2
+        fi
         printf 'M04 host cold boot failed: %s (exit %s).\n' "$stage" "$code" >&2
     fi
 }
