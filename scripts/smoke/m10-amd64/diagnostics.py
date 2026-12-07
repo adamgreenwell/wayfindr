@@ -5,6 +5,8 @@ import re
 import subprocess
 import sys
 
+from plan_failure import PROBE_FIELD
+
 
 STAGES = frozenset({
     'preparation_plan', 'preparation_interrupt', 'preparation_reconcile',
@@ -48,6 +50,7 @@ PLAN_FIELDS = {
               r'prepare_output_invalid|prerequisites_unmet|identity_unverified|'
               r'no_update_required|configuration_changed|execution_not_available|'
               r'reconciliation_required|interrupted_prepare|other)'),
+    'PROBE': PROBE_FIELD,
 }
 PLAN_INPUT = {kind: re.compile(r'M01_PLAN_' + kind + r' ' + field + r'\Z')
               for kind, field in PLAN_FIELDS.items()}

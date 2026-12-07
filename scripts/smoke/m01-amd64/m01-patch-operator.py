@@ -26,6 +26,7 @@ pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[pair_n
 if span == 'restart':
     sys.path.insert(0, '/root/m10-amd64')
     from authorization import ensure_recent as ensure_m10_authorization
+    from plan_failure import diagnose as diagnose_m10_plan_failure
 if span == 'duplicate':
     sys.path.insert(0, '/root/m07-amd64')
     from authorization import ensure_recent as ensure_m07_authorization
@@ -262,11 +263,15 @@ elif args.action in {"plan", "metadata"}:
         save('identity-refusal-receipt.json', receipt)
         print(json.dumps(receipt, sort_keys=True))
     else:
-        print("M01_PLAN_STEP review", flush=True)
         if (operation["checkpoint"] != "plan_reported" or operation["phase"] != "blocked"
                 or operation["error"] != "execution_not_available"):
             emit_plan_state(operation)
+            if span == 'restart' and work == Path('/var/tmp/wayfindr-m01-proof/operator/pre_migration'):
+                marker = diagnose_m10_plan_failure(operation, pair['target_tag'], pair['source_amd64_config'])
+                if marker is not None:
+                    print(f"M01_PLAN_PROBE {marker}", flush=True)
             raise RuntimeError("Plan settled in an unexpected state")
+        print("M01_PLAN_STEP review", flush=True)
         _, raw = call("/operator/updates/" + operation_id + "/review")
         reviewed = json.loads(raw)
         review = reviewed["review"]
