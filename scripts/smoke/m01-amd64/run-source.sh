@@ -103,6 +103,14 @@ PY
             grep -E '^M08_SERVICE_ROLE (web|queue|backup-queue|scheduler|reverb) (compose_unavailable|missing|multiple|id_malformed|inspect_unavailable|inspect_invalid|id_mismatch|project_mismatch|service_mismatch|running_invalid|image_invalid|valid_running|valid_stopped)$' \
                 <<<"$role_diagnostics" >&2 || true
         fi
+        if [[ "$name" == observer_plan &&
+              ( ${release_span:-} == disk || ${release_span:-} == backup ) &&
+              "$category" == service_identity_unknown ]]; then
+            local m06_role_diagnostics
+            m06_role_diagnostics=$(python3 /root/m06-amd64/diagnose-service-identity.py "$release_span" 2>/dev/null || true)
+            grep -E '^M06_SERVICE_ROLE (web|queue|backup-queue|scheduler|reverb) (regular_unavailable|regular_none|regular_multiple|regular_one_source_running|regular_one_other) (oneoff_unavailable|oneoff_none|oneoff_multiple|oneoff_one_expected_backup_exited_zero|oneoff_one_expected_backup_exited_nonzero|oneoff_one_other)$' \
+                <<<"$m06_role_diagnostics" >&2 || true
+        fi
     fi
     if [[ "$name" == origin_preflight ]]; then
         # The full probe log remains on the guest. Export only a fixed stage
