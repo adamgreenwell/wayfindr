@@ -30,6 +30,13 @@ missed while skimming.
 
 ## [Unreleased]
 
+**No operator action required.**
+
+### Security
+
+- Updated four production dependencies to fix published security advisories in
+  the libraries used by Web Push, OpenID Connect, and S3 storage.
+
 ## [1.7.2] - 2026-12-04
 
 **No operator action required.** There are no application migrations or
