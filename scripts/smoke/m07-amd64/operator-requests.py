@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise M07 requests through the authenticated operator API on one guest."""
+"""Exercise M07 operator requests and verify their durable guest evidence."""
 
 import argparse
 from collections import Counter
@@ -11,6 +11,7 @@ from pathlib import Path
 import secrets
 import ssl
 import subprocess
+import sys
 import time
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -21,6 +22,7 @@ from authorization import ensure_recent, handoff_cookie
 
 
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
+ARCHIVE_ROOT = Path('/var/lib/wayfindr-updater/protection')
 PAIR = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())['patch']
 
 
@@ -66,6 +68,63 @@ def assert_one_success(operation, expected_id, expected_plan):
     return events
 
 
+def final_requests(work, kind, *, replay_start=None):
+    stage = 'inputs'
+    try:
+        operation_id = (work / 'operation-id.txt').read_text()
+        plan_id = (work / 'plan-id.txt').read_text()
+
+        stage = 'initial_status'
+        before = helper('status', operation_id)
+        operation = before['operation']
+        assert operation['operation_id'] == operation_id and operation['plan_id'] == plan_id
+
+        code = None
+        if kind == 'duplicate':
+            stage = 'start_replay'
+            request_id = (work / 'start-request-id.txt').read_text()
+            code, replay = replay_start('/operator/updates/' + operation_id + '/start',
+                                        {'plan_id': plan_id, 'request_id': request_id})
+            assert code == 202 and replay['snapshot']['operation']['operation_id'] == operation_id
+            assert replay['snapshot']['operation']['plan_id'] == plan_id
+
+        stage = 'terminal_status'
+        after = helper('status', operation_id)
+        stage = 'terminal_proof'
+        assert after['active_operation'] is None
+        events = assert_one_success(after['operation'], operation_id, plan_id)
+        if kind == 'duplicate':
+            assert after['operation']['operator']['start']['request_id'] == request_id
+            assert after['operation']['revision'] == operation['revision']
+            assert after['operation']['events'] == operation['events']
+
+        stage = 'history'
+        history = helper('history')
+        expected_count = 2 if kind == 'duplicate' else 1
+        assert len(history['operations']) == expected_count and not history['has_more']
+        assert {entry['operation_id'] for entry in history['operations']} == (
+            {operation_id, json.loads((PROOF / 'cancelled-request.json').read_text())['operation_id']}
+            if kind == 'duplicate' else {operation_id})
+
+        stage = 'archive'
+        archives = list(ARCHIVE_ROOT.glob('*/archive.tar.gz'))
+        assert len(archives) == 1 and archives[0].parent.name == operation_id
+
+        stage = 'receipt'
+        save(PROOF / 'operation-history.json', {'schema': 1,
+            'kind': 'duplicate_requests' if kind == 'duplicate' else 'conflicting_operations',
+            'operation_id': operation_id, 'plan_id': plan_id,
+            'phase': 'succeeded', 'checkpoint': 'serving_verified',
+            'mutation_started': True, 'event_counts': events,
+            'history_count': expected_count, 'archive_count': 1,
+            'start_replay_http': code, 'generation': after['generation']})
+        print(json.dumps({'one_start_backup_and_migration': True,
+                          'one_archive': True, 'history_count': expected_count}))
+    except Exception:
+        print(f'M07_FINAL_STAGE {stage}', file=sys.stderr)
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('action', choices=('cancelled', 'replay_plan', 'arm_conflict', 'conflict', 'final'))
@@ -77,6 +136,9 @@ def main():
     assert (PROOF / 'native-before.json').exists()
     work = PROOF / ('operator-cancel' if args.action == 'cancelled' else 'operator')
     assert work.is_dir() and not work.stat().st_mode & 0o077
+    if args.action == 'final' and args.kind == 'conflict':
+        final_requests(work, args.kind)
+        return
     cookies = http.cookiejar.MozillaCookieJar(str(work / 'cookies.txt'))
     cookies.load(ignore_discard=True, ignore_expires=True)
     opener = build_opener(ProxyHandler({}), HTTPCookieProcessor(cookies),
@@ -207,6 +269,10 @@ def main():
         print(json.dumps({'cancelled_before_mutation': True, 'stable_replay_identity': True}))
         return
 
+    if args.action == 'final':
+        final_requests(work, args.kind, replay_start=lambda path, body: post(path, body, token))
+        return
+
     primary = work
     operation_id = (primary / 'operation-id.txt').read_text()
     plan_id = (primary / 'plan-id.txt').read_text()
@@ -275,38 +341,7 @@ def main():
         print(json.dumps({'plan_replayed': True, 'same_operation_and_plan': True}))
         return
 
-    assert args.action == 'final'
-    code = None
-    if args.kind == 'duplicate':
-        request_id = (primary / 'start-request-id.txt').read_text()
-        code, replay = post('/operator/updates/' + operation_id + '/start',
-                            {'plan_id': plan_id, 'request_id': request_id}, token)
-        assert code == 202 and replay['snapshot']['operation']['operation_id'] == operation_id
-        assert replay['snapshot']['operation']['plan_id'] == plan_id
-    after = helper('status', operation_id)
-    assert after['active_operation'] is None
-    events = assert_one_success(after['operation'], operation_id, plan_id)
-    if args.kind == 'duplicate':
-        assert after['operation']['operator']['start']['request_id'] == request_id
-        assert after['operation']['revision'] == operation['revision']
-        assert after['operation']['events'] == operation['events']
-    history = helper('history')
-    expected_count = 2 if args.kind == 'duplicate' else 1
-    assert len(history['operations']) == expected_count and not history['has_more']
-    assert {entry['operation_id'] for entry in history['operations']} == (
-        {operation_id, json.loads((PROOF / 'cancelled-request.json').read_text())['operation_id']}
-        if args.kind == 'duplicate' else {operation_id})
-    archives = list(Path('/var/lib/wayfindr-updater/protection').glob('*/archive.tar.gz'))
-    assert len(archives) == 1 and archives[0].parent.name == operation_id
-    save(PROOF / 'operation-history.json', {'schema': 1,
-        'kind': 'duplicate_requests' if args.kind == 'duplicate' else 'conflicting_operations',
-        'operation_id': operation_id, 'plan_id': plan_id,
-        'phase': 'succeeded', 'checkpoint': 'serving_verified',
-        'mutation_started': True, 'event_counts': events,
-        'history_count': expected_count, 'archive_count': 1,
-        'start_replay_http': code, 'generation': after['generation']})
-    print(json.dumps({'one_start_backup_and_migration': True,
-                      'one_archive': True, 'history_count': expected_count}))
+    raise AssertionError('unexpected_m07_action')
 
 
 if __name__ == '__main__':
