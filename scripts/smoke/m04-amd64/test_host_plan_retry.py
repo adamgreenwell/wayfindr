@@ -29,8 +29,7 @@ class HostPlanRetryTests(unittest.TestCase):
             (proof / 'logs').mkdir(parents=True)
             bin_dir = root / 'bin'
             bin_dir.mkdir()
-            blocked = root / 'blocked.json'
-            blocked.write_text(json.dumps({
+            blocked_plan = {
                 'schema': 1, 'status': 'blocked',
                 'source': {'runtime_version': '1.7.1', 'runtime_commit': COMMIT,
                            'runtime_profile': 'host'},
@@ -41,10 +40,23 @@ class HostPlanRetryTests(unittest.TestCase):
                     'managed_blockers': ['ownership_not_installer_managed',
                                          'runtime_profile_not_image'],
                 },
-                'managed': {'execution_available': False},
+                'managed': {'eligible': False, 'execution_available': False},
                 'manual': {'guidance': GUIDANCE, 'helper_required': False,
                            'new_backup_setup_required': False},
-            }) + '\n')
+            }
+            available_plan = {**blocked_plan, 'status': 'update_available'}
+            enabled_execution_plan = {**available_plan,
+                                      'managed': {'eligible': False, 'execution_available': True}}
+            enabled_eligibility_plan = {**available_plan,
+                                        'managed': {'eligible': True, 'execution_available': False}}
+            blocked = root / 'blocked.json'
+            available = root / 'available.json'
+            enabled_execution = root / 'enabled-execution.json'
+            enabled_eligibility = root / 'enabled-eligibility.json'
+            for path, value in ((blocked, blocked_plan), (available, available_plan),
+                                (enabled_execution, enabled_execution_plan),
+                                (enabled_eligibility, enabled_eligibility_plan)):
+                path.write_text(json.dumps(value) + '\n')
             runuser = bin_dir / 'runuser'
             runuser.write_text(
                 '#!/bin/bash\nset -euo pipefail\n'
@@ -55,8 +67,13 @@ class HostPlanRetryTests(unittest.TestCase):
                 'printf "%s\\n" "$count" > "$COUNT_FILE"\n'
                 'case "$PLAN_MODE:$count" in\n'
                 '  healthy:1|rate_then_blocked:2) cat "$BLOCKED"; exit 78 ;;\n'
+                '  available:1|rate_then_available:2) cat "$AVAILABLE"; exit 0 ;;\n'
+                '  crossed_blocked_zero:1) cat "$BLOCKED"; exit 0 ;;\n'
+                '  crossed_available_78:1) cat "$AVAILABLE"; exit 78 ;;\n'
+                '  enabled_execution:1) cat "$ENABLED_EXECUTION"; exit 0 ;;\n'
+                '  enabled_eligibility:1) cat "$ENABLED_ELIGIBILITY"; exit 0 ;;\n'
                 '  bad_contract:1) printf \'{"schema":1,"status":"blocked"}\\n\'; exit 78 ;;\n'
-                '  rate_then_blocked:1|rate_twice:1|rate_twice:2|probe_failure:1)\n'
+                '  rate_then_blocked:1|rate_then_available:1|rate_twice:1|rate_twice:2|probe_failure:1)\n'
                 '    printf \'{"schema":1,"status":"failed","reason":"metadata_rate_limited"}\\n\'; exit 1 ;;\n'
                 '  wrong_reason:1)\n'
                 '    printf \'{"schema":1,"status":"failed","reason":"metadata_unavailable"}\\n\'; exit 1 ;;\n'
@@ -97,7 +114,10 @@ class HostPlanRetryTests(unittest.TestCase):
             )
             env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}',
                        CALL_LOG=str(root / 'calls'), COUNT_FILE=str(root / 'count'),
-                       BLOCKED=str(blocked), PLAN_MODE=mode, PROBE_RESULT=probe_result,
+                       BLOCKED=str(blocked), AVAILABLE=str(available),
+                       ENABLED_EXECUTION=str(enabled_execution),
+                       ENABLED_ELIGIBILITY=str(enabled_eligibility),
+                       PLAN_MODE=mode, PROBE_RESULT=probe_result,
                        HOST_DIAGNOSTICS=str(SOURCE.parents[1] / 'host-plan-diagnostics.py'),
                        REAL_PYTHON=sys.executable)
             result = subprocess.run(['bash', '-c', script], capture_output=True,
@@ -105,28 +125,37 @@ class HostPlanRetryTests(unittest.TestCase):
             calls = (root / 'calls').read_text().splitlines()
             receipt = proof / 'public-receipt.json'
             source_plan = proof / 'source-plan.json'
-            return result, calls, receipt.exists(), source_plan.exists()
+            return (result, calls, receipt.exists(),
+                    json.loads(source_plan.read_text()) if source_plan.exists() else None)
 
-    def test_healthy_plan_makes_no_probe_and_reaches_receipt(self):
-        result, calls, receipt, source_plan = self.run_case('healthy')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 1)
-        self.assertTrue(calls[0].startswith('plan -u www-data -- php8.4 artisan '
-                                            'wayfindr:update-plan --ref=v1.7.2 --json'))
-        self.assertTrue(receipt)
-        self.assertTrue(source_plan)
+    def test_both_published_plan_pairs_reach_receipt_without_probe(self):
+        for mode, status, exit_code in (('healthy', 'blocked', 78),
+                                        ('available', 'update_available', 0)):
+            with self.subTest(mode=mode):
+                result, calls, receipt, source_plan = self.run_case(mode)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(len(calls), 1)
+                self.assertTrue(calls[0].startswith('plan -u www-data -- php8.4 artisan '
+                                                    'wayfindr:update-plan --ref=v1.7.2 --json'))
+                self.assertTrue(receipt)
+                self.assertEqual((source_plan['status'], source_plan['planner_exit']),
+                                 (status, exit_code))
 
-    def test_explicit_rate_limit_probes_once_then_requires_fresh_blocked_plan(self):
-        result, calls, receipt, source_plan = self.run_case('rate_then_blocked')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 3)
-        self.assertTrue(calls[0].startswith('plan '))
-        self.assertEqual(calls[1], 'probe /root/m04-amd64/metadata-reset.py --host-php')
-        self.assertEqual(calls[2], calls[0])
-        self.assertNotIn('M04_HOST_PLAN_QUOTA', result.stderr)
-        self.assertNotIn('M04_METADATA_WAIT', result.stderr)
-        self.assertTrue(receipt)
-        self.assertTrue(source_plan)
+    def test_explicit_rate_limit_probes_once_then_requires_fresh_valid_plan(self):
+        for mode, status, exit_code in (('rate_then_blocked', 'blocked', 78),
+                                        ('rate_then_available', 'update_available', 0)):
+            with self.subTest(mode=mode):
+                result, calls, receipt, source_plan = self.run_case(mode)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(len(calls), 3)
+                self.assertTrue(calls[0].startswith('plan '))
+                self.assertEqual(calls[1], 'probe /root/m04-amd64/metadata-reset.py --host-php')
+                self.assertEqual(calls[2], calls[0])
+                self.assertNotIn('M04_HOST_PLAN_QUOTA', result.stderr)
+                self.assertNotIn('M04_METADATA_WAIT', result.stderr)
+                self.assertTrue(receipt)
+                self.assertEqual((source_plan['status'], source_plan['planner_exit']),
+                                 (status, exit_code))
 
     def test_second_limit_or_failed_probe_cannot_reach_receipt(self):
         for mode in ('rate_twice', 'probe_failure'):
@@ -142,15 +171,19 @@ class HostPlanRetryTests(unittest.TestCase):
                               else 'M04_METADATA_WAIT retry_permitted', result.stderr)
                 self.assertNotIn('private-probe-detail', result.stderr)
                 self.assertFalse(receipt)
-                self.assertFalse(source_plan)
+                self.assertIsNone(source_plan)
 
     def test_other_failure_or_invalid_contract_cannot_reach_receipt(self):
         for mode, expected in {
                 'wrong_reason': 'stage=command_exit exit=1 status=failed reason=metadata_unavailable',
                 'wrong_schema': 'stage=command_exit exit=1 status=unknown reason=none',
-                'bad_contract': 'stage=blocked_contract exit=78 status=blocked reason=none',
+                'bad_contract': 'stage=plan_contract exit=78 status=blocked reason=none',
                 'bad_json': 'stage=receipt_shape exit=78 status=unknown reason=none',
                 'private_reason': 'stage=command_exit exit=1 status=failed reason=other',
+                'crossed_blocked_zero': 'stage=plan_contract exit=0 status=blocked reason=none',
+                'crossed_available_78': 'stage=plan_contract exit=78 status=update_available reason=none',
+                'enabled_execution': 'stage=plan_contract exit=0 status=update_available reason=none',
+                'enabled_eligibility': 'stage=plan_contract exit=0 status=update_available reason=none',
         }.items():
             with self.subTest(mode=mode):
                 result, calls, receipt, source_plan = self.run_case(mode)
@@ -162,7 +195,7 @@ class HostPlanRetryTests(unittest.TestCase):
                 self.assertNotIn('private-body', result.stderr)
                 self.assertNotIn('private-reason', result.stderr)
                 self.assertFalse(receipt)
-                self.assertFalse(source_plan)
+                self.assertIsNone(source_plan)
 
 
 if __name__ == '__main__':

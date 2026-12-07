@@ -46,8 +46,8 @@ def receipt_status(path):
 def diagnostic(path, code):
     receipt = receipt_status(path)
     status = receipt['status'] if receipt is not None else 'unknown'
-    stage = ('command_exit' if code != '78' else
-             'receipt_shape' if receipt is None else 'blocked_contract')
+    stage = ('command_exit' if code not in ('0', '78') else
+             'receipt_shape' if receipt is None else 'plan_contract')
     reason = 'none'
     if status == 'failed':
         candidate = receipt.get('reason')
