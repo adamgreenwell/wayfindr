@@ -34,7 +34,9 @@ check_handoff() {
     grep -Fxq "WAYFINDR_COMMIT=$HOST_COMMIT" "$handoff/source.env" || return
     grep -Fxq 'WAYFINDR_INSTALLATION_OWNERSHIP=host-php' "$handoff/source.env" || return
     grep -Fxq "APP_URL=$HOST_ORIGIN" "$handoff/source.env" || return
-    jq -e '.status=="blocked" and .planner_exit==78 and .reported_owner=="host-php"' \
+    jq -e '((.status=="blocked" and .planner_exit==78) or
+           (.status=="update_available" and .planner_exit==0)) and
+           .reported_owner=="host-php"' \
         "$handoff/source-plan.json" >/dev/null || return
     jq -e '.ordinary_command_exit==0 and .archive_version=="1.7.1" and
       .local_remote_bytes_equal==true and (.archive_sha256|test("^[0-9a-f]{64}$"))' \

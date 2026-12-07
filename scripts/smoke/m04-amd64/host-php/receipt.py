@@ -80,7 +80,9 @@ def source() -> None:
     refusal = read(PROOF / 'operator/refusal.json')
     backup = read(PROOF / 'source-backup.json')
     handoff = read(PROOF / 'handoff-summary.json')
-    if (plan.get('status') != 'blocked' or plan.get('planner_exit') != 78
+    if (type(plan.get('planner_exit')) is not int or
+            (plan.get('status'), plan.get('planner_exit'))
+            not in (('blocked', 78), ('update_available', 0))
             or refusal.get('authenticated_http_status') != 503
             or refusal.get('authenticated_reason') != 'installation_ineligible'
             or refusal.get('reported_owner') != 'host-php'

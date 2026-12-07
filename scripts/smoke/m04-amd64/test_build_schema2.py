@@ -110,6 +110,45 @@ class BuilderTest(unittest.TestCase):
                 {'image_store_matrix_unverified','qualification_limited',
                  'reboot_unverified','scenario_missing'})
 
+    def test_host_available_plan_reaches_both_reports_with_observed_tuple(self):
+        path=self.root/'m04-host-php/source.json'
+        source=json.loads(path.read_text())
+        source['plan'].update(status='update_available',planner_exit=0)
+        path.write_text(json.dumps(source))
+        result=self.run_builder()
+        self.assertEqual(result.returncode,0,result.stderr)
+        for store in BUILDER.STORES:
+            report=json.loads((self.root/'cases'/f'm04-amd64-{store}-schema2.json').read_text())
+            host=next(owner for owner in report['scenarios'][0]['owners']
+                      if owner['owner']=='host-php')
+            self.assertEqual((host['plan']['status'],host['plan']['planner_exit']),
+                             ('update_available',0))
+            self.assertFalse(host['plan']['managed_execution_available'])
+            self.assertEqual(host['plan']['authenticated_http_status'],503)
+
+    def test_host_plan_crosses_noninteger_exit_and_execution_enable_are_rejected(self):
+        path=self.root/'m04-host-php/source.json'
+        original=json.loads(path.read_text())
+        for status,exit_code,enabled in (
+                ('blocked',0,False),('update_available',78,False),
+                ('update_available',False,False),('update_available',0.0,False),
+                ([],78,False),
+                ('update_available',0,True)):
+            with self.subTest(status=status,exit_code=exit_code,enabled=enabled):
+                source=json.loads(json.dumps(original))
+                source['plan'].update(status=status,planner_exit=exit_code,
+                                      managed_execution_available=enabled)
+                path.write_text(json.dumps(source))
+                result=self.run_builder()
+                self.assertEqual(result.returncode,1)
+                if isinstance(status,list):
+                    self.assertIn('refusal_or_restore_mismatch',result.stderr)
+        source=json.loads(json.dumps(original))
+        source['plan'].update(status='update_available',planner_exit=0,
+                              managed_eligible=True)
+        path.write_text(json.dumps(source))
+        self.assertEqual(self.run_builder().returncode,1)
+
     def test_reused_vm_is_rejected(self):
         path=self.root/'m04-source-build-classic/vm.json'
         value=json.loads(path.read_text())

@@ -28,6 +28,12 @@ shape as the Docker owner projection. `restore.json` has the same `owner_proof`,
 uses the independently verified published source/target chains from the Docker
 owners for the surrounding M04 case.
 
+The published read-only CLI may report `blocked` with exit 78 or
+`update_available` with exit 0 for this host. The source receipt preserves
+whichever exact pair occurred. Both require managed execution to be disabled,
+the host ownership blockers and manual guidance to match, and an authenticated
+operator request to refuse managed execution with 503.
+
 The scripts do not produce an accepted matrix cell by themselves. They need
 the top-level KVM run, independent public chain evidence, schema-2 validation,
 and the remaining three owner pairs. No source or restore VM run was performed
