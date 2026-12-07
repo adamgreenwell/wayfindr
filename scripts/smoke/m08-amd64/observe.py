@@ -215,46 +215,66 @@ def recovered_status(operation):
 
 
 def final(operation):
-    value = status(operation)
-    op = value['operation']
-    assert op['phase'] == 'succeeded' and op['checkpoint'] == 'serving_verified'
-    assert op['mutation_started'] and value['active_operation'] is None
-    assert op['apply']['migration_verified'] and op['apply']['services_verified']
-    assert op['apply']['origin_verified'] and op['apply']['configuration_committed']
-    assert op['protection']['custody_verified'] and op['protection']['phase'] == 'retained'
-    gate_released(operation)
-    writer = read('m08-writer-settled-commit.json')
-    drained_receipt = read('m08-settled-drained.json')
-    assert drained_receipt['writer']['started_at'] < drained_receipt['observed_at'] < writer['commit_observed_at']
-    assert (STATE / 'protection' / operation / 'archive.tar.gz').is_file()
-    assert (STATE / 'protection' / operation / 'receipt.json').is_file()
-    backup = json.loads(command('docker', 'inspect', 'wayfindr-updater-backup-' + operation))[0]
-    assert backup['State']['Running'] is False and backup['State']['ExitCode'] == 0
-    assert (datetime.fromisoformat(backup['State']['FinishedAt'].replace('Z', '+00:00'))
-            > datetime.fromisoformat(writer['commit_observed_at'].replace('Z', '+00:00')))
-    first = read('m08-timeout-held.json')
-    recovery = read('m08-timeout-recovered.json')
-    assert first['operation_id'] != operation and first['operation_id'] == recovery['operation_id']
-    assert first['writer']['still_active_at'] < read('m08-writer-timeout-commit.json')['commit_observed_at']
-    assert read('m08-writers-both-committed.json')['committed_rows'] == 2
-    before, after = read('native-before.json'), read('native-after.json')
-    assert before['app_snapshot']['all_nine_verified'] and after['app_snapshot']['all_nine_verified']
-    for key, original in before['app_snapshot']['invariants'].items():
-        assert original['run_hmac'] == after['app_snapshot']['invariants'][key]['run_hmac']
-    projection = read('source-projection.json')
-    assert projection['operation']['operation_id'] == operation
-    save('m08-long-jobs.json', {
-        'schema': 1, 'scenario': 'long_jobs', 'source_release': 'v1.7.1',
-        'target_release': 'v1.7.2', 'helper_version': value['helper_version'],
-        'application_gate_released': True,
-        'timeout': {'held': first, 'writer_commit': read('m08-writer-timeout-commit.json'),
-                    'recovered': recovery},
-        'settled': {'drained': drained_receipt, 'writer_commit': writer,
-                    'operation_id': operation, 'phase': op['phase'],
-                    'checkpoint': op['checkpoint'], 'backup_exit_code': 0,
-                    'migration_verified': True, 'target_services_verified': True,
-                    'target_origin_verified': True, 'all_nine_invariants_verified': True},
-        'two_writer_rows_committed': True})
+    # Only this fixed stage label may leave the guest after a failure. The
+    # traceback and all source receipts remain in the private step log.
+    stage = 'status'
+    try:
+        value = status(operation)
+        op = value['operation']
+        stage = 'operation_state'
+        assert op['phase'] == 'succeeded' and op['checkpoint'] == 'serving_verified'
+        assert op['mutation_started'] and value['active_operation'] is None
+        stage = 'apply'
+        assert op['apply']['migration_verified'] and op['apply']['services_verified']
+        assert op['apply']['origin_verified'] and op['apply']['configuration_committed']
+        stage = 'protection'
+        assert op['protection']['custody_verified'] and op['protection']['phase'] == 'retained'
+        stage = 'gate_release'
+        gate_released(operation)
+        stage = 'writer_order'
+        writer = read('m08-writer-settled-commit.json')
+        drained_receipt = read('m08-settled-drained.json')
+        assert drained_receipt['writer']['started_at'] < drained_receipt['observed_at'] < writer['commit_observed_at']
+        stage = 'archive_files'
+        assert (STATE / 'protection' / operation / 'archive.tar.gz').is_file()
+        assert (STATE / 'protection' / operation / 'receipt.json').is_file()
+        stage = 'backup_state'
+        backup = json.loads(command('docker', 'inspect', 'wayfindr-updater-backup-' + operation))[0]
+        assert backup['State']['Running'] is False and backup['State']['ExitCode'] == 0
+        stage = 'backup_order'
+        assert (datetime.fromisoformat(backup['State']['FinishedAt'].replace('Z', '+00:00'))
+                > datetime.fromisoformat(writer['commit_observed_at'].replace('Z', '+00:00')))
+        stage = 'timeout_history'
+        first = read('m08-timeout-held.json')
+        recovery = read('m08-timeout-recovered.json')
+        assert first['operation_id'] != operation and first['operation_id'] == recovery['operation_id']
+        assert first['writer']['still_active_at'] < read('m08-writer-timeout-commit.json')['commit_observed_at']
+        stage = 'writer_rows'
+        assert read('m08-writers-both-committed.json')['committed_rows'] == 2
+        stage = 'fixture'
+        before, after = read('native-before.json'), read('native-after.json')
+        assert before['app_snapshot']['all_nine_verified'] and after['app_snapshot']['all_nine_verified']
+        for key, original in before['app_snapshot']['invariants'].items():
+            assert original['run_hmac'] == after['app_snapshot']['invariants'][key]['run_hmac']
+        stage = 'projection'
+        projection = read('source-projection.json')
+        assert projection['operation']['operation_id'] == operation
+        stage = 'receipt_write'
+        save('m08-long-jobs.json', {
+            'schema': 1, 'scenario': 'long_jobs', 'source_release': 'v1.7.1',
+            'target_release': 'v1.7.2', 'helper_version': value['helper_version'],
+            'application_gate_released': True,
+            'timeout': {'held': first, 'writer_commit': read('m08-writer-timeout-commit.json'),
+                        'recovered': recovery},
+            'settled': {'drained': drained_receipt, 'writer_commit': writer,
+                        'operation_id': operation, 'phase': op['phase'],
+                        'checkpoint': op['checkpoint'], 'backup_exit_code': 0,
+                        'migration_verified': True, 'target_services_verified': True,
+                        'target_origin_verified': True, 'all_nine_invariants_verified': True},
+            'two_writer_rows_committed': True})
+    except Exception:
+        print('M08_FINAL_REASON ' + stage, file=sys.stderr)
+        raise
 
 
 if __name__ == '__main__':
