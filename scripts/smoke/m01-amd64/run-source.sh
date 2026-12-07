@@ -131,7 +131,8 @@ PY
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m07_metadata_budget ]]; then
-        grep -aE '^M07_METADATA_BUDGET budget_unverified$' "$log" | tail -1 >&2 || true
+        grep -aE '^M07_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
+            "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m13_arm ]]; then
         grep -E '^M13_ARM_STAGE (inputs|source_custody|queue_gate_inputs|queue_gate_mount|helper_preflight|route_fault|receipt_write)$' \
