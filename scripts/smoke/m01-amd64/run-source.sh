@@ -275,7 +275,7 @@ PY
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m05_capture_metadata || "$name" == m05_capture_pull ]]; then
-        grep -E '^M05_CAPTURE_STAGE (inputs|source_snapshot|source_roles|operation_status|operation_identity|archive_absent|metadata_denial|start_receipt|pull_denial|pull_operation|protection|apply|receipt_write) exception=(AssertionError|AttributeError|CalledProcessError|FileNotFoundError|JSONDecodeError|KeyError|OSError|PermissionError|TimeoutExpired|TypeError|ValueError|Other)$' \
+        grep -E '^M05_CAPTURE_STAGE (inputs|source_snapshot|source_roles|operation_status|operation_identity|archive_absent|metadata_denial|start_receipt|pull_denial|pull_generation|pull_operation|protection|apply|receipt_write) exception=(AssertionError|AttributeError|CalledProcessError|FileNotFoundError|JSONDecodeError|KeyError|OSError|PermissionError|TimeoutExpired|TypeError|ValueError|Other)$' \
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m10_metadata_budget ]]; then category=budget_unverified; fi

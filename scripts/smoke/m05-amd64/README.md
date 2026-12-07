@@ -12,3 +12,21 @@ was merged in [PR #1397](https://github.com/adamgreenwell/wayfindr/pull/1397).
 A single-store rerun is diagnostic until its public case, distinct-VM restore,
 independent review, evidence PR, and separate merged-main CI all pass. Neither
 selection nor a passing job alone adds a matrix cell.
+
+The [containerd rerun](https://github.com/adamgreenwell/wayfindr/actions/runs/47822352484)
+on main `213acb1c76fd00d00be5102979aea75ac09f613c` passed metadata refusal,
+admitted the uncached pull Start, and observed `failed_safe` with the target
+still absent from Docker while the proxy was enabled. It verified source
+roles and data after clearing the fault, then stopped on an operation identity
+assertion before publishing any case. It adds no matrix cells.
+
+Enabling and clearing the proxy explicitly restart Docker. The published
+helper depends on Docker and can come back with a new generation. Its journal
+keeps the terminal operation's original executor generation. Capture binds the
+pull executor to the live helper while the proxy is present and the target is
+still uncached. After clearance it requires the same operation,
+target, terminal state, error, revision, and mutation flag and records the
+live generation separately. The builder verifies the two refusals with their
+own executor generations and requires the clean operation's executor to match
+its live helper and the observed generation after proxy clearance. Each
+refusal retains the same executor throughout that operation.
