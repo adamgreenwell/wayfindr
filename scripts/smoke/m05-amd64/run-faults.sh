@@ -46,7 +46,8 @@ for _ in {1..180}; do
     phase=$(jq -r '.operation.phase // ""' <<<"$status")
     if [[ $phase == failed_safe ]]; then pull_terminal=true; break; fi
     if [[ $phase == succeeded || $phase == recovery_required || $phase == cancelled || $phase == rejected ]]; then
-        printf 'M05 pull operation reached unexpected phase %s.\n' "$phase" >&2
+        # Only fixed state codes leave the guest; preserve the full status there.
+        python3 "$m05/terminal-diagnostic.py" <<<"$status" >&2
         exit 1
     fi
     sleep 5
