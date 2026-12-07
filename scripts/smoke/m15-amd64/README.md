@@ -29,12 +29,24 @@ published nonce after the target is serving. Its bounded receipt is validated
 and hashed into both the M15 scenario and target-serving evidence. The restore
 VM's separate WSS proof remains required.
 
+The default `store: both` dispatch runs fresh classic and containerd jobs.
+Choosing `store: containerd` runs only the missing containerd lane on fresh
+source and restore guests, without replaying an earlier operation or reusing
+another job's artifact. In the first
+[AMD64 run](https://github.com/adamgreenwell/wayfindr/actions/runs/47733514135),
+classic produced a proposed schema-2 case recorded by
+[PR #1378](https://github.com/adamgreenwell/wayfindr/pull/1378); its separate
+main CI determines acceptance. Containerd attempt 1 stopped at
+public helper metadata unavailability and attempt 2 stopped at an unclassified
+old Plan failure. Neither attempt produced a public case. After the bounded
+Plan diagnostic in [PR #1389](https://github.com/adamgreenwell/wayfindr/pull/1389)
+passes its separate main CI, dispatch `containerd` and independently review
+its new artifact.
+
 `new_app_old_helper` remains blocked. Every published app with a managed
 updater contract through v1.7.2 requires protocol 1 and helper 0.4.0 or newer;
 0.4.0 is the first published helper. A synthetic 0.3.0 helper, hand-replaced
 files, or an app without managed enrollment cannot establish that cell.
 
-The workflow is **undispatched** until the shared M03 Caddy restore path and
-predecessor harnesses are merged. Local tests and a passing job alone do not
-accept a matrix cell. Review the schema-2 report, independent restore and
-separate main CI first.
+Local tests and a passing job alone do not accept a matrix cell. Review the
+schema-2 report, independent restore and separate main CI first.
