@@ -100,7 +100,11 @@ class SourceBuildFailureTests(unittest.TestCase):
             elif args[1] == 'run':
                 value = 'PHP 8.4'
             elif args[1] == 'compose':
-                value = ''
+                value = json.dumps({
+                    'storage_root': True,
+                    'framework_cache': True,
+                    'bootstrap_cache': True,
+                })
             elif args[1] == 'logs':
                 return SimpleNamespace(
                     returncode=0,
@@ -123,8 +127,17 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertEqual(receipt['php_probe'], 'passed')
         self.assertEqual(receipt['entrypoint_executable'], 'yes')
         self.assertEqual(receipt['image_entrypoint_probe'], 'passed')
+        self.assertEqual(receipt['image_entrypoint_exit'], 'zero')
+        self.assertEqual(receipt['env_interpreter_probe'], 'passed')
+        self.assertEqual(receipt['bash_entrypoint_probe'], 'passed')
         self.assertEqual(receipt['bash_probe'], 'passed')
         self.assertEqual(receipt['mounted_storage_probe'], 'passed')
+        self.assertEqual(receipt['mounted_storage_exit'], 'zero')
+        self.assertEqual(receipt['mounted_storage_checks'], {
+            'storage_root': 'writable',
+            'framework_cache': 'writable',
+            'bootstrap_cache': 'writable',
+        })
         compose_calls = [args for args in commands if args[:2] == ('docker', 'compose')]
         self.assertEqual(len(compose_calls), 1)
         for args in compose_calls:
@@ -142,12 +155,27 @@ class SourceBuildFailureTests(unittest.TestCase):
         image_entrypoint_calls = [
             args for args in commands
             if args[:2] == ('docker', 'run') and args[-1] == '/usr/bin/true'
+            and '--entrypoint' not in args
         ]
         self.assertEqual(len(image_entrypoint_calls), 1)
         self.assertIn('WAYFINDR_AUTO_MIGRATE=0', image_entrypoint_calls[0])
         self.assertNotIn('--mount', image_entrypoint_calls[0])
         self.assertNotIn('--volume', image_entrypoint_calls[0])
         self.assertNotIn('--volumes-from', image_entrypoint_calls[0])
+        bash_entrypoint_calls = [
+            args for args in commands
+            if args[:2] == ('docker', 'run')
+            and '/usr/local/bin/wayfindr-entrypoint' in args
+        ]
+        self.assertEqual(len(bash_entrypoint_calls), 1)
+        self.assertIn('WAYFINDR_AUTO_MIGRATE=0', bash_entrypoint_calls[0])
+        self.assertNotIn('--mount', bash_entrypoint_calls[0])
+        env_calls = [
+            args for args in commands
+            if args[:2] == ('docker', 'run') and '/usr/bin/env' in args
+        ]
+        self.assertEqual(len(env_calls), 1)
+        self.assertNotIn('--mount', env_calls[0])
         self.assertEqual(receipt['state_error_class'], 'exec_permission')
         self.assertEqual(receipt['reverb_log_class'], 'application_error')
         self.assertEqual(receipt['reverb_permission_target'], 'none')
@@ -173,7 +201,14 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertEqual(receipt['php_probe'], 'unavailable')
         self.assertEqual(receipt['reverb_log_class'], 'unavailable')
         self.assertEqual(receipt['image_entrypoint_probe'], 'unavailable')
+        self.assertEqual(receipt['env_interpreter_probe'], 'unavailable')
+        self.assertEqual(receipt['bash_entrypoint_probe'], 'unavailable')
         self.assertEqual(receipt['mounted_storage_probe'], 'unavailable')
+        self.assertEqual(receipt['mounted_storage_checks'], {
+            'storage_root': 'unavailable',
+            'framework_cache': 'unavailable',
+            'bootstrap_cache': 'unavailable',
+        })
 
     def test_failed_probes_only_report_fixed_categories(self):
         container_id = 'a' * 64
@@ -217,11 +252,39 @@ class SourceBuildFailureTests(unittest.TestCase):
             receipt = MODULE.report()
         self.assertEqual(receipt['entrypoint_executable'], 'unavailable')
         self.assertEqual(receipt['image_entrypoint_probe'], 'failed')
+        self.assertEqual(receipt['image_entrypoint_exit'], 'exec_denied')
+        self.assertEqual(receipt['image_entrypoint_error_class'], 'permission')
+        self.assertEqual(receipt['env_interpreter_probe'], 'failed')
+        self.assertEqual(receipt['bash_entrypoint_probe'], 'failed')
         self.assertEqual(receipt['bash_probe'], 'failed')
         self.assertEqual(receipt['mounted_storage_probe'], 'failed')
+        self.assertEqual(receipt['mounted_storage_exit'], 'exec_denied')
+        self.assertEqual(receipt['mounted_storage_error_class'], 'permission')
+        self.assertEqual(receipt['mounted_storage_checks']['storage_root'], 'unavailable')
         self.assertEqual(receipt['reverb_permission_target'], 'entrypoint')
         self.assertEqual(receipt['web_log_class'], 'unavailable')
         self.assertNotIn('private-value', json.dumps(receipt))
+
+    def test_storage_check_output_is_bounded_to_fixed_booleans(self):
+        result = lambda value, code=1: SimpleNamespace(
+            stdout=value, stderr='secret=private-value', returncode=code,
+        )
+        self.assertEqual(MODULE.storage_checks(result(json.dumps({
+            'storage_root': True,
+            'framework_cache': False,
+            'bootstrap_cache': True,
+        })))['framework_cache'], 'not_writable')
+        for private in (
+            '{"storage_root": true, "framework_cache": true, "bootstrap_cache": true, '
+            '"secret": "private-value"}',
+            'private-value',
+            json.dumps({'storage_root': 1, 'framework_cache': True,
+                        'bootstrap_cache': True}),
+        ):
+            self.assertEqual(set(MODULE.storage_checks(result(private)).values()),
+                             {'unavailable'})
+        self.assertEqual(MODULE.probe_exit(result('', 127)), 'missing_command')
+        self.assertEqual(MODULE.probe_exit(result('', 99)), 'other')
 
 
 if __name__ == '__main__':
