@@ -259,6 +259,9 @@ def _post_plan(client):
     assert before['error'] == 'execution_not_available' and before['revision'] == 4
     assert before['mutation_started'] is False and before['operator']['start'] is None
     assert before['release_tag'] == PAIR['target_tag'] and before['plan_id'] == plan_id
+    # Pre-Plan refusals and the real Plan share the operator's minute bucket
+    # with reauthentication. Let that window expire before the next proof.
+    time.sleep(65)
     csrf = client.csrf()
     valid = {'request_id': str(uuid4()), 'plan_id': plan_id}
     start = f'/operator/updates/{operation_id}/start'
@@ -284,6 +287,10 @@ def _post_plan(client):
                              'request_id': before['request_id']}, csrf=csrf,
                        reason='helper_refused:idempotency_conflict'),
     ])
+    # The Start and Plan refusals also consume that bucket. Keep the role/MFA
+    # and wrong-password probes in a fresh window so their statuses are real
+    # authorization results rather than a throttle response.
+    time.sleep(65)
     client.post_stage = 'role_off'
     policy('role_off')
     try:
