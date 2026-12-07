@@ -17,10 +17,21 @@ step() {
 
 cli_plan() {
     local code=0
-    cd "$HOST_APP"
+    cd "$HOST_APP" || return
     runuser -u www-data -- php8.4 artisan wayfindr:update-plan --ref=v1.7.2 --json \
         >"$HOST_PROOF/plan-raw.json" 2>"$HOST_PROOF/logs/plan-command.stderr" || code=$?
-    [[ $code == 78 ]]
+    # The published planner is read-only and uses the anonymous GitHub budget.
+    # Probe that budget as the same host user only after an explicit rate limit,
+    # then allow one fresh Plan. The probe itself cannot prove owner refusal.
+    if [[ $code == 1 ]] &&
+        jq -e '.schema==1 and .status=="failed" and .reason=="metadata_rate_limited"' \
+            "$HOST_PROOF/plan-raw.json" >/dev/null 2>&1 &&
+        python3 /root/m04-amd64/metadata-reset.py --host-php; then
+        code=0
+        runuser -u www-data -- php8.4 artisan wayfindr:update-plan --ref=v1.7.2 --json \
+            >"$HOST_PROOF/plan-raw.json" 2>"$HOST_PROOF/logs/plan-command.stderr" || code=$?
+    fi
+    [[ $code == 78 ]] || return 1
     jq -e --arg commit "$HOST_COMMIT" '
       .schema==1 and .status=="blocked"
       and .source.runtime_version=="1.7.1" and .source.runtime_commit==$commit
@@ -32,7 +43,7 @@ cli_plan() {
       and .managed.execution_available==false
       and .manual.guidance=="Use your host deployment command to update source, dependencies, assets, migrations, caches, and services."
       and .manual.helper_required==false and .manual.new_backup_setup_required==false
-    ' "$HOST_PROOF/plan-raw.json" >/dev/null
+    ' "$HOST_PROOF/plan-raw.json" >/dev/null || return 1
     jq -n '{status:"blocked",planner_exit:78,reported_owner:"host-php",
       helper_enrolled:false,managed_eligible:false,managed_execution_available:false,
       ownership_blocker_present:true,manual_guidance_verified:true}' \

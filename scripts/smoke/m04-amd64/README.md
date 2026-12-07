@@ -27,7 +27,8 @@ unsupported owner.
 
 The published CLI planner queries public GitHub metadata without credentials.
 If its first read-only Plan reports `metadata_rate_limited`, the harness probes
-the fixed release API URL from inside the unchanged web container. A verified
+the fixed release API URL from inside the unchanged web container for Docker
+owners, or as `www-data` on the host-PHP guest. A verified
 budget with at least three requests remaining permits an immediate fresh Plan.
 An exhausted or nearly exhausted core budget waits for a reset within 65
 minutes; a 429 uses a bounded numeric `Retry-After`. An unknown budget or

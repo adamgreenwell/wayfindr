@@ -24,57 +24,81 @@ def response(status, *headers):
             '\r\n').encode('ascii')
 
 
+def core_response(status, remaining, reset=NOW + 300, *headers):
+    return response(status, 'X-RateLimit-Resource: core', 'X-RateLimit-Limit: 60',
+                    f'X-RateLimit-Remaining: {remaining}',
+                    f'X-RateLimit-Reset: {reset}', *headers)
+
+
 class MetadataResetTests(unittest.TestCase):
     def test_exact_core_reset_is_bounded_and_proxy_preface_is_ignored(self):
-        raw = response(200) + response(403, 'X-RateLimit-Remaining: 0',
-                                       f'X-RateLimit-Reset: {NOW + 300}')
+        raw = response(200) + core_response(403, 0)
         self.assertEqual(MODULE.wait_seconds(raw, NOW), (305, 'core_reset'))
 
     def test_secondary_retry_after_is_bounded(self):
         self.assertEqual(MODULE.wait_seconds(response(429, 'Retry-After: 42'), NOW),
                          (43, 'retry_after'))
         self.assertEqual(MODULE.wait_seconds(
-            b'HTTP/1.1 403 Forbidden\r\nX-RateLimit-Remaining: 0\r\n'
+            b'HTTP/1.1 403 Forbidden\r\nX-RateLimit-Resource: core\r\n'
+            b'X-RateLimit-Limit: 60\r\nX-RateLimit-Remaining: 0\r\n'
             + f'X-RateLimit-Reset: {NOW + 300}\r\n\r\n'.encode(), NOW),
             (305, 'core_reset'))
 
     def test_public_budget_can_reset_or_have_enough_headroom(self):
         self.assertEqual(MODULE.wait_seconds(
-            response(200, 'X-RateLimit-Remaining: 0',
-                     f'X-RateLimit-Reset: {NOW + 300}'), NOW),
+            core_response(200, 0), NOW),
             (305, 'core_reset'))
         self.assertEqual(MODULE.wait_seconds(
-            response(200, 'X-RateLimit-Remaining: 2',
-                     f'X-RateLimit-Reset: {NOW + 300}'), NOW),
+            core_response(200, 2), NOW),
             (305, 'core_reset'))
         self.assertEqual(MODULE.wait_seconds(
-            response(200, 'X-RateLimit-Remaining: 3'), NOW),
+            core_response(200, 3), NOW),
             (0, 'budget_available'))
+
+    def test_ready_budget_requires_unique_core_identity_and_plausible_reset(self):
+        invalid = [
+            response(200, 'X-RateLimit-Limit: 60', 'X-RateLimit-Remaining: 3',
+                     f'X-RateLimit-Reset: {NOW + 300}'),
+            response(200, 'X-RateLimit-Resource: search', 'X-RateLimit-Limit: 60',
+                     'X-RateLimit-Remaining: 3', f'X-RateLimit-Reset: {NOW + 300}'),
+            response(200, 'X-RateLimit-Resource: core', 'X-RateLimit-Remaining: 3',
+                     f'X-RateLimit-Reset: {NOW + 300}'),
+            response(200, 'X-RateLimit-Resource: core', 'X-RateLimit-Limit: 5000',
+                     'X-RateLimit-Remaining: 3', f'X-RateLimit-Reset: {NOW + 300}'),
+            response(200, 'X-RateLimit-Resource: core', 'X-RateLimit-Limit: 60',
+                     'X-RateLimit-Remaining: 3'),
+            core_response(200, 61),
+            core_response(200, 3, NOW - 1),
+            core_response(200, 3, NOW + 4_000),
+            core_response(200, 3, NOW + 300, 'X-RateLimit-Resource: core'),
+            core_response(200, 3, NOW + 300, 'X-RateLimit-Limit: 60'),
+            core_response(200, 3, NOW + 300, f'X-RateLimit-Reset: {NOW + 300}'),
+        ]
+        for raw in invalid:
+            with self.subTest(raw=raw), self.assertRaises(MODULE.Unverified):
+                MODULE.wait_seconds(raw, NOW)
 
     def test_unknown_budget_never_authorizes_a_retry(self):
         samples = [
             response(200),
-            response(403, 'X-RateLimit-Remaining: 1',
-                     f'X-RateLimit-Reset: {NOW + 300}'),
-            response(403, 'X-RateLimit-Remaining: 0'),
-            response(403, 'X-RateLimit-Remaining: 0',
-                     'X-RateLimit-Remaining: 0', f'X-RateLimit-Reset: {NOW + 300}'),
-            response(403, 'X-RateLimit-Remaining: 0',
-                     f'X-RateLimit-Reset: {NOW + 4_000}'),
+            core_response(200, 3, NOW + 300, 'Retry-After: 42'),
+            core_response(403, 1),
+            response(403, 'X-RateLimit-Resource: core', 'X-RateLimit-Limit: 60',
+                     'X-RateLimit-Remaining: 0'),
+            core_response(403, 0, NOW + 300, 'X-RateLimit-Remaining: 0'),
+            core_response(403, 0, NOW + 4_000),
             response(429, 'Retry-After: 900'),
             response(429, 'Retry-After: twenty'),
-            b'HTTP/2 403\r\nX-RateLimit-Remaining: 0\r\n'
-            b'X-RateLimit-Reset: invalid\r\n\r\n',
-            response(403, 'X-RateLimit-Remaining: 0',
-                     f'X-RateLimit-Reset: {NOW + 300}') + b'unexpected output',
+            response(403, 'X-RateLimit-Resource: core', 'X-RateLimit-Limit: 60',
+                     'X-RateLimit-Remaining: 0', 'X-RateLimit-Reset: invalid'),
+            core_response(403, 0) + b'unexpected output',
         ]
         for raw in samples:
             with self.subTest(raw=raw), self.assertRaises(MODULE.Unverified):
                 MODULE.wait_seconds(raw, NOW)
 
     def test_main_uses_same_web_container_and_emits_only_fixed_markers(self):
-        raw = response(403, 'X-RateLimit-Remaining: 0',
-                       f'X-RateLimit-Reset: {NOW + 300}')
+        raw = core_response(403, 0)
         result = subprocess.CompletedProcess([], 0, stdout=raw, stderr=b'private')
         errors = io.StringIO()
         with patch.object(MODULE.subprocess, 'run', return_value=result) as execute, \
@@ -92,6 +116,25 @@ class MetadataResetTests(unittest.TestCase):
                          ['M04_METADATA_WAIT core_reset',
                           'M04_METADATA_WAIT retry_permitted'])
 
+    def test_host_php_probe_uses_same_guest_user_without_docker(self):
+        result = subprocess.CompletedProcess([], 0,
+            stdout=core_response(200, 3), stderr=b'private')
+        errors = io.StringIO()
+        with patch.object(MODULE.subprocess, 'run', return_value=result) as execute, \
+                patch.object(MODULE.time, 'time', return_value=NOW), \
+                patch.object(MODULE.time, 'sleep') as sleep, \
+                contextlib.redirect_stderr(errors):
+            self.assertEqual(MODULE.main('host-php'), 0)
+        command = execute.call_args.args[0]
+        self.assertEqual(command[:5], ['runuser', '-u', 'www-data', '--', 'curl'])
+        self.assertEqual(command[-1], MODULE.URL)
+        self.assertNotIn('docker', command)
+        self.assertNotIn('Authorization', ' '.join(command))
+        sleep.assert_not_called()
+        self.assertEqual(errors.getvalue().splitlines(),
+                         ['M04_METADATA_WAIT budget_available',
+                          'M04_METADATA_WAIT retry_permitted'])
+
     def test_main_fails_closed_without_sleep_or_raw_headers(self):
         result = subprocess.CompletedProcess([], 0, stdout=response(200),
                                              stderr=b'private')
@@ -105,9 +148,10 @@ class MetadataResetTests(unittest.TestCase):
 
     def test_main_retries_without_sleep_only_for_verified_available_budget(self):
         result = subprocess.CompletedProcess([], 0,
-            stdout=response(200, 'X-RateLimit-Remaining: 3'), stderr=b'private')
+            stdout=core_response(200, 3), stderr=b'private')
         errors = io.StringIO()
         with patch.object(MODULE.subprocess, 'run', return_value=result), \
+                patch.object(MODULE.time, 'time', return_value=NOW), \
                 patch.object(MODULE.time, 'sleep') as sleep, \
                 contextlib.redirect_stderr(errors):
             self.assertEqual(MODULE.main(), 0)

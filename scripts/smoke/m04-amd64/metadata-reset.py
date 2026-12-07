@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Wait once for a verified public metadata budget in the published web image.
+"""Wait once for a verified public metadata budget beside the CLI planner.
 
 The read-only CLI planner uses unauthenticated GitHub API requests. A fresh
 runner can inherit an exhausted public IP budget; the owner refusal still has
-to come from that unchanged planner after the budget resets.
+to come from that unchanged planner after the budget resets. Probe as the
+same guest user that ran Plan, whether in the web container or on host PHP.
 """
 
 import math
@@ -60,17 +61,23 @@ def response_headers(raw):
 def wait_seconds(raw, now):
     status, headers = response_headers(raw)
     if status in {200, 403}:
+        if status == 200 and 'retry-after' in headers:
+            raise Unverified()
+        if one(headers, 'x-ratelimit-resource') != 'core' or one(headers, 'x-ratelimit-limit') != '60':
+            raise Unverified()
         remaining = one(headers, 'x-ratelimit-remaining')
-        if not re.fullmatch(r'[0-9]{1,5}', remaining):
+        if not re.fullmatch(r'[0-9]{1,2}', remaining) or int(remaining) > 60:
+            raise Unverified()
+        reset = one(headers, 'x-ratelimit-reset')
+        if not re.fullmatch(r'[0-9]{10}', reset) or int(reset) <= now:
+            raise Unverified()
+        seconds = math.ceil(int(reset) - now + 5)
+        if seconds > MAX_WAIT:
             raise Unverified()
         if status == 403 and remaining != '0':
             raise Unverified()
         if status == 200 and int(remaining) >= 3:
             return 0, 'budget_available'
-        reset = one(headers, 'x-ratelimit-reset')
-        if not re.fullmatch(r'[0-9]{10}', reset):
-            raise Unverified()
-        seconds = math.ceil(int(reset) - now + 5)
         reason = 'core_reset'
     elif status == 429:
         retry_after = one(headers, 'retry-after')
@@ -87,13 +94,21 @@ def wait_seconds(raw, now):
     return seconds, reason
 
 
-def main():
-    command = ['docker', 'exec', '-w', '/app/apps/server', WEB, 'curl',
-               '--disable', '--proto', '=https', '--tlsv1.2', '--silent', '--show-error',
-               '--connect-timeout', '5', '--max-time', '20', '--max-redirs', '0',
-               '--header', 'Accept: application/json',
-               '--header', 'User-Agent: Wayfindr release planner',
-               '--dump-header', '-', '--output', '/dev/null', URL]
+def probe_command(mode):
+    curl = ['curl', '--disable', '--proto', '=https', '--tlsv1.2',
+            '--silent', '--show-error', '--connect-timeout', '5', '--max-time', '20',
+            '--max-redirs', '0', '--header', 'Accept: application/json',
+            '--header', 'User-Agent: Wayfindr release planner',
+            '--dump-header', '-', '--output', '/dev/null', URL]
+    if mode == 'docker':
+        return ['docker', 'exec', '-w', '/app/apps/server', WEB] + curl
+    if mode == 'host-php':
+        return ['runuser', '-u', 'www-data', '--'] + curl
+    raise ValueError('Unsupported metadata probe mode.')
+
+
+def main(mode='docker'):
+    command = probe_command(mode)
     try:
         result = subprocess.run(command, stdin=subprocess.DEVNULL,
                                 capture_output=True, timeout=25, check=False)
@@ -111,4 +126,6 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    if sys.argv[1:] not in ([], ['--host-php']):
+        raise SystemExit(2)
+    raise SystemExit(main('host-php' if sys.argv[1:] else 'docker'))
