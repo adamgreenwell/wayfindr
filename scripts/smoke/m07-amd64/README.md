@@ -27,6 +27,22 @@ from the runtime directory failed. Neither run produced a public case; no
 conflict cell is counted. Retry only the missing cases after this executable
 path repair passes separate merged-main CI.
 
+The next [classic conflict run](https://github.com/adamgreenwell/wayfindr/actions/runs/47802927943)
+on exact five-check-green main `ab4de1e77b47b9be89f5b4f0ff43e469ff1f1c0c`
+passed Plan and armed the pull gate, but the published Start review returned
+`503 metadata_rate_limited` before Start was accepted. It uploaded no case and
+adds no cell. On a fresh conflict run, the guest now checks the same source web
+container's anonymous GitHub core budget after observer adoption removes the
+scoped token and before the first Plan. It makes one GET to the fixed public
+`v1.7.2` release endpoint, discards the body, and requires at least 44 core
+requests remaining after that probe: 24 reserved for M07 Plan and Start
+verification and 20 for other users of the shared egress. A low budget permits
+one wait for a verified reset within 65 minutes and one reprobe; contradictory,
+unknown, or still-low quota stops before Plan. The check does not supply
+metadata to the published planner or retry an operator Plan or Start. Concurrent
+users can still spend the shared bucket after the check, so a later refusal
+remains a failed case.
+
 The duplicate probe replays one Plan request, starts and cancels that operation
 with a replayed Cancel identity, and proves that no archive or migration was
 created. It then prepares a new operation, replays its Plan identity, completes
