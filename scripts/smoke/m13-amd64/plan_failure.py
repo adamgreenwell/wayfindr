@@ -1,4 +1,4 @@
-"""Classify one failed classic M13 Plan without replaying its operation.
+"""Classify one failed classic M13 or M14 Plan without replaying its operation.
 
 This intentionally mirrors the M10 custody fence. A diagnostic is only
 permitted for an unstarted, terminal preparation failure on the published
@@ -170,21 +170,24 @@ def diagnose(operation, target, source_config):
     return observed
 
 
-def filter_log(path):
+def filter_log(path, marker='M13_PLAN_PROBE'):
     """Project only the last allowlisted diagnostic from a private log."""
+    if marker not in {'M13_PLAN_PROBE', 'M14_PLAN_PROBE'}:
+        raise ValueError('invalid_public_marker')
     with path.open('rb') as source:
         source.seek(0, 2)
         source.seek(max(0, source.tell() - 8192))
         lines = source.read().decode('utf-8', errors='replace').splitlines()
     for line in reversed(lines):
         if PROBE_LINE.fullmatch(line):
-            return 'M13_PLAN_PROBE ' + line.removeprefix('M01_PLAN_PROBE ')
+            return marker + ' ' + line.removeprefix('M01_PLAN_PROBE ')
     return None
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3 or sys.argv[1] != 'filter':
+    if len(sys.argv) != 3 or sys.argv[1] not in {'filter', 'filter-m14'}:
         raise SystemExit(2)
-    marker = filter_log(Path(sys.argv[2]))
+    marker = filter_log(Path(sys.argv[2]), 'M14_PLAN_PROBE' if sys.argv[1] == 'filter-m14'
+                        else 'M13_PLAN_PROBE')
     if marker is not None:
         print(marker)

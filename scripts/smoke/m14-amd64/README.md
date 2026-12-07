@@ -54,3 +54,13 @@ lets the shared one-minute operator throttle window expire before that proof
 and again after its initial Start/Plan refusals. It still sends each refusal
 once, makes only one authenticated Start, and retains the separate natural
 reauthentication expiry check. The failed run adds no matrix cell.
+
+A fresh classic-only [run](https://github.com/adamgreenwell/wayfindr/actions/runs/47792640997)
+on `f1a4412930c04efd2793e6b80dbfd3c0d6979c0c` passed pre-Plan HTTP and
+observer adoption, then the operator Plan settled at
+`blocked/prepare_started/prepare_failed` before the post-Plan pacing. The
+private Plan failure contained no public reason or artifact. On that exact
+unstarted terminal failure, the classic guest now checks operation and source
+custody around one read-only published CLI Plan and emits an allowlisted
+`M14_PLAN_PROBE` result. The full CLI response remains guest-local. This does
+not resubmit the operator Plan or Start, and the failed run adds no matrix cell.

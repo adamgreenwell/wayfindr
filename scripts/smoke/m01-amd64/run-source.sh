@@ -152,6 +152,11 @@ PY
             # read-only published CLI Plan; only its fixed code leaves here.
             python3 /root/m13-amd64/plan_failure.py filter "$log" 2>/dev/null || true
         fi
+        if [[ "$name" == operator_plan && ${release_span:-} == m14 &&
+              $(cat /root/m01-amd64/store) == classic ]]; then
+            # The same guarded read-only classifier emits an M14-only code.
+            python3 /root/m01-amd64/plan_failure.py filter-m14 "$log" 2>/dev/null || true
+        fi
     fi
     if [[ "$name" == operator_start || "$name" == m06_fault_start ]]; then
         # The request ID, URL, body, and private response remain on the guest.

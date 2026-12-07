@@ -30,6 +30,9 @@ if span == 'restart':
 if span in {'stale', 'origin', 'realtime'}:
     sys.path.insert(0, '/root/m13-amd64')
     from plan_failure import diagnose as diagnose_m13_plan_failure
+if span == 'm14' and Path('/root/m01-amd64/store').read_text().strip() == 'classic':
+    # The M14 guest stages the same guarded classifier beside this client.
+    from plan_failure import diagnose as diagnose_m14_plan_failure
 if span == 'duplicate':
     sys.path.insert(0, '/root/m07-amd64')
     from authorization import ensure_recent as ensure_m07_authorization
@@ -276,6 +279,11 @@ elif args.action in {"plan", "metadata"}:
             if (span in {'stale', 'origin', 'realtime'}
                     and work == Path('/var/tmp/wayfindr-m01-proof/operator')):
                 marker = diagnose_m13_plan_failure(operation, pair['target_tag'], pair['source_amd64_config'])
+                if marker is not None:
+                    print(f"M01_PLAN_PROBE {marker}", flush=True)
+            if (span == 'm14' and Path('/root/m01-amd64/store').read_text().strip() == 'classic'
+                    and work == Path('/var/tmp/wayfindr-m01-proof/operator')):
+                marker = diagnose_m14_plan_failure(operation, pair['target_tag'], pair['source_amd64_config'])
                 if marker is not None:
                     print(f"M01_PLAN_PROBE {marker}", flush=True)
             raise RuntimeError("Plan settled in an unexpected state")
