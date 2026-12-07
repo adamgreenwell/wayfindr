@@ -22,6 +22,12 @@ configured HTTPS, support flow and private WSS during refusal.
 They require one accepted Start, backup, migration intent, migration
 verification and archive for the successful operation.
 
+The duplicate probe carries the first successful password proof and its private
+session cookie into the subsequent Plan and Start requests. The published server
+checks that proof on every write. A bounded local expiry marker renews the proof
+only near its 300-second limit; extra reauthentication during a fast replay
+would exhaust the operator's shared one-minute throttle bucket.
+
 Only bounded JSON receipts are uploaded. Operator credentials, cookies, full
 helper state and the archive remain inside the disposable run. The workflow
 produces proposed schema-2 cases; no matrix cell is accepted until a main-only

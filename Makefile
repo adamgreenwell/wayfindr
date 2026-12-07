@@ -95,6 +95,7 @@ managed-update-qualification-test:
 	php scripts/smoke/m03-amd64/test_probe_backup_s3.php
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m04-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m04-amd64/portainer -p 'test_*.py'
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m07-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m08-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m09-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m11-amd64 -p 'test_*.py'
