@@ -53,6 +53,102 @@ enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
+## Proposal — December 7, 2026 AMD64/classic M06 backup failure
+
+The hosted KVM job on exact main `2cbf1a40bb70c26b04362963bd400f294362e080`
+completed the isolated backup-gateway fault, a distinct clean update, and an
+independent ordinary restore with a changed-boot-ID cold boot. Artifact
+`16094535239` contains 28 bounded JSON receipts. Its ZIP SHA-256 is
+`32ea9df9d69e6d704d195d2ba55754a72849ba9a874cbe219356771fc7ce4e77`.
+The two files below match the hosted upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47892681689/job/146886845271) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47892681689/artifacts/16094535239)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m06-backup-failure-amd64-classic-schema2.json) | `45287840d7905883ce4c79121174690c122ac798af513aa233dd6c9f0fd7267e` |
+| [Bounded run report](2026-12-07-m06-backup-failure-amd64-classic-run-detail.json) | `b31b5c8f08c975385a527b9576c26b51c387ef782969ef4dd146b41bcdd5a18b` |
+
+Docker 29.1.3 used the classic image store in both fresh guests. The case binds
+the published v1.7.0 source and v1.7.1 target by their OCI indexes and AMD64
+platform manifests, with helper 0.11.0. Before the fault, an ordinary source
+backup verified exact offsite bytes. The dedicated backup S3 gateway was then
+made unavailable while the separate attachment gateway stayed active; direct
+backup transport was denied. The faulted Start returned
+`failed_safe / previous_serving_verified` with `backup_failed` before mutation,
+migration, configuration commit, or protective archive creation. The same five
+source roles, nine populated invariants, signed HTTPS, private WSS, and support
+passed through the refusal. A second ordinary source backup verified exact
+offsite bytes after the fault, and cleanup removed only the fault operation's
+exited backup one-off while preserving custody and the five source roles.
+
+A distinct clean operation reached `succeeded / serving_verified` and retained
+its protective archive. Its offsite copy matched the exact archive bytes. A
+separate empty VM restored that archive through the ordinary restore path and
+verified the erasure ledger, nine invariants, original TLS and proxy, source
+roles, private WSS, and support. Its boot ID changed on cold boot, and all five
+roles, Caddy, HTTPS, and S3 readiness passed after restart. The report binds
+the private handoff by digest. An independent rebuild from the pinned sources
+matched the uploaded case after restoring its captured assembly timestamp.
+
+The local validator recognized one `backup_failure` case and exited `2` with
+only `image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified`, and `scenario_missing`. The captured report retains
+`evidence_review_pending: true`, `managed_update_cases_added: 0`, and
+`full_matrix_complete: false`. The published accepted checkpoint was **78/100**
+at capture. This cell awaits evidence promotion and five green checks on its
+exact merged-main commit. Managed updates remain unqualified for production.
+
+## Proposal — December 7, 2026 AMD64/classic M05 metadata and pull failures
+
+The hosted KVM job on exact main `a27f40521d869ce88bb2e51a1c15c576446a4d6e`
+completed the two refusal cases, a separate clean update, and an independent
+ordinary restore with a changed-boot-ID cold boot. Artifact `16089354900`
+contains 31 bounded JSON receipts. Its ZIP SHA-256 is
+`d8e9987508dd7d861c931215483fa1198ca704fd9cfa3c12d50a404d4290e9d4`.
+The two files below match the hosted upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47885676299/job/146861986850) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47885676299/artifacts/16089354900)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m05-metadata-and-pull-failure-amd64-classic-schema2.json) | `7c027dba5d74afef690d4b3c5a3497d87f63d319d23df7b24ecae9885f05fa1d` |
+| [Bounded run report](2026-12-07-m05-metadata-and-pull-failure-amd64-classic-run-detail.json) | `059ba2a5664a500bf1c3b2d0f07a4de1ccd5c5c17533b75fb39a03c8919ca019` |
+
+Both guests used Docker 29.1.3 with classic overlay2. The case binds the
+published v1.7.0 source (`4b9c621da22c8528173fb585d324ba4afd958f19`) and
+v1.7.1 target (`c47a3d6f342d4ba98c11b1e7353942320b45f0ec`). With helper
+0.11.0, a web-container metadata transport denial left the first Plan
+`blocked / prepare_started` with `prepare_failed` before a mutation or archive.
+
+After the proxy-induced Docker restart, the hosted log records that
+`m05_source_readiness_before_start` passed. That read-only stage checked the
+pinned source roles and image, dependencies, writers, and web readiness while
+the pull fault stayed armed and the target remained uncached. The one original
+Start then ended `failed_safe / previous_serving_verified` with
+`artifact_verification_failed`. The fault produced no protective archive,
+migration, or configuration commit. The receipt bound the uncached target and
+failed operation to its executor generation before the proxy was removed. All
+five source roles, nine invariants, signed HTTPS, private WSS, and support
+passed through the refusals.
+
+After the proxy was cleared and the 61-second authentication quiet window
+passed, a separate clean Plan and Start reached `succeeded / serving_verified`.
+A distinct empty VM restored that operation's exact retained source archive,
+replayed the erasure ledger, and verified all nine invariants, source roles,
+original TLS and proxy, private WSS, and support. Its boot ID changed on cold
+boot, and the postboot checks verified the five roles, Caddy, and S3 readiness.
+An independent reconstruction from the pinned sources matched the hosted case
+using its captured assembly timestamp.
+
+The local validator recognized `metadata_failure` and `pull_failure` and exited
+`2` with only `image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified`, and `scenario_missing`. The original hosted report retains
+`managed_update_cases_added: 2` and `full_matrix_complete: false`. The
+published accepted checkpoint was **78/100** at proposal time. Both cells await
+formal evidence acceptance and five green checks on their exact evidence
+merge. Managed updates remain unqualified for production.
+
 ## Historical proposal — December 7, 2026 AMD64/containerd M13 stale services
 
 The hosted KVM run on exact main `b964b8e647ac3ef52208aeeae642da48a3f69cda` completed the
@@ -194,6 +290,93 @@ verified after cold boot. Both validators exited `2` with one
 
 The matrix was **68/100** when these two cells were proposed. Independent
 review and the five checks on #1445's exact merged-main commit accepted both.
+
+## Proposal — December 7, 2026 AMD64/classic M07 conflicting operations
+
+The hosted KVM job on exact main `5af2daa2e867e90609083ca95a5fdc7df7628d20`
+completed the conflicting Plan refusal, the original update, and an independent
+ordinary restore with a changed-boot-ID cold boot. Artifact `16090254982`
+contains 23 bounded JSON receipts. Its ZIP SHA-256 is
+`3da72302e9166c66668f1952eb82cd305efc58813a32691e7f2aeeba9604a2a2`.
+The two files below match the hosted upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47889659966/job/146876153625) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47889659966/artifacts/16090254982)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m07-conflicting-operations-amd64-classic-schema2.json) | `9627d5b4c646542d2c23aaf7a590ecf51a842face504572d2850d710f0b4ed7f` |
+| [Bounded run report](2026-12-07-m07-conflicting-operations-amd64-classic-run-detail.json) | `00741ef216c8c84d4be4f0b9a52c15da5cb290df25c8dc042c0fb0f192978a38` |
+
+Docker 29.1.3 used the classic image store in both fresh guests. The case binds
+the published v1.7.0 source and v1.7.1 target through their OCI indexes and
+AMD64 platform manifests, with installed helper 0.11.0. At
+`downloading / target_download_intent`, a second authenticated Plan with a
+different request ID returned HTTP 409 and `helper_refused:operation_busy`.
+The original operation and Plan remained active before mutation. All five
+source roles, nine populated invariants, signed HTTPS, private WSS, and
+support passed through the refusal.
+
+The gate released the pull and verified restoration of the original Docker
+binary. The original operation reached `succeeded / serving_verified` with
+one Start, one protective archive, one migration phase, and one history entry.
+A separate empty VM restored that retained source archive through the ordinary
+restore path and verified the erasure ledger, nine invariants, original TLS
+and proxy, source roles, private WSS, and support. Its boot ID changed on cold
+boot; all five roles and S3 readiness passed after restart. The report binds
+the private handoff by digest. An independent rebuild from the pinned sources
+matched the uploaded case after restoring its captured assembly timestamp.
+
+The local validator recognized one `conflicting_operations` case and exited
+`2` with only `image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified`, and `scenario_missing`. The captured report retains
+`evidence_review_pending: true`, `managed_update_cases_added: 0`, and
+`full_matrix_complete: false`. The published accepted checkpoint was **78/100**
+at capture. This cell awaits evidence promotion and five green checks on its
+exact merged-main commit. Managed updates remain unqualified for production.
+
+## Proposal — December 7, 2026 AMD64/containerd M07 conflicting operations
+
+The hosted KVM job on exact main `2da61faf73c5f5b7fbb20e33047dcebb5955c233`
+completed the concurrent request refusal, the original update, and an independent
+ordinary restore with a changed-boot-ID cold boot. Artifact `16088271996`
+contains 23 bounded JSON receipts. Its ZIP SHA-256 is
+`cee5ffcfe9d82d9cd1218751e066c723d6dd0bbbfc096a8afc13bd74ae7d6588`.
+The two files below match the hosted upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47879936541/job/146841631490) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47879936541/artifacts/16088271996)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m07-conflicting-operations-amd64-containerd-schema2.json) | `1896f1fe029282f0b2dc766e57e3487ec790f4997504595aa53876fa208598c2` |
+| [Bounded run report](2026-12-07-m07-conflicting-operations-amd64-containerd-run-detail.json) | `226e69a74d2c91271b0aad2e70dad8ddb44b7b6b1e09a6305d649217c9d68385` |
+
+Docker 29.1.3 used the containerd image store in both guests. The case binds
+the published v1.7.0 source (`4b9c621da22c8528173fb585d324ba4afd958f19`) and
+v1.7.1 target (`c47a3d6f342d4ba98c11b1e7353942320b45f0ec`) by their OCI
+indexes and AMD64 platform manifests. The installed helper remained 0.11.0.
+At `downloading / target_download_intent`, a second authenticated Plan with a
+new request ID returned HTTP 409 with `helper_refused:operation_busy`. The
+original operation and Plan stayed active without starting a mutation. All
+five source roles, nine populated invariants, signed HTTPS, private WSS, and
+support passed through the refusal.
+
+The gate released the download and verified restoration of the original Docker
+binary. The original operation reached `succeeded / serving_verified` with
+one Start, one protective archive, one migration phase, and one history entry. A
+separate empty VM restored that exact retained source archive, replayed the
+erasure ledger, and verified the nine invariants, original TLS and proxy,
+source roles, private WSS, and support. Its boot ID changed on cold boot, and
+all five roles, Caddy, and S3 readiness passed after restart. The report binds
+the private handoff by digest. An independent rebuild from the pinned sources
+matched the uploaded case using the captured assembly timestamp.
+
+The local validator recognized one `conflicting_operations` case and exited
+`2` with only `image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified`, and `scenario_missing`. The captured report retains
+`evidence_review_pending: true`, `managed_update_cases_added: 0`, and
+`full_matrix_complete: false`. The published ledger recorded **72/100** when
+the run finished. This cell awaits evidence promotion and five green checks on
+its exact merged-main commit. Managed updates remain unqualified for production.
 
 ## Historical proposal — December 7, 2026 AMD64/containerd M06 disk failure
 
