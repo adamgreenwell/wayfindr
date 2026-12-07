@@ -59,3 +59,25 @@ one read-only published CLI Plan for v1.7.1 and checks the same state again.
 The fixed `M05_PULL_PLAN_PROBE` code describes that later observation. The
 original Plan still fails. The diagnostic sends no operator Plan or Start
 and leaves the target image cache untouched.
+
+The [classic run](https://github.com/adamgreenwell/wayfindr/actions/runs/47875053845)
+on `f2ca17b8` passed metadata capture, the pull Plan, Docker proxy enable,
+source role checks, direct uncached pull denial, and the one pull Start. It then
+stopped at the released helper's fixed
+`recovery_required/apply_started/writer_unverified` state. No case artifact was
+uploaded. That code covers several source preflight checks; the public run
+cannot locate the failed predicate or establish that Docker restart timing was
+the cause.
+
+After the proxy restart, the existing collector verifies the five original app
+containers, image IDs, and main processes. The released helper also requires
+healthy Postgres and Redis, the complete running writer set, and a web `/up`
+response before protection. For classic M05, a bounded read-only gate now
+checks those exact installed-helper readers after direct pull denial and before
+the one existing Start. It binds the original app IDs and source image, keeps
+the proxy installed and target uncached, and waits at most six 20-second
+observations with two seconds between routine transient failures. A timed-out
+observation stops the run because its nested Docker command may still be
+settling. A failed gate reports only a fixed `M05_SOURCE_READINESS` reason.
+It creates no evidence receipt and does not replace or relax any published
+Start or protection check.
