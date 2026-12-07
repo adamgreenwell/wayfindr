@@ -8,9 +8,10 @@ remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Even fifty bounded cases do not complete the matrix.
 
-The accepted baseline is **48/100** while the merged-main CI for the two M03
-cells in [PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355)
-remains pending. If that gate passes, M03 brings the baseline to **50/100**.
+The accepted baseline is **50/100**. The two M03 cells in
+[PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355) passed
+[five merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47719151910),
+advancing the count from **48/100** to **50/100**.
 The four M09/M11 cells below would bring it to **54/100** only after this
 evidence change merges and its own separate main CI passes.
 The previous 46 counted both distinct ARM64/containerd M14 cells in the
@@ -129,8 +130,10 @@ and uploaded artifact digest
 `sha256:fd817d0e262fbc11da28490f44268b27dcf86cc56ac573d4dcb814468e9d6b0c`.
 Both local `legacy_identity` cases have zero issues. The full validator exits
 `2` for the remaining scenarios and platform/store cells. The wider matrix
-and independent non-author acceptance remain open. The M03 evidence PR's
-separate main CI gates the increase from **48/100** to **50/100**.
+and independent non-author acceptance remain open.
+[PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355) and its
+[five green merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47719151910)
+raised the accepted count from **48/100** to **50/100**.
 
 ## December 6 AMD64/containerd M02 published skipped span — forty-eighth of 100
 

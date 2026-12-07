@@ -1,8 +1,9 @@
 # Managed-update qualification evidence
 
-The accepted baseline is **48/100** while the merged-main CI for the two M03
-cells in [PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355)
-remains pending. If that gate passes, M03 brings the baseline to **50/100**.
+The accepted baseline is **50/100**. The two M03 cells in
+[PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355) passed
+[five merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47719151910),
+advancing the count from **48/100** to **50/100**.
 The four M09/M11 cells below would bring it to **54/100** only after this
 evidence change merges and its own separate main CI passes.
 The previous 46 counted both distinct ARM64/containerd M14 cells,
@@ -125,8 +126,9 @@ This proves an **unverified recorded source identity**, not a genuinely old
 unsupported running image. [PR #1353](https://github.com/adamgreenwell/wayfindr/pull/1353)
 repaired the destination archive-root check, and its separate
 [five green main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47707194730)
-passed before this VM run. This evidence PR and its separate main CI are the
-acceptance gate for this cell.
+passed before this VM run. [PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355)
+and its [five green merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47719151910)
+accepted this cell.
 
 ## December 6, 2026: AMD64/classic recorded identity conflict — forty-ninth of 100
 
@@ -155,8 +157,10 @@ Uploaded public artifact `16011569964` has digest
 
 The local M03 case has zero issues. The full matrix remains unqualified and
 independent non-author acceptance remains open. This is a recorded-identity
-conflict, not an unsupported old running image. Count this cell only after the
-evidence PR merges and its separate main CI passes.
+conflict, not an unsupported old running image.
+[PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355) and its
+[five green merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47719151910)
+accepted this cell.
 
 ## December 6, 2026: AMD64/containerd published skipped span — forty-eighth of 100
 
