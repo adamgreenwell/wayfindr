@@ -37,6 +37,31 @@ enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
+## Proposed sixty-seventh cell — December 7 AMD64/classic M10 helper restart
+
+The [fresh classic run](https://github.com/adamgreenwell/wayfindr/actions/runs/47793794760)
+on exact main `54b9f66885415a6ceeca753f851a1605dde2910e` passed. Public
+artifact `16048793019` has ZIP SHA-256
+`46cc4522f1385b001fd460049568c9a1ecb481bf8b1ff6d617ed5b9a59b4cbb3`.
+The uploaded [schema-2 case](evidence/managed-update/2026-12-07-m10-helper-restart-amd64-classic-schema2.json)
+has SHA-256 `5840da6d92d66546c5374bd9fef50edf15c28f3f32293f981c39e9bb1ad8901f`;
+the [bounded detail](evidence/managed-update/2026-12-07-m10-helper-restart-amd64-classic-detail.json)
+and [captured report](evidence/managed-update/2026-12-07-m10-helper-restart-amd64-classic-report.json)
+retain the distinct operations and independent restore receipts.
+
+Preparation reconciled without mutation, protected pre-migration recovered to
+the source, and the single migration one-off recovered to the published target.
+The exact source archive was ordinarily restored on a different empty classic
+VM. Nine source-matched invariants, five roles, original TLS, private WSS,
+support, and a changed-boot-ID cold boot passed; the local case issues are empty.
+The generated report preserves `evidence_review_pending: true`,
+`managed_update_cases_added: 0`, and `full_matrix_complete: false`.
+The target had no pending DDL, and browser broadcast authorization and
+independent non-author acceptance remain open. Independent evidence review and
+five green checks on this evidence PR's exact merged-main commit are still
+required. The accepted matrix remains **66/100** and managed updates remain
+**unqualified for production**.
+
 ## Historical 65-cell proposal — December 7 AMD64/containerd M10 helper restart
 
 The [native run](https://github.com/adamgreenwell/wayfindr/actions/runs/47772821555)

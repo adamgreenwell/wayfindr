@@ -29,6 +29,43 @@ enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
+## Proposed sixty-seventh cell — December 7, 2026 AMD64/classic M10 helper restart
+
+The fresh [classic KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47793794760)
+on exact main `54b9f66885415a6ceeca753f851a1605dde2910e` completed successfully.
+Its [public artifact `16048793019`](https://github.com/adamgreenwell/wayfindr/actions/runs/47793794760/artifacts/16048793019)
+has ZIP SHA-256 `46cc4522f1385b001fd460049568c9a1ecb481bf8b1ff6d617ed5b9a59b4cbb3`.
+The [schema-2 case](2026-12-07-m10-helper-restart-amd64-classic-schema2.json),
+[bounded detail](2026-12-07-m10-helper-restart-amd64-classic-detail.json), and
+[captured run report](2026-12-07-m10-helper-restart-amd64-classic-report.json)
+are exact copies of the uploaded files, with SHA-256 values
+`5840da6d92d66546c5374bd9fef50edf15c28f3f32293f981c39e9bb1ad8901f`,
+`ec245b080a52a3cf06bd4809f14cab509f9e57cdad75e32518d39c4cfbb2cb1d`, and
+`30bbb6b3c60d1b0f56c1ca25d96a599083b734936637753f98f557fc97927843`.
+Rebuilding the case from its bounded receipts reproduced every field except
+the generated finish timestamp; using the original timestamp reproduced the
+uploaded bytes and report hash. The detail reproduced byte for byte.
+
+Three distinct helper 0.11.1 operations exercised preparation reconciliation,
+protected pre-migration recovery to the unchanged source, and a real migration
+one-off interruption followed by explicit recovery to the published target.
+The exact exited assessment and backup one-offs were removed without changing
+the five source roles. The migration one-off ran once, its original Docker
+binary was restored, and the archive stayed in custody. The source verified
+the nine populated invariants, HTTPS, private WSS, and support. After synthetic
+erasure, a distinct empty classic VM ordinarily restored the exact archive,
+verified the source invariants, five roles, original TLS, private WSS, and
+support, then passed a changed-boot-ID cold-boot check with Caddy and S3 ready.
+The local case issues are empty.
+
+The target had no pending DDL; browser broadcast authorization and non-author
+human acceptance remain open. The immutable run report retains
+`evidence_review_pending: true`, `managed_update_cases_added: 0`, and
+`full_matrix_complete: false`. This is a proposed cell until independent
+evidence review and five green checks on its evidence PR's exact merged-main
+commit pass. The accepted matrix remains **66/100**, and managed updates remain
+**unqualified for production**.
+
 ## Historical 65-cell proposal — December 7, 2026 AMD64/containerd M10 helper restart
 
 The [native KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47772821555)
