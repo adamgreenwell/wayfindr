@@ -41,6 +41,8 @@ archive_size=$(stat -c %s "$archive")
 [[ $archive_sha =~ ^[a-f0-9]{64}$ && $archive_size -gt 1000 ]]
 diagnostic_stage=offsite_probe
 docker cp /root/m06-amd64/verify-offsite-backup.php "$web:/tmp/m06-verify-offsite.php"
+# Docker copies the guest's owner-only fixture as root. Let the web user read it.
+docker exec -u 0:0 "$web" chmod 0644 /tmp/m06-verify-offsite.php
 docker exec -w /app/apps/server "$web" php /tmp/m06-verify-offsite.php \
     "$remote_key" "$archive_sha" "$archive_size" \
     >"$proof/ordinary-backup-$stage-offsite-private.json"

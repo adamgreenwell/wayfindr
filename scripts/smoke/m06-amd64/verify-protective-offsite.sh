@@ -20,6 +20,8 @@ test "$digest" = "$(jq -er .operation.protection.archive_sha256 "$proof/source-p
 test "$size" = "$(jq -er .operation.protection.archive_bytes "$proof/source-projection.json")"
 docker cp /root/m06-amd64/verify-protective-offsite.php \
     wayfindr-self-hosting-web-1:/tmp/m06-verify-protective-offsite.php
+# Keep the copied code root-owned and readable to the non-root web user.
+docker exec -u 0:0 wayfindr-self-hosting-web-1 chmod 0644 /tmp/m06-verify-protective-offsite.php
 docker exec -w /app/apps/server wayfindr-self-hosting-web-1 php \
     /tmp/m06-verify-protective-offsite.php "$operation" "$digest" "$size" \
     >"$proof/protective-offsite-verified.json"

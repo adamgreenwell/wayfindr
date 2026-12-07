@@ -9,6 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[3]
 BACKUP = ROOT / 'scripts/smoke/m06-amd64/ordinary-backup.sh'
 SOURCE = ROOT / 'scripts/smoke/m01-amd64/run-source.sh'
+PROTECTIVE = ROOT / 'scripts/smoke/m06-amd64/verify-protective-offsite.sh'
 STAGES = (
     'inputs', 'backup_command', 'completion_marker', 'remote_key',
     'archive_copy', 'archive_digest', 'offsite_probe', 'offsite_match',
@@ -59,6 +60,21 @@ class OrdinaryBackupStageTests(unittest.TestCase):
                                 text=True, capture_output=True, check=False)
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout, 'M06_ORDINARY_BACKUP_STAGE archive_copy\n')
+
+    def test_copied_verifiers_are_readable_before_non_root_php_runs(self):
+        verifiers = (
+            (BACKUP, 'verify-offsite.php', 'verify-offsite-backup.php'),
+            (PROTECTIVE, 'verify-protective-offsite.php', 'verify-protective-offsite.php'),
+        )
+        for script, container_file, guest_file in verifiers:
+            with self.subTest(script=script.name):
+                source = script.read_text()
+                copied = source.index(f'docker cp /root/m06-amd64/{guest_file}')
+                chmod = source.index(f' chmod 0644 /tmp/m06-{container_file}', copied)
+                php = source.index('docker exec -w /app/apps/server ', chmod)
+                read = source.index(f'/tmp/m06-{container_file}', php)
+                self.assertIn('docker exec -u 0:0 ', source[copied:chmod])
+                self.assertIn(' php ', source[php:read])
 
 
 if __name__ == '__main__':
