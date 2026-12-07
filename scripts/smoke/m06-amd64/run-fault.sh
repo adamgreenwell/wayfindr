@@ -54,4 +54,6 @@ run_step m06_source_support bash "$harness/run-support-loop-patch.sh" \
 run_step m06_source_wss bash "$harness/verify-restored-wss.sh" refused_source
 run_step m06_capture_fault python3 "$m06/capture-fault.py" "$release_span" "$fault_operation"
 run_step m06_roles_after python3 "$m06/collect-source-roles.py" after
+run_step m06_oneoff_cleanup python3 "$m06/cleanup-fault-oneoff.py" "$release_span"
+run_step m06_roles_after_cleanup python3 "$m06/collect-source-roles.py" after_cleanup
 echo "M06 $release_span failure preserved the published source; clean Plan remains separate."

@@ -50,6 +50,8 @@ before, after_fault, after, erased, restored = (
 roles_before = read('source-roles-before.json')['roles']
 roles_after_fault = read('source-roles-after_fault.json')['roles']
 roles_after = read('source-roles-after.json')['roles']
+roles_after_cleanup = read('source-roles-after_cleanup.json')['roles']
+oneoff_cleanup = read('fault-oneoff-cleanup.json')
 support, wss = read('support-loop-refused_source.json'), read('refused-source-wss.json')
 boot = read('restore-post-restart-boot.json')
 
@@ -59,7 +61,13 @@ assert fault['injection'] == injection
 assert fault['helper_version'] == projected['helper_version'] == '0.11.0'
 assert fault['generation'] == projected['generation'] == projected['operation']['executor_generation']
 assert str(uuid.UUID(fault['generation'])) == fault['generation']
-assert fault['source_role_ids'] == roles_before == roles_after_fault == roles_after
+assert fault['source_role_ids'] == roles_before == roles_after_fault == roles_after == roles_after_cleanup
+assert oneoff_cleanup == {
+    'schema': 1, 'kind': 'fault_oneoff_cleanup',
+    'fault_kind': scenario_id, 'fault_operation_id': fault['operation']['operation_id'],
+    'expected_exited_backup_oneoff_removed': True,
+    'five_source_roles_preserved': True, 'no_other_oneoffs': True,
+    'custody_files_unchanged': True}
 assert roles_before == projected['source_role_ids']
 assert len(roles_before) == len(set(roles_before.values())) == 5
 assert fault['source_serving_verified'] is True
@@ -174,6 +182,7 @@ assert set(op) == set(scenario['operation'])
 scenario['started_at'], scenario['finished_at'] = started, fault_finished
 receipt_names = ['fault-injection.json', 'fault-refusal.json', 'native-after_fault.json',
                  'source-roles-before.json', 'source-roles-after_fault.json',
+                 'source-roles-after_cleanup.json', 'fault-oneoff-cleanup.json',
                  'support-loop-refused_source.json', 'refused-source-wss.json']
 if args.kind == 'backup':
     receipt_names += ['ordinary-backup-before.json', 'ordinary-backup-after_fault.json']

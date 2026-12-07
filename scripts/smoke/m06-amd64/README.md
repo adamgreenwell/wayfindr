@@ -17,6 +17,13 @@ nine run-keyed invariants. A separate Plan and Start then complete the published
 `v1.7.0` to `v1.7.1` patch. The backup drill also compares the clean protective
 archive with its exact offsite bytes.
 
+After fault capture and source checks, the harness inspects all five Compose
+roles and removes only the fault operation's exited backup one-off. It refuses
+extra, changed, or running containers, then rechecks the source roles and the
+fault and backup custody files before the clean Plan. A bounded cleanup receipt
+is included in the public evidence. If fault capture fails, the workflow emits
+only a fixed capture stage while the detailed log remains on the guest.
+
 The schema-2 report is built from those observed receipts and validated locally.
 The uploaded `report.json` marks its one case as **proposed**. No matrix cell is
 accepted until the evidence is independently reviewed, merged, and passes
