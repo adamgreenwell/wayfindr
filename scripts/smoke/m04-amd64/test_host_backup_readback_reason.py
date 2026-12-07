@@ -107,10 +107,18 @@ m04_postboot_backup_readback
             if key:
                 (proof / 'handoff/backup-key.txt').write_text('private/object/key\n')
             (proof / 'handoff/archive.tar.gz').write_bytes(archive)
+            app = root / 'app'
+            app.mkdir()
             php = root / 'bin/php8.4'
             php.write_text('''#!/usr/bin/env python3
 import json, os, sys
 mode = os.environ['M04_TEST_MODE']
+if (sys.argv[1] != os.environ['M04_TEST_VERIFIER']
+        or not os.path.isfile(sys.argv[1])
+        or not os.path.isfile(os.path.join(os.path.dirname(sys.argv[1]), 'verify-backup-lib.php'))
+        or os.path.realpath(os.getcwd()) != os.path.realpath(os.environ['M04_TEST_APP'])):
+    print('unexpected verifier location', file=sys.stderr)
+    sys.exit(1)
 if mode == 'unmarked_failure':
     print('private /archive/path secret-key-value', file=sys.stderr)
     sys.exit(1)
@@ -131,6 +139,7 @@ if mode == 'multiple_output':
             wrapper = '''set -euo pipefail
 HOST_PROOF=$1
 HOST_HARNESS=$2
+HOST_APP=$3
 stage=runtime_health
 source "$HOST_HARNESS/postboot-backup-readback.sh"
 trap m04_host_postboot_on_exit EXIT
@@ -140,11 +149,13 @@ m04_postboot_backup_readback
             environment.update({
                 'PATH': str(root / 'bin') + os.pathsep + environment['PATH'],
                 'M04_TEST_MODE': mode,
+                'M04_TEST_VERIFIER': str(POSTBOOT_READBACK.parent / 'verify-backup.php'),
+                'M04_TEST_APP': str(app),
                 'M04_TEST_HASH': '0' * 64 if mode == 'hash_mismatch' else digest,
                 'M04_TEST_BYTES': str(len(archive) + (1 if mode == 'size_mismatch' else 0)),
             })
             result = subprocess.run(
-                ['bash', '-c', wrapper, 'bash', str(proof), str(POSTBOOT_READBACK.parent)],
+                ['bash', '-c', wrapper, 'bash', str(proof), str(POSTBOOT_READBACK.parent), str(app)],
                 capture_output=True, text=True, check=False, env=environment,
             )
             self.assertNotIn('private/object/key', result.stderr)

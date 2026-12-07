@@ -119,7 +119,7 @@ verify_offsite_archive() {
     key=$(cat "$HOST_PROOF/handoff/backup-key.txt") || return
     [[ $key =~ ^[a-zA-Z0-9_./-]+$ ]] || return 1
     cd "$HOST_APP" || return
-    php8.4 /tmp/wayfindr-m04-fixture/verify-backup.php \
+    php8.4 "$HOST_HARNESS/verify-backup.php" \
         "$HOST_PROOF/handoff/archive.tar.gz" "$key" \
         >"$HOST_PROOF/restore-backup-readback.json" || return
     expected_sha=$(jq -er .archive_sha256 "$HOST_PROOF/handoff/source-backup.json") || return

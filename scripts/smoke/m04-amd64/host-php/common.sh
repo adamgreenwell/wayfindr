@@ -320,6 +320,8 @@ host_fixture_scripts() {
             >"/tmp/wayfindr-m04-fixture/$name" || return
         chmod 0644 "/tmp/wayfindr-m04-fixture/$name" || return
     done
+    # The source's www-data verifier needs this readable copy.
+    # Restore verification uses the persistent root-owned harness instead.
     for name in ensure-s3.php verify-backup.php verify-backup-lib.php; do
         cp "$HOST_HARNESS/$name" "/tmp/wayfindr-m04-fixture/$name" || return
         chmod 0644 "/tmp/wayfindr-m04-fixture/$name" || return

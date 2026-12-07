@@ -76,7 +76,9 @@ m04_postboot_backup_readback() {
         return 1
     }
 
-    (php8.4 /tmp/wayfindr-m04-fixture/verify-backup.php \
+    # The root-owned harness survives the restore VM's cold boot; /tmp does not
+    # provide that custody. Match the preboot verifier's application directory.
+    (cd "$HOST_APP" && php8.4 "$HOST_HARNESS/verify-backup.php" \
         "$HOST_PROOF/handoff/archive.tar.gz" "$key" \
         >"$verifier_output" 2>"$readback_log") 2>/dev/null || {
         m04_readback_fallback=verifier_failed_without_marker
