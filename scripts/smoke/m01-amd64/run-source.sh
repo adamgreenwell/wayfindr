@@ -140,6 +140,12 @@ PY
         # The backup command and offsite details remain in the guest log.
         grep -aE '^M06_ORDINARY_BACKUP_STAGE (inputs|backup_command|completion_marker|remote_key|archive_copy|archive_digest|offsite_probe|offsite_match|archive_manifest)$' \
             "$log" | tail -1 >&2 || true
+        grep -aE '^M06_BACKUP_REASON (offsite_upload|managed_update_busy|database_dump|destination|archive|attachment|post_archive|backup_body_unclassified|backup_preflight|command_failure)$' \
+            "$log" | tail -1 >&2 || true
+    fi
+    if [[ "$name" == backup_s3_start && ${release_span:-} == backup ]]; then
+        grep -aE '^M06_BACKUP_S3_PREFLIGHT (config=(match|mismatch|unknown) prefix=(match|mismatch|unknown) write=(true|false|unknown) exists=(present|missing|unknown) read=(match|mismatch|skipped) cleanup=(removed|left|not_needed|unknown)|unavailable)$' \
+            "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m07_metadata_budget ]]; then
         grep -aE '^M07_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
