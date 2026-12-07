@@ -50,6 +50,27 @@ The probe never provides metadata to the published planner or retries an
 operation. Concurrent users can still consume the shared quota; a later
 planner refusal remains a failed qualification.
 
+The [classic/backup run](https://github.com/adamgreenwell/wayfindr/actions/runs/47865817527)
+on exact main `42862fe6660d3b28079713e56885622ce9a77983` passed observer
+adoption, the metadata-budget gate, and source-role capture, then stopped at
+`m06_ordinary_backup_before (unknown, exit 1)` before the fault Plan or Start.
+It uploaded no public artifact and adds no matrix cell. That marker cannot
+identify whether the published backup command, local archive copy, offsite
+readback, or manifest check failed. A future run emits only a fixed failing
+stage from those existing checks; backup output, keys, archive paths, and
+offsite details remain in the disposable guest. This diagnostic does not
+retroactively explain the failed run or change the backup and restore gates.
+The [containerd/backup run](https://github.com/adamgreenwell/wayfindr/actions/runs/47867434216)
+on exact main `55e1b2a5a9cce39dd93db001757f58224b8cb43a` stopped at the same
+stage and uploaded no artifact.
+
+The backup harness sets its guest files to owner-only permissions. After
+`docker cp`, the verifier copies are owned by root inside the web container,
+where the published PHP CLI runs as `wayfindr`. Both the ordinary and
+protective offsite checks now make the copied PHP code readable before
+invoking it as the web user. The copies contain only verifier code. The
+specific assertion that stopped each earlier run remains unknown.
+
 The disk drill mounts a measured 16 MiB tmpfs only over helper protective
 custody after a reviewed Plan. The backup drill proves an ordinary offsite
 backup, stops only a separate backup S3 gateway for one Start, restores that

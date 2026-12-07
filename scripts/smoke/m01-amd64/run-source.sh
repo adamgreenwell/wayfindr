@@ -125,8 +125,20 @@ PY
         grep -aE '^M06_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
             "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m05_source_readiness_before_start ]]; then
+        # The helper's Docker observations stay private. A failed prerequisite
+        # exports only one fixed phase, without any container or config data.
+        grep -aE '^M05_SOURCE_READINESS (source_unverified|source_changed|fault_unverified|roles_unready|dependencies_unready|writers_unready|web_unready|observation_timeout|observation_unavailable)$' \
+            "$log" | tail -1 >&2 || true
+    fi
+    if [[ "$name" == m06_ordinary_backup_before || "$name" == m06_ordinary_backup_after_fault ]]; then
+        # The backup command and offsite details remain in the guest log.
+        grep -aE '^M06_ORDINARY_BACKUP_STAGE (inputs|backup_command|completion_marker|remote_key|archive_copy|archive_digest|offsite_probe|offsite_match|archive_manifest)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == m07_metadata_budget ]]; then
-        grep -aE '^M07_METADATA_BUDGET budget_unverified$' "$log" | tail -1 >&2 || true
+        grep -aE '^M07_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
+            "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m13_arm ]]; then
         grep -E '^M13_ARM_STAGE (inputs|source_custody|queue_gate_inputs|queue_gate_mount|helper_preflight|route_fault|receipt_write)$' \
@@ -156,6 +168,10 @@ PY
         if [[ -n "$plan_http" ]]; then
             printf '%s\n' "$plan_http" >&2
             category=plan_http_refused
+        fi
+        if [[ "$name" == m05_pull_plan && ${release_span:-} == failures &&
+              $(cat /root/m01-amd64/store) == containerd ]]; then
+            python3 /root/m05-amd64/plan_failure.py filter "$log" 2>/dev/null || true
         fi
         if [[ "$name" == operator_plan && ${release_span:-} == m15 &&
               $(cat /root/m01-amd64/store) == containerd ]]; then

@@ -37,6 +37,14 @@ pull_operation=$(cat "$proof/operator-pull/operation-id.txt")
 run_step m05_pull_proxy_enable bash "$m05/docker-proxy.sh" enable
 run_step m05_roles_after_proxy python3 "$m05/collect-after-proxy.py"
 run_step m05_direct_pull_denial bash "$m05/docker-proxy.sh" direct
+# The published helper requires healthy dependencies and the complete writer
+# set after Docker's proxy restart. Wait for those read-only source predicates
+# while the target remains uncached; the one original Start still checks them.
+m05_store=$(cat /root/m01-amd64/store)
+[[ $m05_store == classic || $m05_store == containerd ]]
+if [[ $m05_store == classic ]]; then
+    run_step m05_source_readiness_before_start python3 "$m05/source-readiness.py"
+fi
 run_step m05_pull_start python3 "$harness/m01-patch-operator.py" start \
     --base "$origin" --work "$proof/operator-pull"
 
