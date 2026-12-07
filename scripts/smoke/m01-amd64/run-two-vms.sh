@@ -5,7 +5,9 @@ set -euo pipefail
 store=${WAYFINDR_M01_AMD64_STORE:-classic}
 [[ $store == classic || $store == containerd ]]
 span=${WAYFINDR_M01_AMD64_SPAN:-patch}
-[[ $span == patch || $span == minor || $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == network || $span == restart || $span == long || $span == duplicate || $span == conflict || $span == reboot || $span == migration || $span == m14 ]]
+[[ $span == patch || $span == minor || $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == network || $span == restart || $span == long || $span == duplicate || $span == conflict || $span == reboot || $span == migration || $span == m14 || $span == stale || $span == origin || $span == realtime ]]
+m13=false
+if [[ $span == stale || $span == origin || $span == realtime ]]; then m13=true; fi
 scenario_id=stable_$span
 if [[ $span == skipped ]]; then scenario_id=skipped_span; fi
 if [[ $span == identity ]]; then scenario_id=legacy_identity; fi
@@ -19,6 +21,13 @@ if [[ $span == duplicate ]]; then scenario_id=duplicate_requests; fi
 if [[ $span == conflict ]]; then scenario_id=conflicting_operations; fi
 if [[ $span == reboot ]]; then scenario_id=vm_reboot; fi
 if [[ $span == migration ]]; then scenario_id=interrupted_migration; fi
+if [[ $m13 == true ]]; then
+  case $span in
+    stale) scenario_id=stale_services; fault_name=stale-services ;;
+    origin) scenario_id=broken_origin; fault_name=broken-origin ;;
+    realtime) scenario_id=broken_realtime; fault_name=broken-realtime ;;
+  esac
+fi
 if [[ $store == classic ]]; then
   store_label='classic overlay2'
   if [[ $span == patch ]]; then
@@ -43,6 +52,10 @@ if [[ $store == classic ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m11-vm-reboot-arm64-classic-schema2.json
   elif [[ $span == migration ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-04-m12-interrupted-migration-arm64-classic-schema2.json
+  elif [[ $m13 == true ]]; then
+    template="docs/self-hosting/evidence/managed-update/2026-12-05-m13-$fault_name-arm64-classic-schema2.json"
+    if [[ $span == realtime ]]; then template=docs/self-hosting/evidence/managed-update/2026-12-04-m13-broken-realtime-arm64-classic-schema2.json; fi
+    success_template=docs/self-hosting/evidence/managed-update/2026-12-04-m10-helper-restart-arm64-classic-schema2.json
   else
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-classic-schema2.json
   fi
@@ -70,6 +83,9 @@ else
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m11-vm-reboot-arm64-containerd-schema2.json
   elif [[ $span == migration ]]; then
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m12-interrupted-migration-arm64-containerd-schema2.json
+  elif [[ $m13 == true ]]; then
+    template="docs/self-hosting/evidence/managed-update/2026-12-05-m13-$fault_name-arm64-containerd-schema2.json"
+    success_template=docs/self-hosting/evidence/managed-update/2026-12-05-m10-helper-restart-arm64-containerd-schema2.json
   else
     template=docs/self-hosting/evidence/managed-update/2026-12-05-m03-legacy-identity-arm64-containerd-schema2.json
   fi
@@ -90,6 +106,7 @@ if [[ $span == m14 ]]; then case_file="m14-amd64-$store-authorization-protocol-s
 if [[ $span == duplicate || $span == conflict ]]; then case_file="m07-amd64-$store-${scenario_id}-schema2.json"; fi
 if [[ $span == reboot ]]; then case_file="m11-amd64-$store-vm-reboot-schema2.json"; fi
 if [[ $span == migration ]]; then case_file="m12-amd64-$store-interrupted-migration-schema2.json"; fi
+if [[ $m13 == true ]]; then case_file="m13-amd64-$store-$fault_name-schema2.json"; fi
 
 if [[ "${GITHUB_ACTIONS:-}" != true || "$(uname -m)" != x86_64 ]]; then
   echo 'This probe requires a GitHub-hosted AMD64 Linux runner.' >&2
@@ -290,6 +307,8 @@ copy_harness() {
     scp "${scp_options[@]}" -r scripts/smoke/m11-amd64 evidence@127.0.0.1:m11-amd64
   elif [[ $span == migration ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m12-amd64 evidence@127.0.0.1:m12-amd64
+  elif [[ $m13 == true ]]; then
+    scp "${scp_options[@]}" -r scripts/smoke/m13-amd64 evidence@127.0.0.1:m13-amd64
   fi
   scp "${scp_options[@]}" scripts/smoke/support-loop.sh evidence@127.0.0.1:m01-amd64/support-loop.sh
   scp "${scp_options[@]}" scripts/self-host/update_vm_preflight.py evidence@127.0.0.1:m01-amd64/scoped-public-fetch.py
@@ -314,6 +333,8 @@ copy_harness() {
     guest_ssh 'sudo install -d -m 0700 /root/m11-amd64 && sudo cp -a /home/evidence/m11-amd64/. /root/m11-amd64/ && sudo chmod -R go-rwx /root/m11-amd64'
   elif [[ $span == migration ]]; then
     guest_ssh 'sudo install -d -m 0700 /root/m12-amd64 && sudo cp -a /home/evidence/m12-amd64/. /root/m12-amd64/ && sudo chown -R root:root /root/m12-amd64 && sudo chmod -R go-rwx /root/m12-amd64'
+  elif [[ $m13 == true ]]; then
+    guest_ssh 'sudo install -d -m 0700 /root/m13-amd64 && sudo cp -a /home/evidence/m13-amd64/. /root/m13-amd64/ && sudo chmod -R go-rwx /root/m13-amd64'
   fi
   guest_ssh "sudo sh -c 'printf %s $store > /root/m01-amd64/store'"
   guest_ssh "sudo sh -c 'printf %s $span > /root/m01-amd64/span'"
@@ -444,6 +465,14 @@ elif [[ $span == reboot ]]; then
 elif [[ $span == migration ]]; then
   source_receipts+=(target-image.json helper-upgrade.json m12-interrupted-migration.json
     support-loop-updated_source.json)
+elif [[ $m13 == true ]]; then
+  source_receipts+=(target-image.json helper-upgrade.json m13-source-roles.json
+    m13-fault.json m13-held-fixture.json m13-held.json m13-repair.json
+    m13-recovered.json m13-broadcast-auth.json updated-source-wss.json
+    support-loop-updated_source.json)
+  if [[ $span == stale ]]; then
+    source_receipts+=(m13-queue-stop-intent.json m13-queue-stopped.json)
+  fi
 else
   source_receipts+=(support-loop-updated_source.json)
 fi
@@ -529,7 +558,7 @@ if [[ $span == network ]]; then
   public_receipt support-loop-independent_restore_cold_boot.json
   public_receipt cold-boot-wss.json
 fi
-if [[ $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == network || $span == restart || $span == long || $span == duplicate || $span == conflict || $span == reboot || $span == migration || $span == m14 ]]; then
+if [[ $span == skipped || $span == identity || $span == failures || $span == disk || $span == backup || $span == network || $span == restart || $span == long || $span == duplicate || $span == conflict || $span == reboot || $span == migration || $span == m14 || $span == stale || $span == origin || $span == realtime ]]; then
   python3 - "$workdir/public/restore-post-restart-boot.json" "$reboot_requested_at" "$reboot_observed_at" "$restore_boot_before" <<'PY'
 import json,sys
 from pathlib import Path
@@ -575,6 +604,12 @@ elif [[ $span == identity ]]; then
   python3 scripts/smoke/m03-amd64/build-schema2.py \
     --evidence-dir "$workdir/public" --template "$template" --store "$store" \
     --output "$workdir/public/$case_file"
+elif [[ $m13 == true ]]; then
+  python3 scripts/smoke/m13-amd64/build-schema2.py \
+    --evidence-dir "$workdir/public" --template "$template" \
+    --success-template "$success_template" --store "$store" --kind "$span" \
+    --output "$workdir/public/$case_file" \
+    --detail-output "$workdir/public/m13-amd64-$store-$fault_name-detail.json"
 elif [[ $span == long || $span == reboot ]]; then
   python3 scripts/smoke/m01-amd64/build-schema2-patch.py \
     --evidence-dir "$workdir/public" --template "$template" --store "$store" \
@@ -613,7 +648,9 @@ report=Path(sys.argv[1]); case=Path(sys.argv[2])
 source=json.loads(sys.argv[6]); restore=json.loads(sys.argv[7])
 assert all(guest['engine']=='29.1.3' and guest['store']==sys.argv[8] and guest['empty']
            for guest in (source,restore))
-scope=('m14_authorization_protocol' if sys.argv[10]=='m14' else
+scope=('m13_'+{'stale':'stale_services','origin':'broken_origin','realtime':'broken_realtime'}[sys.argv[10]]
+       if sys.argv[10] in ('stale','origin','realtime') else
+       'm14_authorization_protocol' if sys.argv[10]=='m14' else
        'm12_interrupted_migration' if sys.argv[10]=='migration' else
        'm10_helper_restart' if sys.argv[10]=='restart' else
        'm08_long_jobs' if sys.argv[10]=='long' else
@@ -631,12 +668,12 @@ result={'schema':1,'scope':scope+'_amd64_'+sys.argv[9],
         'source_docker':source,'restore_docker':restore,
         'independent_cold_boot':True,'local_case_issues':[],
         'full_matrix_complete':False,
-        'managed_update_cases_added':0 if sys.argv[10] in ('disk','backup','network','restart','long','duplicate','conflict','reboot','migration','m14') else 2 if sys.argv[10]=='failures' else 1}
-if sys.argv[10] in ('disk','backup','network','restart','long','duplicate','conflict','reboot','migration','m14'):
+        'managed_update_cases_added':0 if sys.argv[10] in ('disk','backup','network','restart','long','duplicate','conflict','reboot','migration','m14','stale','origin','realtime') else 2 if sys.argv[10]=='failures' else 1}
+if sys.argv[10] in ('disk','backup','network','restart','long','duplicate','conflict','reboot','migration','m14','stale','origin','realtime'):
     result['proposed_matrix_cases']=2 if sys.argv[10]=='m14' else 1
     result['evidence_review_pending']=True
 report.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-if sys.argv[10] in ('disk','backup','network','restart','long','duplicate','conflict','reboot','migration','m14'):
+if sys.argv[10] in ('disk','backup','network','restart','long','duplicate','conflict','reboot','migration','m14','stale','origin','realtime'):
     print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; evidence review pending.')
 else:
     print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; bounded cases qualified.')

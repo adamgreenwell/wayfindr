@@ -118,7 +118,8 @@ PY
         grep -E '^M01_PREFLIGHT_STAGE (release_config|source_identity|host_tls|source_service_identity|source_php_tls|source_wss|target_cache_state|target_php_tls|final_receipt) exit=[1-9][0-9]{0,2}$' \
             "$log" | tail -1 >&2 || true
     fi
-    if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ]]; then
+    if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ||
+          "$name" == m05_metadata_plan || "$name" == m05_pull_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
         local plan_state plan_step plan_http
         plan_state=$(grep -E '^M01_PLAN_STATE (accepted|preparing|blocked|reconciliation_required|unknown)/(accepted|prepare_started|plan_reported|unknown)/(prepare_failed|prepare_timeout|prepare_unavailable|prepare_output_invalid|prerequisites_unmet|identity_unverified|no_update_required|configuration_changed|execution_not_available|reconciliation_required|interrupted_prepare|other)$' "$log" | tail -1 || true)
@@ -132,6 +133,18 @@ PY
         if [[ -n "$plan_http" ]]; then
             printf '%s\n' "$plan_http" >&2
             category=plan_http_refused
+        fi
+    fi
+    if [[ "$name" == m05_roles_after_proxy ]]; then
+        # The strict role assertion still fails. A read-only guest probe emits
+        # only fixed role and Docker live-restore states for the next replay.
+        local role_diagnostics
+        role_diagnostics=$(python3 /root/m05-amd64/diagnose-source-roles.py 2>/dev/null || true)
+        grep -E '^M05_DOCKER_LIVE_RESTORE (enabled|disabled|unavailable|invalid)$' \
+            <<<"$role_diagnostics" | head -1 >&2 || true
+        if grep -E '^M05_ROLE_DIAG role=(all|web|queue|backup-queue|scheduler|reverb) reason=(reference_unavailable|diagnostic_unavailable|compose_unavailable|missing|id_malformed|id_changed|inspect_unavailable|inspect_invalid|image_mismatch|stopped|pid_invalid|process_unavailable|process_mismatch|valid_running)$' \
+            <<<"$role_diagnostics" | head -6 >&2; then
+            category=source_roles_unverified
         fi
     fi
     if [[ "$name" == identity_guidance ]]; then
@@ -154,6 +167,9 @@ PY
         # strictly bounded case, check, and status category.
         grep -E '^M14_HTTP_DIAG case=(source_state|csrf|guest_status|no_reauthentication|missing_csrf|wrong_password|forbidden_plan_field|forbidden_actor|final_state|receipt) check=(setup|transport|status|body|reason|redirect|redaction|cache) expected=(none|200|401|419|422|428) actual=(none|other|[1-5][0-9]{2})$' \
             "$log" | tail -1 >&2 || true
+    fi
+    if [[ "$name" == m08_timeout_held ]]; then
+        grep -E '^M08_HELD_REASON (status_poll|unexpected_terminal|checkpoint_timeout|operation_state|protection|apply|active_operation|source_roles|gate_marker|archive_absent|backup_state|writer_probe|writer_active|http_fence|receipt_write)$' "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m12_interrupted_migration ]]; then
         # The traceback and Docker output stay on the guest. Export one fixed
@@ -187,7 +203,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 || $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -308,10 +324,18 @@ else
         watcher=$!
         trap 'kill "$watcher" 2>/dev/null || true' EXIT
     fi
+    if [[ $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
+        run_step m13_arm python3 /root/m13-amd64/fault.py arm "$operation" "$release_span"
+    fi
     if [[ $release_span == network ]]; then
         run_step browser_disconnect python3 /root/m09-amd64/browser-network.py disconnect --base "$origin" --work "$proof/operator"
     else
         run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+    fi
+    if [[ $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
+        run_step m13_held python3 /root/m13-amd64/fault.py held "$operation" "$release_span"
+        run_step m13_repair python3 /root/m13-amd64/fault.py repair "$operation" "$release_span"
+        run_step m13_recover /usr/local/bin/wayfindr-updater recover-apply --operation "$operation"
     fi
     if [[ $release_span == reboot ]]; then
         if ! wait "$watcher"; then
@@ -376,11 +400,15 @@ if [[ $release_span == m14 ]]; then
     run_step m14_browser_auth_updated python3 /root/m14-amd64/browser-auth.py \
         updated_source --base "$origin"
 fi
-if [[ $release_span == network ]]; then
+if [[ $release_span == network || $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
     run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source
 fi
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+if [[ $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
+    run_step m13_broadcast_auth python3 /root/m13-amd64/verify-broadcast-auth.py "$operation"
+    run_step m13_recovered python3 /root/m13-amd64/fault.py recovered "$operation" "$release_span"
+fi
 if [[ $release_span == m14 ]]; then
     run_step m14_final python3 /root/m14-amd64/final-check.py "$operation"
 fi

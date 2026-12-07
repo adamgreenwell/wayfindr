@@ -17,6 +17,8 @@ from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPCookieProcessor, HTTPSHandler, ProxyHandler, Request
 from uuid import uuid4
 
+from authorization import ensure_recent, handoff_cookie
+
 
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
 PAIR = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())['patch']
@@ -119,11 +121,19 @@ def main():
         token = (work / 'conflict-csrf.txt').read_text()
     else:
         token = csrf()
-        password = (work / 'password.txt').read_text()
-        status, reauth = post('/operator/updates/reauthenticate',
-                              {'current_password': password}, token)
-        del password
-        assert status == 200 and reauth['reauthenticated'] is True
+        auth_marker = PROOF / 'operator/m07-authorization.json'
+
+        def confirm():
+            password = (work / 'password.txt').read_text()
+            status, reauth = post('/operator/updates/reauthenticate',
+                                  {'current_password': password}, token)
+            assert status == 200 and reauth['reauthenticated'] is True
+            return reauth['expires_at']
+
+        if args.kind == 'duplicate':
+            ensure_recent(auth_marker, confirm)
+        else:
+            confirm()
 
     if args.action == 'cancelled':
         assert args.kind == 'duplicate'
@@ -190,6 +200,10 @@ def main():
                    'archive_created': False, 'event_counts': event_counts,
                    'history_count': 1, 'generation': observed['generation']}
         save(PROOF / 'cancelled-request.json', receipt)
+        # Reuse this session's 300-second proof for the new Plan and Start.
+        # The published server still checks it on every write. Another password
+        # request here would exhaust the shared per-operator throttle bucket.
+        handoff_cookie(work / 'cookies.txt', PROOF / 'operator/cookies.txt')
         print(json.dumps({'cancelled_before_mutation': True, 'stable_replay_identity': True}))
         return
 
