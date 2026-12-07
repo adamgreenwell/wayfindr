@@ -2,6 +2,17 @@ name: M06 AMD64 disk and backup failure qualification
 
 on:
   workflow_dispatch:
+    inputs:
+      store:
+        description: Docker image store to exercise
+        type: choice
+        options: [both, classic, containerd]
+        default: both
+      fault:
+        description: Failure to exercise
+        type: choice
+        options: [all, disk, backup]
+        default: all
 
 permissions:
   contents: read
@@ -16,8 +27,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        store: [classic, containerd]
-        fault: [disk, backup]
+        store: ${{ fromJSON(inputs.store == 'classic' && '["classic"]' || inputs.store == 'containerd' && '["containerd"]' || '["classic","containerd"]') }}
+        fault: ${{ fromJSON(inputs.fault == 'disk' && '["disk"]' || inputs.fault == 'backup' && '["backup"]' || '["disk","backup"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
