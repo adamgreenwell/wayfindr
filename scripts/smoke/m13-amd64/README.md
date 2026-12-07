@@ -31,6 +31,18 @@ reason, exception-class, and watcher-stage codes; its private status and
 traceback stay on the disposable guest. Do not retry either failed operation
 or count a stale-service cell from this run.
 
+The [classic-only stale diagnostic](https://github.com/adamgreenwell/wayfindr/actions/runs/47784830533)
+on exact main `3074727b10069a5f029f4133ae562b157737fce5` stopped even
+earlier, before the fault: the operator Plan settled
+`blocked/prepare_started/prepare_failed`. It uploaded no public case, and
+that fixed state does not identify the preparation cause. For this exact
+unstarted classic failure on the published v1.7.1 to v1.7.2 pair, the next
+diagnostic verifies operation and source-role custody, runs one separate
+read-only published CLI Plan, then verifies unchanged custody. Only a fixed
+status and reason code may leave the guest. It never retries the original
+operation, cannot accept the diagnostic as a case, and does not count the
+failed run.
+
 The three faults have separate boundaries:
 
 - `stale`: stop only the newly created target queue container during runtime
