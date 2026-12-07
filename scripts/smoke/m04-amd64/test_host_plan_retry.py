@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -61,12 +62,18 @@ class HostPlanRetryTests(unittest.TestCase):
                 '    printf \'{"schema":1,"status":"failed","reason":"metadata_unavailable"}\\n\'; exit 1 ;;\n'
                 '  wrong_schema:1)\n'
                 '    printf \'{"schema":0,"status":"failed","reason":"metadata_rate_limited"}\\n\'; exit 1 ;;\n'
+                '  bad_json:1) printf "private-body\\n"; exit 78 ;;\n'
+                '  private_reason:1)\n'
+                '    printf \'{"schema":1,"status":"failed","reason":"private-reason"}\\n\'; exit 1 ;;\n'
                 'esac\nexit 99\n'
             )
             runuser.chmod(0o755)
             python = bin_dir / 'python3'
             python.write_text(
                 '#!/bin/bash\nset -euo pipefail\n'
+                'if [[ $1 == /root/m04-amd64/host-plan-diagnostics.py ]]; then\n'
+                '  shift; exec "$REAL_PYTHON" "$HOST_DIAGNOSTICS" "$@"\n'
+                'fi\n'
                 'printf "probe %s\\n" "$*" >> "$CALL_LOG"\n'
                 '[[ $* == "/root/m04-amd64/metadata-reset.py --host-php" ]] || exit 97\n'
                 'printf "%s\\n" "M04_METADATA_WAIT reset_unverified private-probe-detail" >&2\n'
@@ -90,7 +97,9 @@ class HostPlanRetryTests(unittest.TestCase):
             )
             env = dict(os.environ, PATH=f'{bin_dir}:{os.environ["PATH"]}',
                        CALL_LOG=str(root / 'calls'), COUNT_FILE=str(root / 'count'),
-                       BLOCKED=str(blocked), PLAN_MODE=mode, PROBE_RESULT=probe_result)
+                       BLOCKED=str(blocked), PLAN_MODE=mode, PROBE_RESULT=probe_result,
+                       HOST_DIAGNOSTICS=str(SOURCE.parents[1] / 'host-plan-diagnostics.py'),
+                       REAL_PYTHON=sys.executable)
             result = subprocess.run(['bash', '-c', script], capture_output=True,
                                     text=True, env=env, check=False)
             calls = (root / 'calls').read_text().splitlines()
@@ -136,13 +145,22 @@ class HostPlanRetryTests(unittest.TestCase):
                 self.assertFalse(source_plan)
 
     def test_other_failure_or_invalid_contract_cannot_reach_receipt(self):
-        for mode in ('wrong_reason', 'wrong_schema', 'bad_contract'):
+        for mode, expected in {
+                'wrong_reason': 'stage=command_exit exit=1 status=failed reason=metadata_unavailable',
+                'wrong_schema': 'stage=command_exit exit=1 status=unknown reason=none',
+                'bad_contract': 'stage=blocked_contract exit=78 status=blocked reason=none',
+                'bad_json': 'stage=receipt_shape exit=78 status=unknown reason=none',
+                'private_reason': 'stage=command_exit exit=1 status=failed reason=other',
+        }.items():
             with self.subTest(mode=mode):
                 result, calls, receipt, source_plan = self.run_case(mode)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(len(calls), 1)
                 self.assertTrue(calls[0].startswith('plan '))
                 self.assertNotIn('M04_HOST_PLAN_QUOTA', result.stderr)
+                self.assertIn('M04_HOST_PLAN_DIAG ' + expected, result.stderr)
+                self.assertNotIn('private-body', result.stderr)
+                self.assertNotIn('private-reason', result.stderr)
                 self.assertFalse(receipt)
                 self.assertFalse(source_plan)
 

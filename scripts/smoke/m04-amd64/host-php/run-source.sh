@@ -14,6 +14,8 @@ step() {
         if [[ $label == plan_cli ]]; then
             grep -aE '^(M04_HOST_PLAN_QUOTA metadata_rate_limited|M04_METADATA_WAIT (reset_unverified|budget_available|core_reset|retry_after|retry_permitted))$' \
                 "$HOST_PROOF/logs/$label.log" | tail -n 3 >&2 || true
+            grep -aE '^M04_HOST_PLAN_DIAG stage=(command_exit|receipt_shape|blocked_contract) exit=(0|1|2|78|126|127|other) status=(blocked|failed|identity_conflict|identity_unknown|downgrade_refused|requirements_outstanding|up_to_date|update_available|unknown) reason=(assessment_failed|asset_integrity_mismatch|history_coverage_unverifiable|identity_mismatch|malformed_digest|malformed_history|malformed_manifest|malformed_release|metadata_forbidden|metadata_http_error|metadata_missing|metadata_rate_limited|metadata_too_large|metadata_unavailable|none|other)$' \
+                "$HOST_PROOF/logs/$label.log" | tail -n 1 >&2 || true
         fi
         return 1
     fi
@@ -41,8 +43,7 @@ cli_plan() {
     if plan_rate_limited "$code"; then
         printf 'M04_HOST_PLAN_QUOTA metadata_rate_limited\n' >&2
     fi
-    [[ $code == 78 ]] || return 1
-    jq -e --arg commit "$HOST_COMMIT" '
+    if [[ $code != 78 ]] || ! jq -e --arg commit "$HOST_COMMIT" '
       .schema==1 and .status=="blocked"
       and .source.runtime_version=="1.7.1" and .source.runtime_commit==$commit
       and .source.runtime_profile=="host" and .target.tag=="v1.7.2"
@@ -53,7 +54,10 @@ cli_plan() {
       and .managed.execution_available==false
       and .manual.guidance=="Use your host deployment command to update source, dependencies, assets, migrations, caches, and services."
       and .manual.helper_required==false and .manual.new_backup_setup_required==false
-    ' "$HOST_PROOF/plan-raw.json" >/dev/null || return 1
+    ' "$HOST_PROOF/plan-raw.json" >/dev/null; then
+        python3 /root/m04-amd64/host-plan-diagnostics.py "$HOST_PROOF/plan-raw.json" "$code" >&2 || true
+        return 1
+    fi
     jq -n '{status:"blocked",planner_exit:78,reported_owner:"host-php",
       helper_enrolled:false,managed_eligible:false,managed_execution_available:false,
       ownership_blocker_present:true,manual_guidance_verified:true}' \

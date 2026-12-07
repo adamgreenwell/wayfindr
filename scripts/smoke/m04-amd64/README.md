@@ -8,6 +8,12 @@ containerd) and one Docker-free host PHP pair. Each pair uses a fresh Ubuntu
 is shared between the two store-specific reports. A failed or missing pair
 prevents both reports from being assembled.
 
+The default `lane: all` runs all seven pairs and assembles both reports after
+their jobs succeed. Use `lane: host-php` for the host PHP pair with the same
+source, independent restore, and cold-boot checks. This mode skips the Docker
+matrix and case assembly. It uploads any bounded host receipts under a separate
+diagnostic artifact name and adds no matrix cell.
+
 The runner transfers the ordinary backup handoff through its private temp
 directory and uploads only `public/*.json`. Guest logs, passwords, cookies,
 the backup archive, application keys, Portainer credentials, and remote S3
@@ -63,6 +69,16 @@ The reset probe accepts the status line that curl builds for HTTP/2, including
 a trailing separator with an empty reason phrase. The previous parser rejected
 that form even with otherwise valid rate headers. The failed jobs did not
 export response headers, so the public record cannot identify the exact reason
-each probe failed. A failed host Plan now forwards only fixed quota and reset
-codes from its private result. The existing Plan retry and wait limits still
-apply.
+each probe failed. That change added fixed host Plan quota and reset codes.
+The existing Plan retry and wait limits still apply.
+
+The host PHP job in the [following run](https://github.com/adamgreenwell/wayfindr/actions/runs/47841553358)
+on main `376d2c5ffbb4e8098d7147b4684194aac8128423` stopped at `plan_cli`
+before source evidence or restore. It emitted neither the recognized quota
+outcome nor a budget probe marker. The earlier run reached restore with the
+same host PHP Plan assertion, and the new failure does not show which CLI or
+receipt check failed. The Plan still requires exit 78 and the full blocked
+owner receipt. On failure, diagnostics now report fixed exit, status and
+reason categories and identify a command exit, receipt shape, or blocked
+contract failure. They read the existing private CLI result without making
+any additional requests or retries.
