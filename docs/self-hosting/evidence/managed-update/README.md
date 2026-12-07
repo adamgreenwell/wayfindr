@@ -316,6 +316,44 @@ pending, and the full matrix incomplete. Both cells await formal evidence
 acceptance and five green checks on the exact evidence merge. Managed
 updates remain unqualified for production.
 
+## Proposal — December 7, 2026 AMD64/containerd M15 old app with new helper
+
+The hosted KVM job on exact main `f2ca17b8c4a2cbe6cbc25b7774883b958a597165`
+completed the old Plan, helper upgrade, journal readback, published app update,
+and independent ordinary restore with a changed-boot-ID cold boot. Artifact
+`16084530458` contains 22 bounded JSON receipts. Its ZIP SHA-256 is
+`6652e85e10b9b2f955c9e9cd4ea2742b2ab006f816f4cd7092d1103836356921`.
+The case and report below match the hosted upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47871204314/job/146810857703) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47871204314/artifacts/16084530458)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m15-old-app-new-helper-amd64-containerd-schema2.json) | `447877b033721cce222479dcc463315deaa0943ddd0e824adbc534e53f7dffab` |
+| [Bounded run report](2026-12-07-m15-old-app-new-helper-amd64-containerd-run-detail.json) | `a53d6031d8c14a09a86985261ae5b3dd8b002ab1ac35bb139164eb2978124c4a` |
+
+Published v1.6.0 with helper 0.11.0 created a reviewed v1.7.0 Plan at
+`blocked / plan_reported / execution_not_available` before Start. A
+separate published v1.7.2 helper upgrade installed 0.11.1 while preserving
+the app and old journal. Authenticated status and helper history returned the
+same old operation and record hash, and the published helper bundle and
+upgrade transaction matched their receipts. A new Plan and one authenticated
+Start updated the app to published v1.7.0 at `succeeded / serving_verified`.
+Target private WSS delivery and support passed.
+
+A distinct empty containerd VM restored the exact retained source archive
+and replayed erasure. The source roles, nine invariants, signed HTTPS,
+private WSS, and support passed. The restore boot ID changed and postboot
+checks passed. The bounded upload contains the archive and private handoff
+digests. Rebuilding from the pinned source and captured finish timestamp
+reproduced the hosted case. The validator found one `old_app_new_helper`
+case with only the four expected matrix-wide gaps.
+
+The captured report records one proposed cell, zero added, evidence review
+pending, and the full matrix incomplete. The cell awaits formal evidence
+acceptance and five green checks on the exact evidence merge. Managed
+updates remain unqualified for production.
+
 ## Historical proposal — December 7, 2026 AMD64/classic M13 stale services
 
 On exact main `9a6cad6176d58c4610078e65e10c50c0a0a69655`, the classic KVM
