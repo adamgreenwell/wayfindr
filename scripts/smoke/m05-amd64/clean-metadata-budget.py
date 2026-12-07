@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Check the published M05 source's anonymous budget before the clean Plan."""
 
+import hashlib
+import ipaddress
 import json
 from pathlib import Path
+import re
 from subprocess import TimeoutExpired
 import sys
 
@@ -32,6 +35,54 @@ def report_context(phase, error):
 
 def receipt(name):
     return json.loads((PROOF / name).read_bytes(), object_pairs_hook=guard.unique_object)
+
+
+def verify_metadata_hosts(content):
+    if not content or b'\0' in content:
+        raise ValueError('web_hosts_invalid')
+    for line in content.splitlines():
+        names = line.split(b'#', 1)[0].split()[1:]
+        if any(name.lower().rstrip(b'.') == b'api.github.com' for name in names):
+            raise ValueError('metadata_fault_not_cleared')
+
+
+def docker_hosts_address(content, hostname):
+    # Docker 29.1.3 emits the default hostname and endpoint IPv4 on this row.
+    rows = list(re.finditer(rb'^([0-9.]+)\t' + hostname + rb'\n', content, re.MULTILINE))
+    if len(rows) != 1:
+        raise ValueError('web_hosts_changed')
+    row, = rows
+    start, end = row.span(1)
+    return ipaddress.IPv4Address(row[1].decode('ascii')), content[:start], content[end:]
+
+
+def web_hosts_context(web, container):
+    original = (PROOF / 'm05-web-hosts-private').read_bytes()
+    restored = (PROOF / 'm05-web-hosts-restored-private').read_bytes()
+    if original != restored:
+        raise ValueError('metadata_restoration_unverified')
+    live = guard.read_output((*guard.DOCKER, 'exec', web, 'cat', '/etc/hosts'))
+    verify_metadata_hosts(original)
+    verify_metadata_hosts(live)
+    hostname = web[:12]
+    config = container['Config']
+    networks = container['NetworkSettings']['Networks']
+    if (config['Hostname'] != hostname or config['Domainname'] != ''
+            or set(networks) != {'wayfindr-self-hosting_default'}):
+        raise ValueError('web_hosts_changed')
+    network = networks['wayfindr-self-hosting_default']
+    network_id = network['NetworkID']
+    live_address, live_prefix, live_suffix = docker_hosts_address(live, hostname.encode('ascii'))
+    if str(live_address) != network['IPAddress'] or not guard.HEX.fullmatch(network_id):
+        raise ValueError('web_hosts_changed')
+
+    # Compare every byte except the IPv4 address field Docker regenerates
+    # for this container's default hostname on the one Compose network.
+    if live != original:
+        _, original_prefix, original_suffix = docker_hosts_address(original, hostname.encode('ascii'))
+        if live_prefix != original_prefix or live_suffix != original_suffix:
+            raise ValueError('web_hosts_changed')
+    return network_id, live_address, hashlib.sha256(live).digest()
 
 
 def source_context():
@@ -111,15 +162,13 @@ def source_context():
 
         stage = 'web_hosts'
         web = roles['web']
-        hosts = (PROOF / 'm05-web-hosts-private').read_bytes()
-        if not hosts or guard.read_output((*guard.DOCKER, 'exec', web, 'cat', '/etc/hosts')) != hosts:
-            raise ValueError('metadata_fault_not_cleared')
+        hosts_binding = web_hosts_context(web, by_id[web])
         stage = 'daemon_proxy'
         if (PROXY.exists() or PROXY.is_symlink()
                 or b'127.0.0.1:9' in guard.read_output(('systemctl', 'show', 'docker.service',
                                                          '--property=Environment', '--value'))):
             raise ValueError('pull_fault_not_cleared')
-        return generation, revision, web, tuple(runtime)
+        return generation, revision, web, tuple(runtime), hosts_binding
     except CUSTODY_ERRORS:
         raise ContextUnverified(stage) from None
 
@@ -136,7 +185,7 @@ def main():
         report_context('initial', error)
         print(f'{MARKER} context_unverified', file=sys.stderr)
         return 1
-    _, _, web, _ = original
+    _, _, web, _, _ = original
 
     def recheck(phase):
         try:
