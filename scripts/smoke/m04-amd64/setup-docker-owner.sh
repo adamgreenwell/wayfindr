@@ -18,8 +18,8 @@ owner_stage=packages
 apt-get update -qq
 DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends git
 owner_stage=public_checkout
-git -c advice.detachedHead=false clone --depth 1 --branch "$source_tag" \
-  https://github.com/adamgreenwell/wayfindr.git /opt/wayfindr-public >/dev/null 2>&1
+bash /root/m04-amd64/clone-public-source.sh \
+  https://github.com/adamgreenwell/wayfindr.git "$source_tag" /opt/wayfindr-public
 [[ $(git -C /opt/wayfindr-public rev-parse HEAD) == "$source_commit" ]]
 [[ -z $(git -C /opt/wayfindr-public status --porcelain --untracked-files=all) ]]
 test -s /opt/wayfindr-public/docker/self-hosting/compose.yml
