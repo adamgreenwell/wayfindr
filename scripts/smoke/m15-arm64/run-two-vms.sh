@@ -44,7 +44,7 @@ cleanup() {
 }
 trap cleanup EXIT
 run_suffix=$(python3 -c 'import secrets; print(secrets.token_hex(5))')
-guest_ssh() { limactl shell --tty=false --workdir=/tmp "$instance" "$@"; }
+guest_ssh() { limactl shell --tty=false --workdir=/tmp "$instance" bash -c "$1"; }
 guest_copy() { limactl copy --backend=scp "$@"; }
 start_guest() {
   local role=$1

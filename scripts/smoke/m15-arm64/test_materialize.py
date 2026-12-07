@@ -146,6 +146,21 @@ class MaterializeTest(unittest.TestCase):
         self.assertIn('updated-source-wss.json', receipts)
         self.assertNotIn("qemu-system-x86_64", text)
 
+    def test_guest_wrapper_executes_shell_program_with_stdin(self):
+        runner = Path(__file__).with_name("run-two-vms.sh")
+        wrapper = next(line for line in runner.read_text().splitlines()
+                       if line.startswith("guest_ssh()"))
+        result = subprocess.run([
+            "bash", "-c", "\n".join((
+                "instance=test-vm",
+                'limactl() { [[ $1 == shell && $4 == test-vm ]] || return 10; shift 4; "$@"; }',
+                wrapper,
+                'guest_ssh \'printf one && read -r value && printf %s "$value"\'',
+            )),
+        ], input="two\n", text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "onetwo")
+
 
 if __name__ == "__main__":
     unittest.main()
