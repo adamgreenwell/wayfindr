@@ -22,6 +22,14 @@ one-off cleanup, and a separate clean Plan. It uploaded no public artifact.
 The Start diagnostic now exposes only a fixed step, HTTP status, and refusal
 reason when a future fresh run fails; the original canary's private log did
 not establish which request was limited.
+The [diagnostic classic/disk run](https://github.com/adamgreenwell/wayfindr/actions/runs/47766766287)
+confirmed `reauthenticate/429/other` before clean review or Start. Numeric
+operator throttles on the published source share one signed-in user bucket:
+the fault Plan and Start, then clean Plan, spend six requests inside a minute.
+M06 now waits until 61 seconds after the completed fault Start before beginning
+the separate clean Plan. Its Plan and Start spend four requests in the new
+window; no refused Start is retried. The failed run uploaded no case or restore
+evidence and adds no matrix cell.
 
 The disk drill mounts a measured 16 MiB tmpfs only over helper protective
 custody after a reviewed Plan. The backup drill proves an ordinary offsite
