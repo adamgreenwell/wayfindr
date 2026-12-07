@@ -102,9 +102,15 @@ assert fault['source_wss_before_fault_verified'] is True
 assert held['normal_up_status'] == 503
 if kind == 'stale':
     assert fault['scope'] == 'target_queue_only'
-    assert read('m13-queue-stopped.json')['container_id'] == roles['queue']['container_id']
-    assert read('m13-queue-stopped.json')['running'] is False
+    intent = read('m13-queue-stop-intent.json')
+    stopped = read('m13-queue-stopped.json')
+    assert intent['container_id'] == stopped['container_id'] == roles['queue']['container_id']
+    assert intent['target_image_verified'] is True
+    assert stopped['running'] is False and stopped['oom_killed'] is False
+    assert stopped['exit_code'] == 0 and stopped['gate_synchronous'] is True
     assert repair['same_target_queue_restarted'] is True
+    assert repair['gate_original_binary_restored'] is True
+    assert HEX.fullmatch(repair['gate_original_docker_sha256'])
 elif kind == 'origin':
     assert fault['scope'] == 'signed_held_up_only' and fault['source_signed_proof_forwarded'] is True
     assert held['signed_up_status'] == 200 and held['signed_proof_absent'] is True

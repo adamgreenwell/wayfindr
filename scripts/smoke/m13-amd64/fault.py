@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -15,6 +17,10 @@ import uuid
 
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
 CADDY = Path('/etc/caddy/Caddyfile')
+DOCKER = Path('/usr/bin/docker')
+GATE = Path('/run/wayfindr-updater/m13-queue-gate')
+REAL_DOCKER = Path('/usr/local/bin/wayfindr-m13-docker-original')
+WRAPPER = Path('/root/m13-amd64/docker-queue-wrapper.py')
 ROLES = ('web', 'queue', 'backup-queue', 'scheduler', 'reverb')
 SCENARIOS = {'stale': 'stale_services', 'origin': 'broken_origin',
              'realtime': 'broken_realtime'}
@@ -37,14 +43,15 @@ HELD_EXCEPTION_CLASSES = frozenset({
 })
 
 
-def held_watcher_stage(proof=None):
+def held_queue_stage(proof=None, gate=None):
     proof = PROOF if proof is None else proof
+    gate = GATE if gate is None else gate
     if (proof / 'm13-queue-stopped.json').is_file():
         return 'stopped'
     if (proof / 'm13-queue-stop-intent.json').is_file():
         return 'intent'
-    if (proof / 'm13-watcher-ready').is_file():
-        return 'ready'
+    if (gate / 'operation').is_file():
+        return 'armed'
     return 'absent'
 
 
@@ -57,7 +64,7 @@ def failed_held(error_type, error, traceback):
         exception_class = (error_type.__name__ if error_type.__name__ in
                            HELD_EXCEPTION_CLASSES else 'Other')
         print(f'M13_HELD_DIAG reason={reason} class={exception_class} '
-              f'watcher={held_watcher_stage()}', file=sys.stderr)
+              f'gate={held_queue_stage()}', file=sys.stderr)
     sys.__excepthook__(error_type, error, traceback)
 
 
@@ -196,6 +203,66 @@ def install_caddy(value):
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
 
 
+def helper_docker_sha():
+    pid = command('systemctl', 'show', '--value', '--property', 'MainPID',
+                  'wayfindr-updater.service')
+    assert pid.isdecimal() and int(pid) > 1
+    result = command('nsenter', '--target', pid, '--mount', '--root', '--',
+                     'sha256sum', str(DOCKER)).split()
+    assert len(result) == 2 and HEX.fullmatch(result[0]) and result[1] == str(DOCKER)
+    return result[0]
+
+
+def arm_queue_gate(operation, source_queue):
+    runtime = GATE.parent.lstat()
+    wrapper = WRAPPER.lstat()
+    assert (stat.S_ISDIR(runtime.st_mode) and runtime.st_uid == 0
+            and not runtime.st_mode & 0o022 and stat.S_ISREG(wrapper.st_mode)
+            and wrapper.st_uid == 0 and wrapper.st_mode & stat.S_IXUSR
+            and not wrapper.st_mode & 0o022)
+    assert DOCKER.is_file() and not DOCKER.is_symlink()
+    assert not GATE.exists() and not REAL_DOCKER.exists()
+    assert subprocess.run(['mountpoint', '-q', str(DOCKER)], check=False,
+                          stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode != 0
+    original_sha = hashlib.sha256(DOCKER.read_bytes()).hexdigest()
+    GATE.mkdir(mode=0o700)
+    shutil.copyfile(DOCKER, REAL_DOCKER)
+    REAL_DOCKER.chmod(0o500)
+    original = REAL_DOCKER.lstat()
+    assert (stat.S_ISREG(original.st_mode) and original.st_uid == 0
+            and original.st_mode & stat.S_IXUSR
+            and not original.st_mode & 0o077)
+    assert hashlib.sha256(REAL_DOCKER.read_bytes()).hexdigest() == original_sha
+    (GATE / 'operation').write_text(operation + '\n')
+    (GATE / 'source-queue').write_text(source_queue + '\n')
+    (GATE / 'target-image').write_text(read('target-image.json')['local_image_id'] + '\n')
+    command('mount', '--bind', str(WRAPPER), str(DOCKER))
+    assert subprocess.run(['mountpoint', '-q', str(DOCKER)], check=False,
+                          stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode == 0
+    wrapper_sha = hashlib.sha256(WRAPPER.read_bytes()).hexdigest()
+    if helper_docker_sha() != wrapper_sha:
+        command('systemctl', 'restart', 'wayfindr-updater.service', timeout=60)
+        command('systemctl', 'is-active', '--quiet', 'wayfindr-updater.service')
+    assert helper_docker_sha() == wrapper_sha
+    (GATE / 'original-sha256').write_text(original_sha + '\n')
+
+
+def restore_queue_gate():
+    original_sha = (GATE / 'original-sha256').read_text().strip()
+    assert HEX.fullmatch(original_sha)
+    command('umount', str(DOCKER))
+    assert subprocess.run(['mountpoint', '-q', str(DOCKER)], check=False,
+                          stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode != 0
+    assert hashlib.sha256(DOCKER.read_bytes()).hexdigest() == original_sha
+    assert helper_docker_sha() == original_sha
+    REAL_DOCKER.unlink()
+    assert not REAL_DOCKER.exists()
+    return original_sha
+
+
 def arm(operation, kind):
     plan = status(operation)['operation']
     assert (plan['phase'], plan['checkpoint'], plan['error']) == (
@@ -209,16 +276,7 @@ def arm(operation, kind):
     save('m13-source-roles.json', {'schema': 1, 'roles': roles,
                                    'source_image_id': read('source-image.json')['local_image_id']})
     if kind == 'stale':
-        with (PROOF / 'm13-watcher-private.log').open('x') as output:
-            subprocess.Popen([sys.executable, __file__, 'watch', operation, kind],
-                             stdin=subprocess.DEVNULL, stdout=output,
-                             stderr=subprocess.STDOUT, start_new_session=True)
-        for _ in range(100):
-            if (PROOF / 'm13-watcher-ready').is_file():
-                break
-            time.sleep(0.1)
-        else:
-            raise RuntimeError('queue_watcher_not_ready')
+        arm_queue_gate(operation, roles['queue'])
         scope = 'target_queue_only'
     else:
         original_path = PROOF / 'm13-original-Caddyfile'
@@ -240,38 +298,6 @@ def arm(operation, kind):
                            'source_signed_proof_forwarded': kind == 'origin',
                            'realtime_route_status': 503 if kind == 'realtime' else None,
                            'armed_at': now()})
-
-
-def watch(operation, kind):
-    assert kind == 'stale'
-    (PROOF / 'm13-watcher-ready').write_text('ready\n')
-    deadline = time.monotonic() + 900
-    while time.monotonic() < deadline:
-        ids = command('docker', 'ps', '-a', '-q', '--no-trunc',
-                      '--filter', 'label=io.wayfindr.managed-operation=' + operation,
-                      '--filter', 'label=com.docker.compose.service=queue')
-        if ids:
-            assert len(ids.splitlines()) == 1
-            cid = ids.strip()
-            record = inspect(cid)
-            if record['State']['Running']:
-                assert record['Image'] == read('target-image.json')['local_image_id']
-                assert cid != read('m13-source-roles.json')['roles']['queue']
-                save('m13-queue-stop-intent.json',
-                     {'schema': 1, 'container_id': cid,
-                      'target_image_verified': True, 'observed_at': now()})
-                command('docker', 'stop', '--time', '10', cid, timeout=25)
-                stopped = inspect(cid)
-                assert stopped['State']['Running'] is False
-                assert stopped['State']['ExitCode'] == 0
-                save('m13-queue-stopped.json',
-                     {'schema': 1, 'container_id': cid, 'running': False,
-                      'oom_killed': stopped['State']['OOMKilled'],
-                      'exit_code': 0,
-                      'stopped_at': now()})
-                return
-        time.sleep(0.1)
-    raise RuntimeError('target_queue_not_observed')
 
 
 def held(operation, kind):
@@ -309,8 +335,13 @@ def held(operation, kind):
     roles = target_roles(operation)
     held_stage = 'fault_state'
     if kind == 'stale':
+        intent = read('m13-queue-stop-intent.json')
         stopped = read('m13-queue-stopped.json')
+        assert intent['container_id'] == roles['queue']['container_id']
+        assert intent['target_image_verified'] is True
         assert stopped['container_id'] == roles['queue']['container_id']
+        assert stopped['gate_synchronous'] is True and stopped['oom_killed'] is False
+        assert stopped['exit_code'] == 0
         assert roles['queue']['running'] is False
         assert all(roles[role]['running'] is True for role in ROLES if role != 'queue')
     else:
@@ -359,6 +390,7 @@ def repair(operation, kind):
     held = read('m13-held.json')
     assert held['operation']['operation_id'] == operation
     if kind == 'stale':
+        gate_sha = restore_queue_gate()
         cid = held['target_roles']['queue']['container_id']
         command('docker', 'start', cid)
         assert inspect(cid)['State']['Running'] is True
@@ -374,6 +406,8 @@ def repair(operation, kind):
     save('m13-repair.json', {'schema': 1, 'scenario': SCENARIOS[kind],
                              'operation_id': operation, 'same_target_queue_restarted':
                              restored if kind == 'stale' else None,
+                             'gate_original_docker_sha256': gate_sha if kind == 'stale' else None,
+                             'gate_original_binary_restored': kind == 'stale',
                              'original_caddy_configuration_restored':
                              restored if kind != 'stale' else None,
                              'repaired_at': now()})
@@ -437,7 +471,7 @@ if __name__ == '__main__':
         sys.excepthook = failed_held
     assert os.geteuid() == 0 and len(sys.argv) == 4
     action, operation, kind = sys.argv[1:]
-    assert action in {'arm', 'watch', 'held', 'repair', 'recovered'}
+    assert action in {'arm', 'held', 'repair', 'recovered'}
     assert kind in SCENARIOS
     assert str(uuid.UUID(operation)) == operation
     assert Path('/root/m01-amd64/span').read_text().strip() == kind

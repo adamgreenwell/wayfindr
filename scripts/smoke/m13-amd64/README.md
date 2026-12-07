@@ -43,10 +43,24 @@ status and reason code may leave the guest. It never retries the original
 operation, cannot accept the diagnostic as a case, and does not count the
 failed run.
 
+The next [classic-only stale run](https://github.com/adamgreenwell/wayfindr/actions/runs/47791929518)
+on main f1a4412930c04efd2793e6b80dbfd3c0d6979c0c passed Plan and
+fault arm, but Start succeeded while the asynchronous queue watcher had
+recorded stop intent without a completed stop. The held probe correctly
+rejected terminal success; no public case was uploaded. The disposable
+guest now binds a one-shot gate over the helper's Docker binary. It verifies
+the exact target queue's operation, image, project, and role, stops it
+synchronously when the helper invokes its queue runtime receipt, then passes
+that unchanged Docker command to the real binary. The gate is removed and
+the original binary is verified before same-operation recovery. The held
+probe and schema builder
+require a completed stop receipt; a failed gate cannot count as a case.
+
 The three faults have separate boundaries:
 
 - `stale`: stop only the newly created target queue container during runtime
-  verification. The same container ID is restarted before explicit recovery.
+  verification. The queue stop completes before its runtime receipt command
+  executes. The same container ID is restarted before explicit recovery.
 - `origin`: keep normal `/up` on the held target at 503 while a signed `/up`
   request receives a cached 200 without challenge proof. The source signed
   route is proven healthy before Start. Restore the original Caddyfile before
