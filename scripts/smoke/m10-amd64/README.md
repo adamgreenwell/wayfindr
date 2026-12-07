@@ -37,6 +37,16 @@ HTTP, and terminal-state codes leave the guest. The raw subprocess output,
 cookies, operation IDs and helper journal stay private. An ambiguous failed
 Plan is not retried on the same VM.
 
+After adoption removes the scoped Actions token, the source web container
+makes one anonymous GET to the fixed `v1.7.2` release API endpoint and discards
+the body. It requires at least 44 core requests remaining after that probe:
+up to 22 for three real M10 operations, up to two for a failed Plan's read-only
+diagnostic, and 20 for other users of the public egress. A low budget permits
+one wait for a verified reset within 65 minutes and one fresh probe. Unknown
+or still-low budget stops before the first Plan; the probe does not supply
+metadata to the published planner or replay a Plan or Start. Concurrent users
+can still consume the shared quota, so a later planner refusal fails the case.
+
 The earlier protected operation leaves a stopped source-image backup one-off.
 Cleanup binds it to the same operation and checked archive digest, then removes
 the separately captured stopped target-image assessment one-off. After checking
