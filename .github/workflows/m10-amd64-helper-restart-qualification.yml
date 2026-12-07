@@ -2,6 +2,12 @@ name: M10 AMD64 helper restart qualification
 
 on:
   workflow_dispatch:
+    inputs:
+      store:
+        description: Docker image store to exercise
+        type: choice
+        options: [both, classic, containerd]
+        default: both
 
 permissions:
   contents: read
@@ -16,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        store: [classic, containerd]
+        store: ${{ fromJSON(inputs.store == 'classic' && '["classic"]' || inputs.store == 'containerd' && '["containerd"]' || '["classic","containerd"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
