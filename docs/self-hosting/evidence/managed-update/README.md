@@ -2,7 +2,7 @@
 
 ## Current accepted checkpoint — December 7, 2026 UTC
 
-The accepted bounded matrix is **67/100** distinct scenario/platform/store
+The accepted bounded matrix is **68/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -16,11 +16,14 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1381](https://github.com/adamgreenwell/wayfindr/pull/1381) | M13 `broken_origin` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47743212868) | **65/100** |
 | [#1406](https://github.com/adamgreenwell/wayfindr/pull/1406) | M10 `helper_restart` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47779663917) | **66/100** |
 | [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422) | M10 `helper_restart` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607) | **67/100** |
+| [#1438](https://github.com/adamgreenwell/wayfindr/pull/1438) | M13 `stale_services` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939) | **68/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
 The #1422 acceptance is bound to its exact merged-main commit
 `ab4de1e77b47b9be89f5b4f0ff43e469ff1f1c0c` and the separate push CI above.
+The #1438 acceptance is bound to its exact merged-main commit
+`9ae11bd38942b6d6d33e1002835dec9965c0d522` and the separate push CI above.
 
 The fresh [M06 AMD64/classic disk-failure run](https://github.com/adamgreenwell/wayfindr/actions/runs/47803756299)
 on exact main `2237e8cd92bbaa4916ee0edc50e78bc142f780fa` passed observer
@@ -43,6 +46,61 @@ platform/store combinations. The rest of U8 and independent non-author U9
 enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
+
+## Historical proposal — December 7, 2026 AMD64/classic M13 stale services
+
+On exact main `9a6cad6176d58c4610078e65e10c50c0a0a69655`, the classic KVM
+job completed the held-update, same-operation recovery, and separate restore
+and cold-boot stages. After the VMs stopped, `build-schema2.py` failed with
+`NameError: name 'HEX' is not defined`. GitHub recorded a failed job and the
+upload step preserved 24 bounded receipts in artifact `16067997985`. Its ZIP
+SHA-256 is `e3cd8ae89114878a22dcf2e273437de79a35f443479e401c91d353e4605a69a8`.
+The job produced no hosted schema-2 case, final report, or validator result.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47837583547/job/146692485667)
+and [receipt archive](https://github.com/adamgreenwell/wayfindr/actions/runs/47837583547/artifacts/16067997985).
+
+With helper 0.11.1, one Start from published v1.7.1 to v1.7.2 held at
+`apply_release_intent` with `runtime_verification_failed` and `/up` returned
+503. The deliberately stale target queue stopped synchronously with exit 0.
+Repair restarted that same queue and verified the original Docker binary
+bytes. `recover-apply` brought the same operation, request, and Plan from
+held revision 18 to `serving_verified` at revision 29. The five target role
+IDs, migration receipt, and archive custody matched, both holds cleared,
+and the nine populated data invariants, support, private WSS, and user-session
+broadcast authorization passed.
+
+After synthetic erasure, a distinct empty AMD64/classic VM ordinarily restored
+the exact v1.7.1 source archive. It verified the replayed erasure ledger,
+nine invariants including remote attachments, source roles, original TLS and
+proxy, private WSS, and support. The cold boot changed the restore VM's boot
+ID and passed the postboot checks. The protection receipt reports offsite
+archive upload as unconfigured. An independent audit checked all 24 bounded
+receipts against the run, including matching migration and protective archive
+identities. The receipt set contains no raw archive or key bytes or private
+handoff TAR digest.
+
+Two offline reconstructions agreed on every field except the generated report
+finish timestamp and the corresponding case hash in the recovery detail. Both
+applied the same matcher correction. One applied it in an isolated copy of
+the exact hosted source. The correction at
+`47c9311b02b54bcee2fcf93d5f9821b794ad1856` merged at
+`7a76b41bbe62c328be3844e9b65aa545787237be`. The saved reconstruction's report
+finish time is `2026-12-07T14:14:31Z`. [Builder fix #1436](https://github.com/adamgreenwell/wayfindr/pull/1436).
+
+| Locally reconstructed file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m13-stale-services-amd64-classic-schema2.json) | `a45b3d80d16a1fb4995d2e77eb10777db332d7f520cd7a25cf4bbdb29750b800` |
+| [Recovery detail](2026-12-07-m13-stale-services-amd64-classic-recovery-detail.json) | `96ec383d7d4773aa750d2f974bef85b2474dcc32e4ebe1e8267e5ad039842dec` |
+
+The local validator recognized one `stale_services` case and exited `2`
+with only `image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified`, and `scenario_missing`. The matrix was **67/100** when
+this case was proposed. Independent evidence review and five green checks on
+the exact evidence merge accepted the cell, bringing the matrix to **68/100**.
+[Evidence PR #1438](https://github.com/adamgreenwell/wayfindr/pull/1438) ·
+[Merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939)
+
+The recovery detail retains its proposal-time review status.
 
 ## Historical sixty-seventh-cell proposal — December 7, 2026 AMD64/classic M10 helper restart
 
@@ -81,7 +139,7 @@ evidence review and five green checks on its evidence PR's exact merged-main
 commit were still required, and the accepted matrix was **66/100**. Those gates
 passed for [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422)
 and its [merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607),
-so this classic cell is included in the **67/100** current checkpoint above.
+so this classic cell brought the accepted matrix to **67/100** at that time.
 Managed updates remain **unqualified for production**.
 
 ## Historical 65-cell proposal — December 7, 2026 AMD64/containerd M10 helper restart
