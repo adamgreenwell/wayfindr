@@ -305,6 +305,9 @@ copy_harness() {
     scp "${scp_options[@]}" -r scripts/smoke/m14-amd64 evidence@127.0.0.1:m14-amd64
   elif [[ $span == m15 ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m15-amd64 evidence@127.0.0.1:m15-amd64
+    if [[ $store == containerd ]]; then
+      scp "${scp_options[@]}" scripts/smoke/m13-amd64/plan_failure.py evidence@127.0.0.1:m15-amd64/plan_failure_custody.py
+    fi
   elif [[ $span == duplicate || $span == conflict ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m07-amd64 evidence@127.0.0.1:m07-amd64
   elif [[ $span == reboot ]]; then
