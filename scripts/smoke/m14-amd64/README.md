@@ -76,3 +76,15 @@ still requiring JSON, the body bound, redaction, and `Cache-Control: no-store`.
 The same exact envelope is accepted only after the separate foreign-channel
 request returns 403, because the published broadcaster raises its access-denied
 exception without a message. The failed run did not reach the channel probe.
+
+The next containerd-only [run](https://github.com/adamgreenwell/wayfindr/actions/runs/47851618066)
+on `b964b8e647ac3ef52208aeeae642da48a3f69cda` passed the pre-Plan HTTP
+checks and observer adoption, then Plan returned
+`blocked/prepare_started/prepare_failed`. The workflow stopped before the
+post-Plan HTTP checks, Start, and restore, with no public artifact or matrix
+cell. Both stores now use the same guarded classifier on an exact unstarted
+terminal preparation failure. It verifies the published source image's local
+ID (classic config digest or containerd index digest), operation custody, and
+unchanged serving roles around one read-only published CLI Plan. The bounded
+code describes that separate observation. The harness then returns the
+original operator Plan failure.
