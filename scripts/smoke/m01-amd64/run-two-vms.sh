@@ -299,6 +299,7 @@ copy_harness() {
     scp "${scp_options[@]}" -r scripts/smoke/m05-amd64 evidence@127.0.0.1:m05-amd64
     if [[ $store == containerd ]]; then
       scp "${scp_options[@]}" scripts/smoke/m13-amd64/plan_failure.py evidence@127.0.0.1:m05-amd64/plan_failure_custody.py
+      scp "${scp_options[@]}" scripts/smoke/m07-amd64/metadata-budget.py evidence@127.0.0.1:m05-amd64/metadata_budget_core.py
     fi
   elif [[ $span == disk || $span == backup ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m06-amd64 evidence@127.0.0.1:m06-amd64
