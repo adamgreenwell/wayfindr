@@ -6,17 +6,45 @@ for the [independent host updater](managed-updater.md). It does not record a
 completed managed VM qualification. The managed source-to-target matrix below
 remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
-separately. Even fifty bounded cases do not complete the matrix.
+separately. Bounded cases alone do not complete the matrix.
 
-The accepted bounded baseline is **54/100**. The two M03 cells in
+## Current accepted checkpoint — December 7, 2026 UTC
+
+The accepted bounded matrix is **65/100** distinct scenario/platform/store
+cells. Independent evidence review and five green checks on each evidence PR's
+exact merged-main commit accepted these additions after the 54-cell checkpoint:
+
+| Evidence PR | Newly accepted AMD64 cells | Merged-main CI | Running total |
+| --- | --- | --- | --- |
+| [#1373](https://github.com/adamgreenwell/wayfindr/pull/1373) | M08 `long_jobs` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47732070789) | **55/100** |
+| [#1378](https://github.com/adamgreenwell/wayfindr/pull/1378) | M08 `long_jobs` / containerd; M15 `old_app_new_helper` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47738662803) | **57/100** |
+| [#1379](https://github.com/adamgreenwell/wayfindr/pull/1379) | M12 `interrupted_migration` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47740245966) | **59/100** |
+| [#1380](https://github.com/adamgreenwell/wayfindr/pull/1380) | M13 `broken_realtime` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47740291071) | **61/100** |
+| [#1387](https://github.com/adamgreenwell/wayfindr/pull/1387) | M07 `duplicate_requests` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47741643113) | **63/100** |
+| [#1381](https://github.com/adamgreenwell/wayfindr/pull/1381) | M13 `broken_origin` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47743212868) | **65/100** |
+
+The generated reports retain their captured `evidence_review_pending: true`,
+`managed_update_cases_added: 0`, and `full_matrix_complete: false` fields;
+this later ledger acceptance does not rewrite those immutable receipts. Twelve
+cells remain blocked on published artifacts: M02 `major_actions` and
+`below_floor`, and M15 `new_app_old_helper`, each across four native
+platform/store combinations. The rest of U8 and independent non-author U9
+enrollment, reconnect, and recovery acceptance remain open. Managed updates
+remain **unqualified for production**. The sections below retain their dated
+proposal states and historical totals.
+
+## Previous 54-cell checkpoint
+
+At the preceding checkpoint, the accepted bounded baseline was **54/100**.
+The two M03 cells in
 [PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355) passed
 [five merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47719151910),
 advancing the count from **48/100** to **50/100**. Four M09/M11 cells in
 [PR #1363](https://github.com/adamgreenwell/wayfindr/pull/1363) then passed
 [five separate merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47724380832),
-bringing it to **54/100**. The M08 AMD64/classic case below would bring it to
-**55/100** only after this evidence change merges and passes its own main CI.
-The failed containerd replay contributes no cell.
+bringing it to **54/100**. At that checkpoint, the M08 AMD64/classic case
+was proposed as the fifty-fifth cell; the first containerd replay failed and
+contributed no cell.
 The previous 46 counted both distinct ARM64/containerd M14 cells in the
 [merged report](evidence/managed-update/2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json),
 accepted through [PR #1280](https://github.com/adamgreenwell/wayfindr/pull/1280)
