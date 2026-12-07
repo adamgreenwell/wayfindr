@@ -2,7 +2,7 @@
 
 ## Current accepted checkpoint — December 7, 2026 UTC
 
-The accepted bounded matrix is **68/100** distinct scenario/platform/store
+The accepted bounded matrix is **72/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -17,6 +17,7 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1406](https://github.com/adamgreenwell/wayfindr/pull/1406) | M10 `helper_restart` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47779663917) | **66/100** |
 | [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422) | M10 `helper_restart` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607) | **67/100** |
 | [#1438](https://github.com/adamgreenwell/wayfindr/pull/1438) | M13 `stale_services` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939) | **68/100** |
+| [#1445](https://github.com/adamgreenwell/wayfindr/pull/1445) | M13 `stale_services` / containerd, M06 `disk_failure` / classic, M04 `unsupported_ownership` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47866647285) | **72/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
@@ -24,8 +25,10 @@ The #1422 acceptance is bound to its exact merged-main commit
 `ab4de1e77b47b9be89f5b4f0ff43e469ff1f1c0c` and the separate push CI above.
 The #1438 acceptance is bound to its exact merged-main commit
 `9ae11bd38942b6d6d33e1002835dec9965c0d522` and the separate push CI above.
+The #1445 acceptance is bound to its exact merged-main commit
+`55e1b2a5a9cce39dd93db001757f58224b8cb43a` and the separate push CI above.
 
-The fresh [M06 AMD64/classic disk-failure run](https://github.com/adamgreenwell/wayfindr/actions/runs/47803756299)
+An earlier [M06 AMD64/classic disk-failure run](https://github.com/adamgreenwell/wayfindr/actions/runs/47803756299)
 on exact main `2237e8cd92bbaa4916ee0edc50e78bc142f780fa` passed observer
 adoption at 10:52:11 UTC, then stopped at the anonymous metadata-budget gate
 at 11:26:43 UTC. It produced no public artifact and reached neither Plan nor
@@ -47,7 +50,7 @@ enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
-## Proposal — December 7, 2026 AMD64/containerd M13 stale services
+## Historical proposal — December 7, 2026 AMD64/containerd M13 stale services
 
 The hosted KVM run on exact main `b964b8e647ac3ef52208aeeae642da48a3f69cda` completed the
 held update, same-operation recovery, independent ordinary restore, and
@@ -85,13 +88,11 @@ recognized one `stale_services` case and exited `2` with only
 `reboot_unverified`, and `scenario_missing`.
 
 The captured report still says `evidence_review_pending: true`,
-`managed_update_cases_added: 0`, and `full_matrix_complete: false`. This is
-one proposed AMD64/containerd cell; independent evidence acceptance and five
-green checks on the evidence change's exact merged-main commit remain pending.
-The accepted matrix stays at **68/100**, and managed updates remain
-unqualified for production.
+`managed_update_cases_added: 0`, and `full_matrix_complete: false`. The matrix
+was **68/100** when this AMD64/containerd cell was proposed. Independent
+review and the five checks on #1445's exact merged-main commit accepted it.
 
-## Proposal — December 7, 2026 AMD64/classic M06 disk failure
+## Historical proposal — December 7, 2026 AMD64/classic M06 disk failure
 
 The hosted KVM job on exact main `aca052fe0988efd311d1f07a80f3d503a27fbe0c`
 completed the disk-custody fault, a separate clean update, and independent
@@ -131,12 +132,12 @@ recognized one `disk_failure` case and exited `2` with only
 `reboot_unverified`, and `scenario_missing`.
 
 The captured report retains `evidence_review_pending: true`,
-`managed_update_cases_added: 0`, and `full_matrix_complete: false`. This is
-one proposed AMD64/classic cell pending formal evidence acceptance and five
-green checks on the evidence change's exact merged-main commit. The accepted
-matrix remains **68/100**, and managed updates remain unqualified for production.
+`managed_update_cases_added: 0`, and `full_matrix_complete: false`. The
+accepted checkpoint was **68/100** when this AMD64/classic case was proposed.
+Independent review and the five checks on #1445's exact merged-main commit
+accepted this cell.
 
-## Proposal — December 7, 2026 AMD64 M04 unsupported ownership
+## Historical proposal — December 7, 2026 AMD64 M04 unsupported ownership
 
 Six Docker owner pairs completed in attempt 1 on exact main
 `376d2c5ffbb4e8098d7147b4684194aac8128423`. The host-PHP job failed before
@@ -188,9 +189,8 @@ remained Docker-free, with PHP-FPM, PostgreSQL, Redis, Caddy, and signed HTTPS
 verified after cold boot. Both validators exited `2` with one
 `unsupported_ownership` case each and only the four expected matrix-wide gaps.
 
-The two cells are proposed pending formal evidence acceptance and five green
-checks on the evidence change's exact merged-main commit. The accepted matrix
-remains **68/100**, and managed updates remain unqualified for production.
+The matrix was **68/100** when these two cells were proposed. Independent
+review and the five checks on #1445's exact merged-main commit accepted both.
 
 ## Historical proposal — December 7, 2026 AMD64/classic M13 stale services
 
