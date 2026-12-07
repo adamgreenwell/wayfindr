@@ -25,6 +25,16 @@ establish release identity; the receipt keeps
 `release_identity_verified=false`. No target image is applied by an
 unsupported owner.
 
+The published CLI planner queries public GitHub metadata without credentials.
+If its first read-only Plan reports `metadata_rate_limited`, the harness probes
+the fixed release API URL from inside the unchanged web container. A verified
+budget with at least three requests remaining permits an immediate fresh Plan.
+An exhausted or nearly exhausted core budget waits for a reset within 65
+minutes; a 429 uses a bounded numeric `Retry-After`. An unknown budget or
+second limit response still fails. Both real owner
+refusals, before/after host custody, and the absence of updater paths remain
+mandatory; the probe cannot substitute for a CLI refusal.
+
 After a successful workflow, review each job log and bounded receipt against
 the actual run, independently confirm restore and cold-boot behavior, then
 commit the verified evidence and update the matrix in a separate change. No
