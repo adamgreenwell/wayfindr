@@ -1,4 +1,4 @@
-"""A failed held probe exposes only a fixed stage from its private log."""
+"""A failed held probe exposes only bounded stage and diagnosis codes."""
 
 from contextlib import redirect_stderr
 import importlib.util
@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 
 
@@ -15,9 +16,9 @@ PROBE = Path(__file__).with_name('fault.py')
 SOURCE_RUNNER = ROOT / 'scripts/smoke/m01-amd64/run-source.sh'
 
 
-def public_marker(private_log):
+def public_marker(private_log, marker='M13_HELD_STAGE'):
     runner = SOURCE_RUNNER.read_text()
-    match = re.search(r"grep -E '([^']*M13_HELD_STAGE[^']*)'", runner)
+    match = re.search(r"grep -E '([^']*" + marker + r"[^']*)'", runner)
     assert match is not None
     return subprocess.run(['grep', '-E', match.group(1)], input=private_log,
                           text=True, capture_output=True, check=False).stdout
@@ -29,6 +30,7 @@ class HeldStageTests(unittest.TestCase):
                                 text=True, capture_output=True, check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(public_marker(result.stderr), 'M13_HELD_STAGE inputs\n')
+        self.assertEqual(public_marker(result.stderr, 'M13_HELD_DIAG'), '')
 
     def test_private_exception_and_forged_marker_do_not_leave_guest(self):
         spec = importlib.util.spec_from_file_location('m13_fault_stage', PROBE)
@@ -39,17 +41,64 @@ class HeldStageTests(unittest.TestCase):
             raise RuntimeError('private-operation-detail')
 
         module.status = fail_status
-        private = io.StringIO()
-        with redirect_stderr(private):
-            try:
-                module.held('00000000-0000-4000-8000-000000000000', 'stale')
-            except RuntimeError as error:
-                module.failed_held(type(error), error, error.__traceback__)
+        with tempfile.TemporaryDirectory() as directory:
+            module.PROOF = Path(directory)
+            private = io.StringIO()
+            with redirect_stderr(private):
+                try:
+                    module.held('00000000-0000-4000-8000-000000000000', 'stale')
+                except RuntimeError as error:
+                    module.failed_held(type(error), error, error.__traceback__)
         self.assertEqual(module.held_stage, 'status_poll')
         self.assertIn('private-operation-detail', private.getvalue())
         self.assertEqual(public_marker(private.getvalue() +
                                        'M13_HELD_STAGE private-operation-detail\n'),
                          'M13_HELD_STAGE status_poll\n')
+        self.assertEqual(public_marker(private.getvalue() +
+                                       'M13_HELD_DIAG reason=private-operation-detail '
+                                       'class=RuntimeError watcher=absent\n',
+                                       'M13_HELD_DIAG'),
+                         'M13_HELD_DIAG reason=status_call_error '
+                         'class=RuntimeError watcher=absent\n')
+
+    def test_terminal_status_reports_fixed_phase_and_watcher_custody(self):
+        spec = importlib.util.spec_from_file_location('m13_fault_terminal', PROBE)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.status = lambda _operation: {'operation': {'phase': 'succeeded'}}
+        with tempfile.TemporaryDirectory() as directory:
+            module.PROOF = Path(directory)
+            (module.PROOF / 'm13-watcher-ready').write_text('ready\n')
+            (module.PROOF / 'm13-queue-stop-intent.json').write_text('{}\n')
+            (module.PROOF / 'm13-queue-stopped.json').write_text('{}\n')
+            private = io.StringIO()
+            with redirect_stderr(private):
+                try:
+                    module.held('00000000-0000-4000-8000-000000000000', 'stale')
+                except RuntimeError as error:
+                    module.failed_held(type(error), error, error.__traceback__)
+            self.assertEqual(public_marker(private.getvalue(), 'M13_HELD_DIAG'),
+                             'M13_HELD_DIAG reason=terminal_succeeded '
+                             'class=RuntimeError watcher=stopped\n')
+
+    def test_invalid_status_shape_reports_exception_class_without_value(self):
+        spec = importlib.util.spec_from_file_location('m13_fault_shape', PROBE)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.status = lambda _operation: {'private-token': 'do not print'}
+        with tempfile.TemporaryDirectory() as directory:
+            module.PROOF = Path(directory)
+            private = io.StringIO()
+            with redirect_stderr(private):
+                try:
+                    module.held('00000000-0000-4000-8000-000000000000', 'stale')
+                except KeyError as error:
+                    module.failed_held(type(error), error, error.__traceback__)
+        self.assertEqual(public_marker(private.getvalue(), 'M13_HELD_DIAG'),
+                         'M13_HELD_DIAG reason=status_shape_error '
+                         'class=KeyError watcher=absent\n')
+        self.assertNotIn('private-token', public_marker(private.getvalue(),
+                                                      'M13_HELD_DIAG'))
 
 
 if __name__ == '__main__':

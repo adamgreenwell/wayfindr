@@ -119,9 +119,11 @@ PY
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m13_held ]]; then
-        # Keep the traceback on the guest; only a fixed assertion stage may
-        # leave the disposable VM when the held probe fails.
+        # Keep the traceback on the guest. Export only fixed stage, status
+        # outcome, exception-class, and watcher-state codes.
         grep -E '^M13_HELD_STAGE (inputs|status_poll|operation_state|protection_custody|migration_state|target_roles|fault_state|route_refusal|fixture|receipt_write)$' \
+            "$log" | tail -1 >&2 || true
+        grep -E '^M13_HELD_DIAG reason=(status_call_error|status_shape_error|terminal_succeeded|terminal_failed_safe|terminal_cancelled|terminal_rejected|held_timeout|unexpected) class=(AssertionError|CalledProcessError|FileNotFoundError|JSONDecodeError|KeyError|OSError|RuntimeError|TimeoutExpired|TypeError|ValueError|Other) watcher=(absent|ready|intent|stopped)$' \
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ||
