@@ -27,18 +27,26 @@ case $owner in
     expected_guidance='Update Wayfindr through the deployment platform that manages this installation.' ;;
 esac
 refusal_stage=cli_refusal
-for attempt in {1..4}; do
+set +e
+docker exec -w /app/apps/server wayfindr-self-hosting-web-1 \
+  php artisan wayfindr:update-plan --ref=v1.7.2 --json \
+  >"$proof/plan-private.json" 2>"$proof/plan-private.log"
+code=$?
+set -e
+# The unchanged published planner reads GitHub without authentication. When
+# that public budget is exhausted, wait only for a verified reset from the
+# same web container, then make one more read-only Plan. No owner refusal is
+# inferred from the probe or a previously captured release metadata object.
+if [[ $code == 1 ]] && jq -e '.status=="failed" and .reason=="metadata_rate_limited"' \
+    "$proof/plan-private.json" >/dev/null 2>&1 &&
+    python3 /root/m04-amd64/metadata-reset.py; then
   set +e
   docker exec -w /app/apps/server wayfindr-self-hosting-web-1 \
     php artisan wayfindr:update-plan --ref=v1.7.2 --json \
     >"$proof/plan-private.json" 2>"$proof/plan-private.log"
   code=$?
   set -e
-  if [[ $code != 1 ]] || ! jq -e '.status=="failed" and .reason=="metadata_rate_limited"' \
-      "$proof/plan-private.json" >/dev/null 2>&1; then break; fi
-  [[ $attempt != 4 ]] || break
-  sleep 60
-done
+fi
 if [[ $code == 1 ]] && jq -e '.status=="failed" and .reason=="metadata_rate_limited"' \
     "$proof/plan-private.json" >/dev/null 2>&1; then
   printf 'M04_REFUSAL_DETAIL metadata_rate_limited\n' >&2
