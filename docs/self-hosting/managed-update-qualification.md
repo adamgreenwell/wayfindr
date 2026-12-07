@@ -10,7 +10,7 @@ separately. Bounded cases alone do not complete the matrix.
 
 ## Current accepted checkpoint — December 7, 2026 UTC
 
-The accepted bounded matrix is **83/100** distinct scenario/platform/store
+The accepted bounded matrix is **84/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -28,6 +28,7 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1445](https://github.com/adamgreenwell/wayfindr/pull/1445) | M13 `stale_services` / containerd, M06 `disk_failure` / classic, M04 `unsupported_ownership` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47866647285) | **72/100** |
 | [#1453](https://github.com/adamgreenwell/wayfindr/pull/1453) | M06 `disk_failure` / containerd, M14 `authorization` and `protocol_boundary` / classic and containerd, M15 `old_app_new_helper` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47879222637) | **78/100** |
 | [#1454](https://github.com/adamgreenwell/wayfindr/pull/1454) | M05 `metadata_failure` and `pull_failure` / classic, M06 `backup_failure` / classic, M07 `conflicting_operations` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47904464880) | **83/100** |
+| [#1458](https://github.com/adamgreenwell/wayfindr/pull/1458) | M06 `backup_failure` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47911866843) | **84/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
@@ -41,11 +42,13 @@ The #1453 acceptance is bound to its exact merged-main commit
 `2da61faf73c5f5b7fbb20e33047dcebb5955c233` and the separate push CI above.
 The #1454 acceptance is bound to its exact merged-main commit
 `400ab6b1321e75371f6eea8ea5ad7cb0bd130364` and the separate push CI above.
+The #1458 acceptance is bound to its exact merged-main commit
+`567e4403df78563591b0ee8ff44127ee0afdbe7d` and the separate push CI above.
 
-The captured M06 and M07 reports in #1454 retain
+The M06 and M07 reports in #1454 and the containerd report in #1458 retain
 `evidence_review_pending: true` and `managed_update_cases_added: 0`. The
 older M05 report contains `managed_update_cases_added: 2` and omits
-`evidence_review_pending`. All four immutable reports retain
+`evidence_review_pending`. All five immutable reports retain
 `full_matrix_complete: false`.
 
 The twelve cells that require published artifacts remain blocked. They cover
