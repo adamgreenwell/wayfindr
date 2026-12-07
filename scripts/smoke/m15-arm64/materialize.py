@@ -25,9 +25,13 @@ def require_m15_source(root: Path) -> tuple[Path, Path]:
     m01 = root / "scripts/smoke/m01-amd64"
     m15 = root / "scripts/smoke/m15-amd64"
     required = {
-        m01 / "run-source.sh": ("m15_old_journal_before", "m15_helper_provenance"),
+        m01 / "run-source.sh": ("m15_old_journal_before", "m15_helper_provenance",
+                                "|| $release_span == m15 ]]; then",
+                                'run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source'),
         m01 / "run-two-vms.sh": ("m15-old-journal-before.json", "--span m15"),
-        m01 / "build-schema2-patch.py": ("old_app_new_helper", "m15-helper-provenance.json"),
+        m01 / "build-schema2-patch.py": ("old_app_new_helper", "m15-helper-provenance.json",
+                                             "verified_target_wss",
+                                             "bind_m15_target_wss(root, scenario, scenario_receipts, sha_many)"),
         m01 / "release-config.sh": ("release_span == m15",),
         m01 / "upgrade-helper-skipped.sh": ("m15-upgrade-complete.json",),
         m15 / "journal.py": ("old_journal_readable",),
@@ -36,6 +40,15 @@ def require_m15_source(root: Path) -> tuple[Path, Path]:
     for path, markers in required.items():
         if not path.is_file() or any(marker not in path.read_text() for marker in markers):
             raise ValueError(f"M15 predecessor not merged: {path.relative_to(root)}")
+    _, found, source_receipts = (m01 / "run-two-vms.sh").read_text().partition("source_receipts=(")
+    if not found:
+        raise ValueError("M15 predecessor not merged: source receipt list")
+    _, found, m15_receipts = source_receipts.partition("elif [[ $span == m15 ]]; then")
+    if not found:
+        raise ValueError("M15 predecessor not merged: M15 source receipt list")
+    m15_receipts = m15_receipts.split("\nelif [[", 1)[0]
+    if "updated-source-wss.json" not in m15_receipts:
+        raise ValueError("M15 predecessor not merged: updated target WSS receipt")
     return m01, m15
 
 
@@ -77,8 +90,10 @@ def materialize(root: Path, output: Path) -> None:
             "download-s3.sh": ("linux_arm64.tar.gz", SEAWEED_ARM64),
             "setup-source-patch.sh": ("linux/arm64", "source_arm64_manifest"),
             "release-config.sh": ("target_arm64_manifest", "target_arm64_config"),
-            "build-schema2-patch.py": ("old_app_new_helper", "linux/arm64", "m15-helper-provenance.json"),
-            "run-source.sh": ("/root/m15-arm64/journal.py", "/root/m15-arm64/helper-proof.py"),
+            "build-schema2-patch.py": ("old_app_new_helper", "linux/arm64", "m15-helper-provenance.json",
+                                       "bind_m15_target_wss"),
+            "run-source.sh": ("/root/m15-arm64/journal.py", "/root/m15-arm64/helper-proof.py",
+                              "|| $release_span == m15 ]]; then"),
             "run-restore.sh": ("aarch64", "seaweedfs-4.55-linux-arm64.tar.gz"),
         }
         for name, markers in required.items():

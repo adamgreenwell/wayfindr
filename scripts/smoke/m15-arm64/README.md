@@ -30,6 +30,12 @@ uploaded; credentials, keys, journals, attachments, and the private archive
 stay in the VM/workflow's private temporary directory. The source VM is
 destroyed before the restore VM starts.
 
+The projected predecessor must probe the updated target's authenticated
+private WSS subscription and published nonce after the target serves. The ARM64
+runner exports that bounded receipt; the projected schema-2 builder validates
+it and hashes its exact bytes into the target-serving evidence. The restore
+VM's own WSS check remains separate.
+
 The workflow is not dispatched by this PR and can dispatch only from main. A
 successful job would still be proposed evidence: local validator exit 2 with
 zero issues for this cell, independent review, evidence PR, and green merged-main

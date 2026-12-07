@@ -149,7 +149,8 @@ operation=$(guest_ssh 'sudo cat /var/tmp/wayfindr-m01-proof/operator/operation-i
 source_receipts=(source-image.json target-image.json source-projection.json
   native-before.json native-after_fault.json native-after.json native-post_erasure.json
   helper-upgrade.json m15-old-journal-before.json m15-upgrade-complete.json
-  m15-old-journal-after.json m15-helper-provenance.json support-loop-updated_source.json)
+  m15-old-journal-after.json m15-helper-provenance.json support-loop-updated_source.json
+  updated-source-wss.json)
 for name in "${source_receipts[@]}"; do public_receipt "$name"; done
 
 handoff_source="/var/tmp/wayfindr-m01-patch-handoff-$operation.tar.gz"

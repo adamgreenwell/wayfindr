@@ -20,12 +20,22 @@ class MaterializeTest(unittest.TestCase):
     def fixture(self, root):
         m01 = root / "scripts/smoke/m01-amd64"
         m15 = root / "scripts/smoke/m15-amd64"
-        m01.mkdir(parents=True)
-        m15.mkdir(parents=True)
+        m01.mkdir(parents=True, exist_ok=True)
+        m15.mkdir(parents=True, exist_ok=True)
         files = {
-            m01 / "run-source.sh": "m15_old_journal_before m15_helper_provenance /root/m15-amd64/journal.py /root/m15-amd64/helper-proof.py\n",
-            m01 / "run-two-vms.sh": "m15-old-journal-before.json --span m15\n",
-            m01 / "build-schema2-patch.py": "old_app_new_helper m15-helper-provenance.json linux/amd64\n",
+            m01 / "run-source.sh": (
+                "m15_old_journal_before m15_helper_provenance /root/m15-amd64/journal.py /root/m15-amd64/helper-proof.py\n"
+                "if [[ $release_span == network || $release_span == m15 ]]; then\n"
+                '  run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source\nfi\n'),
+            m01 / "run-two-vms.sh": (
+                "--span m15\nsource_receipts=(native-before.json)\n"
+                "elif [[ $span == m15 ]]; then\n"
+                "  source_receipts+=(m15-old-journal-before.json updated-source-wss.json)\n"
+                "elif [[ $span == migration ]]; then\n"),
+            m01 / "build-schema2-patch.py": (
+                "old_app_new_helper m15-helper-provenance.json linux/amd64 "
+                "verified_target_wss "
+                "bind_m15_target_wss(root, scenario, scenario_receipts, sha_many)\n"),
             m01 / "release-config.sh": "release_span == m15 target_amd64_manifest target_amd64_config\n",
             m01 / "upgrade-helper-skipped.sh": "m15-upgrade-complete.json\n",
             m01 / "download-s3.sh": "linux_amd64.tar.gz " + materialize.SEAWEED_AMD64 + "\n",
@@ -78,6 +88,10 @@ class MaterializeTest(unittest.TestCase):
             self.assertNotIn("linux/amd64", projected)
             self.assertIn(materialize.SEAWEED_ARM64,
                           (output / "m01-arm64/download-s3.sh").read_text())
+            self.assertIn("|| $release_span == m15 ]]; then",
+                          (output / "m01-arm64/run-source.sh").read_text())
+            self.assertIn("bind_m15_target_wss",
+                          (output / "m01-arm64/build-schema2-patch.py").read_text())
             pair = json.loads((output / "m01-arm64/release-pairs.json").read_text())["minor"]
             self.assertEqual(pair["target_arm64_manifest"], materialize.TARGET_MANIFEST)
             self.assertEqual(pair["source_arm64_config"], materialize.SOURCE_CONFIG)
@@ -90,11 +104,33 @@ class MaterializeTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "M15 predecessor not merged"):
                 materialize.materialize(root, root / "output")
             self.assertFalse((root / "output").exists())
-            (source / "run-source.sh").write_text(
-                "m15_old_journal_before m15_helper_provenance /root/m15-amd64/journal.py /root/m15-amd64/helper-proof.py\n")
+            self.fixture(root)
             pairs = source / "release-pairs.json"
             pairs.write_text(pairs.read_text().replace(materialize.SOURCE_INDEX, "sha256:" + "0" * 64))
             with self.assertRaisesRegex(ValueError, "index drift"):
+                materialize.materialize(root, root / "output")
+            self.assertFalse((root / "output").exists())
+
+    def test_missing_updated_target_wss_predecessor_fails_before_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = self.fixture(root)
+            run_source = source / "run-source.sh"
+            run_source.write_text(run_source.read_text().replace(
+                "|| $release_span == m15", ""))
+            with self.assertRaisesRegex(ValueError, "M15 predecessor not merged"):
+                materialize.materialize(root, root / "output")
+            self.assertFalse((root / "output").exists())
+            self.fixture(root)
+            runner = source / "run-two-vms.sh"
+            runner.write_text(runner.read_text().replace("updated-source-wss.json", ""))
+            with self.assertRaisesRegex(ValueError, "updated target WSS receipt"):
+                materialize.materialize(root, root / "output")
+            self.assertFalse((root / "output").exists())
+            self.fixture(root)
+            builder = source / "build-schema2-patch.py"
+            builder.write_text(builder.read_text().replace("bind_m15_target_wss", ""))
+            with self.assertRaisesRegex(ValueError, "M15 predecessor not merged"):
                 materialize.materialize(root, root / "output")
             self.assertFalse((root / "output").exists())
 
@@ -106,6 +142,8 @@ class MaterializeTest(unittest.TestCase):
         self.assertIn("--arch=aarch64", text)
         self.assertIn("lima.yaml", text)
         self.assertIn("stop_guest\n\nstart_guest restore", text)
+        receipts = text[text.index('source_receipts=('):].split('for name in', 1)[0]
+        self.assertIn('updated-source-wss.json', receipts)
         self.assertNotIn("qemu-system-x86_64", text)
 
 
