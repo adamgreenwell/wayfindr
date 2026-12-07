@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-assert len(sys.argv) == 2 and sys.argv[1] in {'before', 'after_fault', 'after'}
+assert len(sys.argv) == 2 and sys.argv[1] in {'before', 'after_fault', 'after', 'after_cleanup'}
 stage = sys.argv[1]
 proof = Path('/var/tmp/wayfindr-m01-proof')
 source = json.loads((proof / 'source-image.json').read_text())

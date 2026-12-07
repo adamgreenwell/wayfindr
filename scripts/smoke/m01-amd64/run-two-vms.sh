@@ -398,7 +398,8 @@ elif [[ $span == failures ]]; then
 elif [[ $span == disk || $span == backup ]]; then
   source_receipts+=(target-image.json fault-injection.json fault-refusal.json
     native-after_fault.json source-roles-before.json source-roles-after_fault.json
-    source-roles-after.json support-loop-refused_source.json refused-source-wss.json
+    source-roles-after.json source-roles-after_cleanup.json fault-oneoff-cleanup.json
+    support-loop-refused_source.json refused-source-wss.json
     support-loop-updated_source.json)
   if [[ $span == backup ]]; then
     source_receipts+=(ordinary-backup-before.json ordinary-backup-after_fault.json
