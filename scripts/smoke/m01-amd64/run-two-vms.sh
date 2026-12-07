@@ -444,7 +444,8 @@ elif [[ $span == network ]]; then
     support-loop-updated_source.json updated-source-wss.json)
 elif [[ $span == restart ]]; then
   source_receipts+=(target-image.json helper-upgrade.json m10-preparation.json
-    m10-pre-migration.json m10-possible-migration.json native-after_preparation.json native-after_fault.json
+    m10-pre-migration.json m10-oneoff-cleanup.json m10-possible-migration.json
+    native-after_preparation.json native-after_fault.json
     support-loop-refused_source.json refused-source-wss.json
     support-loop-updated_source.json)
 elif [[ $span == long ]]; then

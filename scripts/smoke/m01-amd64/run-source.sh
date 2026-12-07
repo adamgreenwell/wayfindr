@@ -163,6 +163,11 @@ PY
             category=m10_early_failure
         fi
     fi
+    if [[ "$name" == m10_oneoff_cleanup ]]; then
+        grep -E '^M10_ONEOFF_CLEANUP_REASON (proof_unavailable|operation_changed|oneoff_unverified|source_roles_unverified|other_oneoff_present|remove_unverified|source_data_unverified|early_receipt_changed|unexpected)$' \
+            "$log" | tail -1 >&2 || true
+        category=m10_oneoff_cleanup_unverified
+    fi
     if [[ "$name" == m07_pull_held ]]; then
         local gate_diagnostic
         gate_diagnostic=$(grep -E '^M07_PULL_GATE_DIAG observed=(present|absent) host_docker=(wrapper|original|other|unmounted|unavailable) helper_docker=(wrapper|original|other|unmounted|unavailable) helper_gate=(visible|hidden|unavailable) phase=(downloading|succeeded|failed_safe|blocked|other|unavailable) checkpoint=(target_download_intent|serving_verified|other|unavailable) error=(none|download_failed|source_changed|other|unavailable)$' "$log" | tail -1 || true)
@@ -288,6 +293,7 @@ if [[ $release_span == m15 ]]; then
 fi
 if [[ $release_span == restart ]]; then
     run_step m10_early_restarts python3 /root/m10-amd64/run-restarts.py early
+    run_step m10_oneoff_cleanup python3 /root/m10-amd64/run-restarts.py cleanup
 fi
 if [[ $release_span == failures ]]; then
     source /root/m05-amd64/run-faults.sh

@@ -35,6 +35,7 @@ before, prepared, fault, after, erased, restored = (
     ('before', 'after_preparation', 'after_fault', 'after', 'post_erasure', 'restored'))
 preparation = read('m10-preparation.json')
 pre = read('m10-pre-migration.json')
+cleanup = read('m10-oneoff-cleanup.json')
 migration = read('m10-possible-migration.json')
 projected = read('source-projection.json')
 boot = read('restore-post-restart-boot.json')
@@ -87,6 +88,18 @@ assert pre['source_data_verified'] is True and pre['source_support_verified'] is
 assert pre['oneoff']['name'] == 'wayfindr-updater-apply-assess-' + pre['operation_id']
 assert pre['oneoff']['running'] is False and pre['oneoff']['exit_code'] == 0
 assert pre['oneoff']['restart_count'] == 0 and pre['oneoff_identity_preserved'] is True
+assert set(cleanup) == {'schema', 'operation_id', 'oneoff_id', 'oneoff_image_id',
+                        'early_receipt_sha256', 'source_role_ids',
+                        'exact_exited_oneoff_removed', 'five_source_roles_preserved',
+                        'no_other_oneoffs', 'operation_unchanged', 'early_receipts_unchanged'}
+assert cleanup['schema'] == 1 and cleanup['operation_id'] == pre['operation_id']
+assert cleanup['oneoff_id'] == pre['oneoff']['id']
+assert cleanup['oneoff_image_id'] == pre['oneoff']['image_id']
+assert cleanup['early_receipt_sha256'] == sha_many('m10-pre-migration.json')
+assert cleanup['source_role_ids'] == projected['source_role_ids']
+assert all(cleanup[key] is True for key in (
+    'exact_exited_oneoff_removed', 'five_source_roles_preserved',
+    'no_other_oneoffs', 'operation_unchanged', 'early_receipts_unchanged'))
 assert migration['phase_terminal'] == 'succeeded' and migration['checkpoint_terminal'] == 'serving_verified'
 assert migration['custody_verified'] is True and migration['protection_hold_owned'] is True
 assert migration['apply_hold_owned'] is True and migration['migration_verified_at_interruption'] is False
@@ -126,7 +139,8 @@ scenario['journey_before'] = {
 scenario['executor_generation_before'] = migration['generation_before']
 scenario['executor_generation_after'] = migration['generation_after']
 scenario['observer_receipt_sha256'] = sha_many(
-    'm10-preparation.json', 'm10-pre-migration.json', 'm10-possible-migration.json',
+    'm10-preparation.json', 'm10-pre-migration.json', 'm10-oneoff-cleanup.json',
+    'm10-possible-migration.json',
     'native-before.json', 'native-after_preparation.json', 'native-after_fault.json', 'native-after.json',
     'source-projection.json', 'support-loop-refused_source.json',
     'refused-source-wss.json', 'helper-upgrade.json')
@@ -136,7 +150,8 @@ scenario['request_attempt_count'] = 1
 scenario['checks'] = {key: True for key in scenario['checks']}
 report['environments'][0]['observer_receipt_sha256'] = sha_many(
     'native-before.json', 'native-after_preparation.json', 'native-after_fault.json', 'native-after.json',
-    'm10-preparation.json', 'm10-pre-migration.json', 'm10-possible-migration.json')
+    'm10-preparation.json', 'm10-pre-migration.json', 'm10-oneoff-cleanup.json',
+    'm10-possible-migration.json')
 report['run_id'] = str(uuid.uuid5(uuid.NAMESPACE_URL, 'wayfindr-m10-amd64-' + args.store + '-' + ids[-1]))
 assert report['started_at'] <= scenario['started_at'] <= scenario['finished_at'] <= report['finished_at']
 assert report['started_at'] <= boot['reboot_requested_at'] <= boot['reboot_observed_at'] <= report['finished_at']
@@ -146,7 +161,8 @@ assert report['environments'][1]['reboot_observed_at'] == boot['reboot_observed_
 detail = {'schema': 1, 'scope': 'm10_helper_restart_amd64_' + args.store,
           'qualification': False, 'source_release': 'v1.7.1', 'target_release': 'v1.7.2',
           'helper_version': '0.11.1', 'operation_ids': ids,
-          'preparation': preparation, 'pre_migration': pre, 'possible_migration': migration,
+          'preparation': preparation, 'pre_migration': pre,
+          'early_oneoff_cleanup': cleanup, 'possible_migration': migration,
           'independent_restore': {'source_archive_sha256': report['restore']['archive_sha256'],
                                   'fresh_distinct_vm': True, 'cold_boot_changed_boot_id': True,
                                   'source_roles_verified': 5, 'nine_invariants_verified': True,
