@@ -348,6 +348,16 @@ copy_harness() {
     guest_ssh 'sudo install -d -m 0700 /root/m12-amd64 && sudo cp -a /home/evidence/m12-amd64/. /root/m12-amd64/ && sudo chown -R root:root /root/m12-amd64 && sudo chmod -R go-rwx /root/m12-amd64'
   elif [[ $m13 == true ]]; then
     guest_ssh 'sudo install -d -m 0700 /root/m13-amd64 && sudo cp -a /home/evidence/m13-amd64/. /root/m13-amd64/ && sudo chmod -R go-rwx /root/m13-amd64'
+    if [[ $span == stale ]]; then
+      guest_ssh 'sudo bash -s' <<'GUEST'
+set -euo pipefail
+# The SCP owner must not follow this wrapper into the helper's Docker path.
+wrapper=/root/m13-amd64/docker-queue-wrapper.py
+[[ -f $wrapper && -x $wrapper && ! -L $wrapper ]]
+chown --no-dereference 0:0 "$wrapper"
+chmod 0500 "$wrapper"
+GUEST
+    fi
   fi
   guest_ssh "sudo sh -c 'printf %s $store > /root/m01-amd64/store'"
   guest_ssh "sudo sh -c 'printf %s $span > /root/m01-amd64/span'"
