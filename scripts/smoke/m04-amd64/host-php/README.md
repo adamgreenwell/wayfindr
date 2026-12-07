@@ -16,6 +16,11 @@ invokes `verify-after-boot.sh`. Only after each script succeeds may it copy
 receipt set. Logs, cookies, credentials, raw fixture state, and the handoff stay
 private.
 
+Each guest stages only public PHP fixture scripts in the root-owned,
+world-readable `/usr/local/share/wayfindr-m04-fixture`. The restore guest reads
+the same files after its cold boot; `/tmp` can be cleared without losing the
+verifier. Keys, archives, and raw fixture state remain in private paths.
+
 `source.json` has the same `source`, `owner_proof`, `plan`, `backup`, and `stages`
 shape as the Docker owner projection. `restore.json` has the same `owner_proof`,
 `restore`, `stage`, and boot ID shape. Host PHP has `public_host_source`, exact

@@ -16,6 +16,7 @@ import sys
 
 APP = Path('/opt/wayfindr/apps/server')
 PROOF = Path('/var/tmp/wayfindr-m04-proof')
+FIXTURE = Path('/usr/local/share/wayfindr-m04-fixture')
 ORIGIN = 'https://10.0.2.15:8443'
 STAGES = {'before', 'after', 'post_erasure', 'restored', 'cold_boot'}
 SERVICES = ('caddy', 'php8.4-fpm', 'postgresql', 'redis-server',
@@ -53,7 +54,7 @@ def env(key: str) -> str:
 
 def fixture(script: str, stage: str) -> dict:
     raw = call('runuser', '-u', 'www-data', '--', 'php8.4',
-               '/tmp/wayfindr-m04-fixture/' + script, stage)
+               str(FIXTURE / script), stage)
     result = json.loads(raw)
     if type(result) is not dict or result.get('stage') != stage:
         raise ValueError('fixture_stage_invalid')
