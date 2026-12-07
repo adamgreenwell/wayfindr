@@ -30,3 +30,17 @@ live generation separately. The builder verifies the two refusals with their
 own executor generations and requires the clean operation's executor to match
 its live helper and the observed generation after proxy clearance. Each
 refusal retains the same executor throughout that operation.
+
+The next containerd run on `aca052fe0988efd311d1f07a80f3d503a27fbe0c` passed pull capture and all
+source refusal checks. Its clean Plan stopped at
+`M01_PLAN_HTTP reauthenticate/429/other` before submission. It produced no
+restore evidence or public artifact and adds no matrix cells.
+[Workflow run](https://github.com/adamgreenwell/wayfindr/actions/runs/47855047771)
+
+Published v1.7.1 shares a 60-second counter for the authenticated operator's
+reauthentication, Plan, and Start requests. The metadata and pull operations
+consume six requests against that counter before the clean Plan reaches the
+reauthentication route's five-request limit. After the last source refusal
+checks, both stores wait 61 seconds before the clean Plan. The normal fresh
+password and CSRF proofs, the single clean Plan, and the single clean Start
+still run in their usual order.

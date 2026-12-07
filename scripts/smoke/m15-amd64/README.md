@@ -54,6 +54,16 @@ observation. Only a fixed `M15_PLAN_PROBE` code leaves the guest. The original
 operator Plan and Start are never resubmitted; a fresh run is needed to learn
 the reason or collect an accepted receipt.
 
+The next [containerd run](https://github.com/adamgreenwell/wayfindr/actions/runs/47858046653)
+on `03ddf283aa8c44b1e5fcf2214153db02c2168733` failed at `m15_old_plan`
+with `blocked/prepare_started/prepare_failed`. It stopped before the old
+journal receipt, helper upgrade, and newer Plan, with no public artifact or
+matrix cell. For that exact terminal, unstarted failure, the AMD64/containerd
+guest now checks the pinned v1.6.0 image, 0.11.0 helper and executor, operation
+custody, configuration, and five serving roles around one read-only CLI Plan
+for v1.7.0. A fixed `M15_OLD_PLAN_PROBE` code describes the separate
+observation. The harness returns the original Plan failure.
+
 `new_app_old_helper` remains blocked. Every published app with a managed
 updater contract through v1.7.2 requires protocol 1 and helper 0.4.0 or newer;
 0.4.0 is the first published helper. A synthetic 0.3.0 helper, hand-replaced
