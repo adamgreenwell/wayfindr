@@ -151,10 +151,21 @@ class Client:
             raise
         return fields.csrf
 
-    def reauthenticate(self, csrf):
-        status, _, raw = self.call('/operator/updates/reauthenticate',
-                                   {'current_password': self.password}, csrf)
-        assert status == 200 and json.loads(raw)['reauthenticated'] is True
+    def reauthenticate(self, csrf, diagnostic_case):
+        actual = None
+        check = 'transport'
+        try:
+            status, _, raw = self.call('/operator/updates/reauthenticate',
+                                       {'current_password': self.password}, csrf)
+            actual = status
+            check = 'status'
+            assert status == 200
+            check = 'body'
+            assert json.loads(raw)['reauthenticated'] is True
+        except Exception:
+            print(marker(diagnostic_case, check, actual), file=sys.stderr)
+            self.diagnostic_emitted = True
+            raise
 
     def refusal(self, name, path, expected_status, *, body=None, csrf=None,
                 reason=None, redirect=None, guest=False):
@@ -231,6 +242,16 @@ def pre_plan(client):
 
 
 def post_plan(client):
+    client.post_stage = 'post_state'
+    try:
+        _post_plan(client)
+    except Exception:
+        if not client.diagnostic_emitted:
+            print(marker(client.post_stage, 'setup'), file=sys.stderr)
+        raise
+
+
+def _post_plan(client):
     operation_id = (WORK / 'operation-id.txt').read_text()
     plan_id = (WORK / 'plan-id.txt').read_text()
     before = private_status(operation_id)['operation']
@@ -241,7 +262,9 @@ def post_plan(client):
     csrf = client.csrf()
     valid = {'request_id': str(uuid4()), 'plan_id': plan_id}
     start = f'/operator/updates/{operation_id}/start'
-    client.reauthenticate(csrf)
+    client.post_stage = 'reauthenticate_before_refusals'
+    client.reauthenticate(csrf, client.post_stage)
+    client.post_stage = 'post_refusals'
     cases = dict([
         client.refusal('stale_plan', start, 409,
                        body={**valid, 'plan_id': '0' * 64}, csrf=csrf, reason='stale_plan'),
@@ -261,19 +284,23 @@ def post_plan(client):
                              'request_id': before['request_id']}, csrf=csrf,
                        reason='helper_refused:idempotency_conflict'),
     ])
+    client.post_stage = 'role_off'
     policy('role_off')
     try:
         name, result = client.refusal('wrong_role', start, 403,
                                       body=valid, csrf=csrf)
         cases[name] = result
     finally:
+        client.post_stage = 'role_on'
         policy('role_on')
+    client.post_stage = 'mfa_on'
     policy('mfa_on')
     try:
         name, result = client.refusal('mfa_required', start, 302,
                                       body=valid, csrf=csrf, redirect='/dashboard/profile')
         cases[name] = result
     finally:
+        client.post_stage = 'mfa_off'
         policy('mfa_off')
     name, result = client.refusal('wrong_password', '/operator/updates/reauthenticate',
                                   422, body={'current_password': 'wrong-' + secrets.token_hex(16)},
@@ -284,7 +311,8 @@ def post_plan(client):
     cases[name] = result
     # Keep the next legitimate proof outside the five-per-minute route limit.
     time.sleep(65)
-    client.reauthenticate(csrf)
+    client.post_stage = 'reauthenticate_before_expiry'
+    client.reauthenticate(csrf, client.post_stage)
     started = time.monotonic()
     time.sleep(301)
     elapsed = int(time.monotonic() - started)
@@ -292,11 +320,13 @@ def post_plan(client):
     name, result = client.refusal('naturally_expired_reauthentication', start, 428,
                                   body=valid, csrf=csrf, reason='reauthentication_required')
     cases[name] = result
+    client.post_stage = 'post_final_state'
     after = private_status(operation_id)['operation']
     assert after == before and after['operator']['start'] is None
     operation_fields = ('operation_id', 'request_id', 'release_tag', 'phase',
                         'checkpoint', 'revision', 'error', 'mutation_started',
                         'source', 'target', 'plan_id')
+    client.post_stage = 'post_receipt'
     save('m14-operator-refusals.json', {
         'schema': 1, 'operation_id': operation_id, 'plan_id': plan_id,
         'phase': after['phase'], 'checkpoint': after['checkpoint'],

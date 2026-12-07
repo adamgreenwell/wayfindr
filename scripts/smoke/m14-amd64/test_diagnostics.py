@@ -15,7 +15,7 @@ from urllib.error import URLError
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from diagnostics import csrf_setup_marker, marker  # noqa: E402
+from diagnostics import EXPECTED, csrf_setup_marker, marker  # noqa: E402
 
 
 class DiagnosticTest(unittest.TestCase):
@@ -38,8 +38,12 @@ class DiagnosticTest(unittest.TestCase):
         pattern = line.split("grep -E '", 1)[1].split("'", 1)[0]
         safe = marker('wrong_password', 'status', 429)
         self.assertIsNotNone(re.fullmatch(pattern, safe))
+        for case in EXPECTED:
+            self.assertIsNotNone(re.fullmatch(pattern, marker(case, 'setup')),
+                                 case)
         self.assertIsNone(re.fullmatch(pattern, safe + ' secret=raw-cookie'))
         self.assertIsNone(re.fullmatch(pattern, 'M14_HTTP_DIAG case=raw-secret'))
+        self.assertIn('"$name" == m14_http_refusals', source)
 
         setup_line = next(line for line in source.splitlines()
                           if "grep -E '^M14_CSRF_SETUP " in line)
@@ -68,6 +72,42 @@ class DiagnosticTest(unittest.TestCase):
                          'expected=428 actual=429')
         self.assertTrue(client.diagnostic_emitted)
         self.assertNotIn('raw-cookie', output.getvalue())
+
+        client.diagnostic_emitted = False
+        client.call = lambda *_args, **_kwargs: (500, None, b'private-post-plan-body')
+        output = StringIO()
+        with redirect_stderr(output), self.assertRaises(AssertionError):
+            client.refusal('stale_plan', '/operator/updates/plan', 409)
+        self.assertEqual(output.getvalue().strip(),
+                         'M14_HTTP_DIAG case=stale_plan check=status expected=409 actual=500')
+        self.assertNotIn('private-post-plan-body', output.getvalue())
+
+    def test_post_plan_setup_and_reauthentication_emit_bounded_markers(self):
+        spec = importlib.util.spec_from_file_location('m14_probe_post_diagnostic', HERE / 'operator-probe.py')
+        module = importlib.util.module_from_spec(spec)
+        with patch.object(Path, 'read_text', return_value=json.dumps({'identity': {}})):
+            spec.loader.exec_module(module)
+        client = object.__new__(module.Client)
+        client.diagnostic_emitted = False
+        with patch.object(Path, 'read_text', return_value='private-id'), \
+                patch.object(module, 'private_status', return_value={'operation': {'phase': 'wrong'}}):
+            output = StringIO()
+            with redirect_stderr(output), self.assertRaises(AssertionError):
+                module.post_plan(client)
+        self.assertEqual(output.getvalue().strip(),
+                         'M14_HTTP_DIAG case=post_state check=setup expected=none actual=none')
+        self.assertNotIn('private-id', output.getvalue())
+
+        client.diagnostic_emitted = False
+        client.password = 'private-password'
+        client.call = lambda *_args, **_kwargs: (429, None, b'private-body')
+        output = StringIO()
+        with redirect_stderr(output), self.assertRaises(AssertionError):
+            client.reauthenticate('private-csrf', 'reauthenticate_before_refusals')
+        self.assertEqual(output.getvalue().strip(),
+                         'M14_HTTP_DIAG case=reauthenticate_before_refusals '
+                         'check=status expected=200 actual=429')
+        self.assertNotIn('private-', output.getvalue())
 
     def test_csrf_setup_emits_only_status_or_transport_class(self):
         spec = importlib.util.spec_from_file_location('m14_probe_csrf_diagnostic', HERE / 'operator-probe.py')

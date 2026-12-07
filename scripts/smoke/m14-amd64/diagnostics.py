@@ -1,4 +1,4 @@
-"""Fixed public labels for a failed M14 pre-Plan HTTP refusal."""
+"""Fixed public labels for a failed M14 operator HTTP refusal."""
 
 EXPECTED = {
     'source_state': None,
@@ -11,6 +11,28 @@ EXPECTED = {
     'forbidden_actor': 422,
     'final_state': None,
     'receipt': None,
+    'post_state': None,
+    'reauthenticate_before_refusals': 200,
+    'post_refusals': None,
+    'stale_plan': 409,
+    'forbidden_start_command': 422,
+    'forbidden_start_path': 422,
+    'forbidden_start_image': 422,
+    'forbidden_start_force': 422,
+    'forbidden_start_actor': 422,
+    'missing_start_csrf': 419,
+    'cross_operation_request_id': 409,
+    'role_off': None,
+    'wrong_role': 403,
+    'role_on': None,
+    'mfa_on': None,
+    'mfa_required': 302,
+    'mfa_off': None,
+    'proof_cleared': 428,
+    'reauthenticate_before_expiry': 200,
+    'naturally_expired_reauthentication': 428,
+    'post_final_state': None,
+    'post_receipt': None,
 }
 CHECKS = frozenset({'setup', 'transport', 'status', 'body', 'reason',
                     'redirect', 'redaction', 'cache'})
