@@ -65,3 +65,6 @@ run_step m05_source_support bash "$harness/run-support-loop-patch.sh" \
     refused_source "$proof/operator/password.txt" "$source_tag"
 run_step m05_source_wss bash "$harness/verify-restored-wss.sh" refused_source
 echo 'M05 metadata and uncached pull refused; source remains verified for a new clean Plan.'
+# Published reauthentication, Plan, and Start share the operator's 60-second
+# throttle counter. Let the fault traffic expire before clean reauthentication.
+run_step m05_clean_auth_window sleep 61
