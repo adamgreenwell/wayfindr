@@ -125,7 +125,8 @@ PY
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ||
-          "$name" == m05_metadata_plan || "$name" == m05_pull_plan ]]; then
+          "$name" == m05_metadata_plan || "$name" == m05_pull_plan ||
+          "$name" == m15_old_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
         local plan_state plan_step plan_http
         plan_state=$(grep -E '^M01_PLAN_STATE (accepted|preparing|blocked|reconciliation_required|unknown)/(accepted|prepare_started|plan_reported|unknown)/(prepare_failed|prepare_timeout|prepare_unavailable|prepare_output_invalid|prerequisites_unmet|identity_unverified|no_update_required|configuration_changed|execution_not_available|reconciliation_required|interrupted_prepare|other)$' "$log" | tail -1 || true)

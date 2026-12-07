@@ -64,6 +64,22 @@ class M05PlanDiagnosticsTest(unittest.TestCase):
         self.assertIn('m05_metadata_plan (plan_unsettled, exit 1)', result.stderr)
         self.assertNotIn('private response body', result.stderr)
 
+    def test_m15_old_plan_uses_existing_bounded_http_diagnostic(self):
+        result, private_log = self.run_failed_step('m15_old_plan', [
+            'M01_PLAN_STEP reauthenticate',
+            'M01_PLAN_HTTP reauthenticate/429/metadata_rate_limited',
+            'private operator password and response body',
+            'M01_PLAN_HTTP reauthenticate/418/private_reason',
+        ])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('M01_PLAN_STEP reauthenticate', result.stderr)
+        self.assertIn('M01_PLAN_HTTP reauthenticate/429/metadata_rate_limited',
+                      result.stderr)
+        self.assertIn('m15_old_plan (plan_http_refused, exit 1)', result.stderr)
+        self.assertNotIn('private operator password', result.stderr)
+        self.assertNotIn('private_reason', result.stderr)
+        self.assertIn('private operator password', private_log)
+
     def test_proxy_role_failure_only_reports_fixed_diagnostic_enums(self):
         result, private_log = self.run_failed_step('m05_roles_after_proxy', [
             'private role inspection detail',
