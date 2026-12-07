@@ -2,7 +2,7 @@
 
 ## Current accepted checkpoint — December 7, 2026 UTC
 
-The accepted bounded matrix is **66/100** distinct scenario/platform/store
+The accepted bounded matrix is **67/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -15,9 +15,12 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1387](https://github.com/adamgreenwell/wayfindr/pull/1387) | M07 `duplicate_requests` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47741643113) | **63/100** |
 | [#1381](https://github.com/adamgreenwell/wayfindr/pull/1381) | M13 `broken_origin` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47743212868) | **65/100** |
 | [#1406](https://github.com/adamgreenwell/wayfindr/pull/1406) | M10 `helper_restart` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47779663917) | **66/100** |
+| [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422) | M10 `helper_restart` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607) | **67/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
+The #1422 acceptance is bound to its exact merged-main commit
+`ab4de1e77b47b9be89f5b4f0ff43e469ff1f1c0c` and the separate push CI above.
 
 The generated reports retain their captured `evidence_review_pending: true`,
 `managed_update_cases_added: 0`, and `full_matrix_complete: false` fields;
@@ -29,7 +32,7 @@ enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
-## Proposed sixty-seventh cell — December 7, 2026 AMD64/classic M10 helper restart
+## Historical sixty-seventh-cell proposal — December 7, 2026 AMD64/classic M10 helper restart
 
 The fresh [classic KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47793794760)
 on exact main `54b9f66885415a6ceeca753f851a1605dde2910e` completed successfully.
@@ -61,10 +64,13 @@ The local case issues are empty.
 The target had no pending DDL; browser broadcast authorization and non-author
 human acceptance remain open. The immutable run report retains
 `evidence_review_pending: true`, `managed_update_cases_added: 0`, and
-`full_matrix_complete: false`. This is a proposed cell until independent
+`full_matrix_complete: false`. At this proposal checkpoint, independent
 evidence review and five green checks on its evidence PR's exact merged-main
-commit pass. The accepted matrix remains **66/100**, and managed updates remain
-**unqualified for production**.
+commit were still required, and the accepted matrix was **66/100**. Those gates
+passed for [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422)
+and its [merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607),
+so this classic cell is included in the **67/100** current checkpoint above.
+Managed updates remain **unqualified for production**.
 
 ## Historical 65-cell proposal — December 7, 2026 AMD64/containerd M10 helper restart
 
