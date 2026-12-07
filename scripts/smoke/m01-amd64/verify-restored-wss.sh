@@ -32,7 +32,15 @@ echo json_encode(["stage" => $argv[2],
     "user_session_broadcast_authorization_covered" => false], JSON_THROW_ON_ERROR), "\n";
 PHP
 docker compose --env-file .env -f compose.yml exec -T web php -r "$probe" -- "$app_url" "$stage" </dev/null >"$proof/$receipt"
-jq -e --arg stage "$stage" '.stage==$stage and .configured_wss==true and
+[[ $(wc -c <"$proof/$receipt") -le 1024 ]]
+jq -e -s --arg stage "$stage" 'length==1 and (.[0] |
+    type=="object" and
+    (keys == ["configured_wss", "peer_verification", "private_subscription_authenticated",
+              "published_nonce_received", "stage", "user_session_broadcast_authorization_covered"]) and
+    .stage==$stage and .configured_wss==true and
     .private_subscription_authenticated==true and .published_nonce_received==true and
-    .peer_verification==true' "$proof/$receipt" >/dev/null
+    .peer_verification==true and .user_session_broadcast_authorization_covered==false)' \
+    "$proof/$receipt" >/dev/null
+jq -cS . "$proof/$receipt" >"$proof/$receipt.validated"
+mv -- "$proof/$receipt.validated" "$proof/$receipt"
 cat "$proof/$receipt"
