@@ -80,8 +80,12 @@ def serving(item, posture="target"):
 def complete_fixture():
     """A synthetic fully populated record, never release or real-VM evidence."""
     source, patch, minor, major = [artifact(n, tag) for n, tag in enumerate(("v1.1.1", "v1.1.2", "v1.3.0", "v2.0.0"), 1)]
+    m15_source = artifact(5, EVIDENCE.M15_APP_SOURCE[0])
+    m15_source["commit"] = EVIDENCE.M15_APP_SOURCE[1]
+    m15_target = artifact(6, EVIDENCE.M15_APP_TARGET[0])
+    m15_target["commit"] = EVIDENCE.M15_APP_TARGET[1]
     result = EVIDENCE.empty_report("qualification", run_id=identifier("run"), observed_at=START)
-    result.update(finished_at=END, limitations=[], artifacts=[source, patch, minor, major],
+    result.update(finished_at=END, limitations=[], artifacts=[source, patch, minor, major, m15_source, m15_target],
                   environments=[environment(1, True), environment(2)])
     hashes = {key: digest("logical-synthetic-" + key) for key in EVIDENCE.INVARIANTS}
     result["synthetic"] = {"content": "synthetic_only", "digest_method": "run_keyed_logical_sha256",
@@ -105,8 +109,10 @@ def complete_fixture():
                          "origin_verified": True, "runtime_verified": True, "observer_receipt_sha256": digest("restore-receipt"),
                          "serving": serving(source, "previous")}
     for name in EVIDENCE.SCENARIOS:
-        target = minor if name in {"stable_minor", "skipped_span"} else major if name == "major_actions" else patch
-        succeeded = name in EVIDENCE.SUCCESS_CASES or name == "major_actions"
+        case_source = m15_source if name == "old_app_new_helper" else source
+        target = (m15_target if name == "old_app_new_helper" else minor if name in {"stable_minor", "skipped_span"}
+                  else major if name == "major_actions" else patch)
+        succeeded = name in EVIDENCE.SUCCESS_CASES or name in {"major_actions", "old_app_new_helper"}
         phase = "succeeded" if succeeded else "recovery_required" if name in EVIDENCE.RECOVERY_CASES else "blocked"
         protected = {"phase": "retained", "archive_sha256": digest("archive-" + name),
                      "manifest_sha256": digest("archive-manifest-" + name), "custody_verified": True, "hold_owned": False}
@@ -117,7 +123,7 @@ def complete_fixture():
         operation = {"operation_id": identifier(name), "request_id": identifier(name + "request"), "plan_id": digest(name + "plan"),
                      "requested_tag": target["tag"], "phase": phase, "checkpoint": "serving_verified" if succeeded else "plan_reported",
                      "mutation_started": succeeded or name in EVIDENCE.RECOVERY_CASES,
-                     "source": {"version": source["tag"][1:], "commit": source["commit"]},
+                     "source": {"version": case_source["tag"][1:], "commit": case_source["commit"]},
                      "target": {"tag": target["tag"], "version": target["tag"][1:], "commit": target["commit"], "image_digest": target["index_digest"]},
                      "apply": apply if succeeded else None, "protection": protected if succeeded else None,
                      "error": None if succeeded else "recovery_required" if name in EVIDENCE.RECOVERY_CASES else "prerequisites_unmet", "revision": 10}
@@ -132,12 +138,31 @@ def complete_fixture():
                            realtime_verified=False, maintenance_verified=True, writers_stopped_verified=True)
             for observed in posture["services"].values():
                 observed.update(healthy=False, process_verified=False, after_id=None, image_digest=None, platform_manifest_digest=None)
-        result["scenarios"].append({"id": name, "environment_id": "vm-1", "source_artifact_id": source["id"],
+        old_journal = {"operation_id": identifier("m15-old-operation"), "request_id": identifier("m15-old-request"),
+                       "plan_id": digest("m15-old-plan"), "phase": "blocked", "checkpoint": "plan_reported",
+                       "error": "execution_not_available", "revision": 4, "mutation_started": False,
+                       "record_sha256": digest("m15-old-record"), "authenticated": True,
+                       "observed_at": "2026-10-09T12:10:00Z"}
+        compatibility = {"source_release_tag": EVIDENCE.M15_APP_SOURCE[0],
+                         "source_release_commit": EVIDENCE.M15_APP_SOURCE[1],
+                         "helper_release_tag": EVIDENCE.M15_HELPER_RELEASE[0],
+                         "helper_release_commit": EVIDENCE.M15_HELPER_RELEASE[1],
+                         "from_helper_version": "0.11.0", "to_helper_version": "0.11.1",
+                         "helper_bundle_sha256": EVIDENCE.M15_HELPER_BUNDLE_SHA256,
+                         "publication_verified": True, "upgrade_transaction_id": identifier("m15-upgrade"),
+                         "upgrade_receipt_sha256": digest("m15-upgrade-receipt"),
+                         "upgrade_completed_at": "2026-10-09T12:20:00Z",
+                         "installed_bundle_sha256": EVIDENCE.M15_HELPER_BUNDLE_SHA256,
+                         "preserved": True, "application_changed": False,
+                         "old_journal_before": old_journal,
+                         "old_journal_after": old_journal | {"observed_at": "2026-10-09T12:30:00Z"}}
+        result["scenarios"].append({"id": name, "environment_id": "vm-1", "source_artifact_id": case_source["id"],
                                     "target_artifact_id": target["id"], "started_at": START, "finished_at": END,
                                     "execution": "actual_vm", "command_profile": "managed_update_vm_v1", "observer": "vm_probe_v1",
-                                    "observer_receipt_sha256": digest("scenario-receipt-" + name), "helper_before": "0.3.0" if name == "new_app_old_helper" else "0.4.0",
-                                    "helper_after": "0.5.0" if succeeded else "0.4.0", "app_protocol_before": 0 if name == "old_app_new_helper" else 1,
-                                    "app_protocol_after": 0 if name == "old_app_new_helper" else 1, "helper_protocol": 1,
+                                    "observer_receipt_sha256": digest("scenario-receipt-" + name),
+                                    "helper_before": "0.11.1" if name == "old_app_new_helper" else "0.3.0" if name == "new_app_old_helper" else "0.4.0",
+                                    "helper_after": "0.11.1" if name == "old_app_new_helper" else "0.5.0" if succeeded else "0.4.0",
+                                    "app_protocol_before": 1, "app_protocol_after": 1, "helper_protocol": 1,
                                     "checks": {key: True for key in ("injection_observed", "expectation_verified", "no_duplicate_mutation",
                                                                     "exclusive_operation", "redaction_verified", "prerequisites_verified", "data_verified")},
                                     "operation": operation, "serving": posture, "synthetic_before": hashes.copy(), "synthetic_after": hashes.copy(),
@@ -151,14 +176,16 @@ def complete_fixture():
                                                         "refusal_target": {key: target[key] for key in ("tag", "commit", "index_digest")},
                                                         "refusal_phase": "blocked", "refusal_error": "actions_required", "refusal_mutation_started": False,
                                                         "refusal_receipt_sha256": digest("refusal-receipt"), "fulfillment_receipt_sha256": digest("fulfillment-receipt"),
-                                                        "fulfilled_verified": True} if name == "major_actions" else None})
+                                                        "fulfilled_verified": True} if name == "major_actions" else None,
+                                    **({"helper_compatibility": compatibility} if name == "old_app_new_helper" else {})})
     # Each store/platform must execute the complete matrix. These are still
     # invented consistency fixtures, not VM observations or release proof.
     first_cases = copy.deepcopy(result["scenarios"])
     first_artifacts = list(result["artifacts"])
     for number, architecture, store in ((3, "amd64", "containerd"), (4, "arm64", "classic"), (5, "arm64", "containerd")):
         result["environments"].append(environment(number, True, architecture, store))
-        replacements = {old["id"]: artifact(len(result["artifacts"]) + offset, old["tag"], architecture, store)
+        replacements = {old["id"]: (artifact(len(result["artifacts"]) + offset, old["tag"], architecture, store)
+                                    | {"commit": old["commit"]})
                         for offset, old in enumerate(first_artifacts, 1)}
         result["artifacts"].extend(replacements.values())
         for original in first_cases:
@@ -258,12 +285,12 @@ class EvidenceTests(unittest.TestCase):
         if code is not None:
             self.assertIn(code, result["issues"])
 
-    def test_complete_synthetic_record_only_exercises_consistency(self):
+    def test_complete_synthetic_record_cannot_invent_an_unpublished_helper_pair(self):
         result = self.validate()
-        self.assertEqual("qualified", result["status"])
+        self.assertEqual("unqualified", result["status"])
         self.assertEqual(2, result["schema"])
         self.assertEqual(100, result["scenario_count"])
-        self.assertEqual([], result["issues"])
+        self.assertEqual(["image_store_matrix_unverified", "published_pair_unavailable"], result["issues"])
         self.assertEqual([], result["missing_scenarios"])
 
     def test_m04_public_report_is_a_bounded_local_case(self):
@@ -437,7 +464,11 @@ class EvidenceTests(unittest.TestCase):
         self.report["scenarios"] = self.report["scenarios"][:25]
         legacy_ownership = copy.deepcopy(next(item for item in self.report["scenarios"] if item["id"] == "below_floor"))
         legacy_ownership["id"] = "unsupported_ownership"
-        self.report["scenarios"] = [legacy_ownership if item["id"] == "unsupported_ownership" else item
+        legacy_m15 = copy.deepcopy(next(item for item in self.report["scenarios"] if item["id"] == "below_floor"))
+        legacy_m15["id"] = "old_app_new_helper"
+        legacy_m15["app_protocol_before"] = legacy_m15["app_protocol_after"] = 0
+        self.report["scenarios"] = [legacy_ownership if item["id"] == "unsupported_ownership" else
+                                    legacy_m15 if item["id"] == "old_app_new_helper" else item
                                     for item in self.report["scenarios"]]
         self.report["artifacts"] = self.report["artifacts"][:4]
         self.report["environments"] = self.report["environments"][:2]
@@ -466,7 +497,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("legacy_image_binding", result["issues"])
 
     def test_local_binding_has_exact_index_selector_platform_and_descriptor(self):
-        item = self.report["artifacts"][4]
+        item = self.report["artifacts"][6]
         original = copy.deepcopy(item)
         mutations = (("local_image_id", "sha256:" + "f" * 64),
                      ("execution_reference", EVIDENCE.IMAGE + ":latest"),
@@ -496,14 +527,14 @@ class EvidenceTests(unittest.TestCase):
         self.assert_refused("restore_unverified")
 
     def test_containerd_services_bind_to_observed_local_id_not_config_digest(self):
-        item = self.report["artifacts"][4]
+        item = self.report["artifacts"][6]
         case = next(entry for entry in self.report["scenarios"] if entry["environment_id"] == "vm-3" and entry["id"] == "below_floor")
         self.assertNotEqual(item["config_digest"], item["local_image_id"])
         case["serving"]["services"]["web"]["image_digest"] = item["config_digest"]
         self.assert_refused("serving_unverified")
 
     def test_index_local_id_does_not_substitute_for_actual_container_platform(self):
-        item = self.report["artifacts"][4]
+        item = self.report["artifacts"][6]
         case = next(entry for entry in self.report["scenarios"] if entry["environment_id"] == "vm-3" and entry["id"] == "below_floor")
         observed = case["serving"]["services"]["web"]
         self.assertEqual(item["index_digest"], observed["image_digest"])
@@ -521,7 +552,7 @@ class EvidenceTests(unittest.TestCase):
         selected = self.report["artifacts"][1]
         observed = self.case()["serving"]["services"]["web"]
         observed["platform_manifest_digest"] = selected["platform_manifest_digest"]
-        self.assertTrue(self.validate()["qualified"])
+        self.assertEqual(["image_store_matrix_unverified", "published_pair_unavailable"], self.validate()["issues"])
         observed["platform_manifest_digest"] = selected["index_digest"]
         self.assert_refused("serving_unverified")
 
@@ -547,19 +578,19 @@ class EvidenceTests(unittest.TestCase):
             if case["serving"]["artifact_id"] is not None:
                 for entry in case["serving"]["services"].values():
                     entry["image_digest"] = artifacts[case["serving"]["artifact_id"]]["local_image_id"]
-        self.assertTrue(self.validate()["qualified"])
+        self.assertEqual(["image_store_matrix_unverified", "published_pair_unavailable"], self.validate()["issues"])
 
     def test_public_descriptor_summary_drops_optional_registry_data(self):
         value = {"mediaType": "application/vnd.oci.image.index.v1+json", "digest": "sha256:" + "a" * 64,
                  "size": 1000, "annotations": {"unknown": "private-source-value"}, "platform": {"os": "linux", "architecture": "amd64"}}
         self.assertEqual({key: value[key] for key in ("mediaType", "digest", "size")}, EVIDENCE.descriptor_summary(value))
         self.assertIsNone(EVIDENCE.descriptor_summary(None))
-        self.report["artifacts"][4]["local_image_descriptor"] = value
+        self.report["artifacts"][6]["local_image_descriptor"] = value
         self.assert_refused("schema_invalid")
         self.assertNotIn("private-source-value", json.dumps(self.validate()))
 
     def test_same_release_observations_cannot_disagree_across_stores(self):
-        item = self.report["artifacts"][4]
+        item = self.report["artifacts"][6]
         for key in ("commit", "index_digest", "manifest_sha256", "config_digest", "platform_manifest_digest"):
             original = copy.deepcopy(item)
             item[key] = "f" * 40 if key == "commit" else "f" * 64 if key.endswith("sha256") else "sha256:" + "f" * 64
@@ -809,11 +840,16 @@ class EvidenceTests(unittest.TestCase):
         survivor["post_erasure"] = "f" * 64
         self.assert_refused("synthetic_invariants_unverified")
 
-    def test_ordinary_patch_and_minor_do_not_claim_fault_injection(self):
-        ordinary = [item for item in self.report["scenarios"] if item["id"] in {"stable_patch", "stable_minor"}]
+    def test_stable_updates_and_published_helper_compatibility_do_not_claim_fault_injection(self):
+        ordinary = [item for item in self.report["scenarios"]
+                    if item["id"] in {"stable_patch", "stable_minor", "old_app_new_helper"}]
         for item in ordinary:
             item["checks"]["injection_observed"] = False
-        self.assertTrue(self.validate()["qualified"])
+        self.assertEqual(["image_store_matrix_unverified", "published_pair_unavailable"], self.validate()["issues"])
+
+        self.case("old_app_new_helper")["checks"]["expectation_verified"] = False
+        self.assert_refused("scenario_unverified")
+        self.case("old_app_new_helper")["checks"]["expectation_verified"] = True
 
         injected_failure = self.case("pull_failure")
         injected_failure["checks"]["injection_observed"] = False
@@ -830,9 +866,98 @@ class EvidenceTests(unittest.TestCase):
         self.case("new_app_old_helper")["helper_before"] = "0.4.0"
         self.assert_refused("compatibility_unverified")
 
-    def test_refused_app_cannot_silently_gain_the_target_protocol(self):
-        self.case("old_app_new_helper")["app_protocol_after"] = 1
+    def test_compatible_app_protocol_cannot_drift(self):
+        self.case("old_app_new_helper")["app_protocol_after"] = 0
         self.assert_refused("compatibility_unverified")
+
+    def test_m15_published_helper_upgrade_requires_exact_release_and_custody(self):
+        changes = (
+            ("source_release_tag", "v1.7.0"),
+            ("source_release_commit", "f" * 40),
+            ("helper_release_tag", "v1.7.1"),
+            ("helper_release_commit", "f" * 40),
+            ("from_helper_version", "0.10.0"),
+            ("to_helper_version", "0.11.0"),
+            ("helper_bundle_sha256", "f" * 64),
+            ("installed_bundle_sha256", "f" * 64),
+            ("publication_verified", False),
+            ("preserved", False),
+            ("application_changed", True),
+        )
+        for key, value in changes:
+            with self.subTest(key=key):
+                self.report = complete_fixture()
+                self.case("old_app_new_helper")["helper_compatibility"][key] = value
+                self.assert_refused("compatibility_unverified")
+        for key, value in (("helper_before", "0.11.0"), ("helper_after", "0.11.0")):
+            with self.subTest(key=key):
+                self.report = complete_fixture()
+                self.case("old_app_new_helper")[key] = value
+                self.assert_refused("compatibility_unverified")
+
+    def test_m15_positive_case_is_locally_consistent_without_claiming_the_matrix(self):
+        case = self.case("old_app_new_helper")
+        artifacts = {item["id"]: item for item in self.report["artifacts"]}
+        environments = {item["id"]: item for item in self.report["environments"]}
+        issues = set()
+        EVIDENCE.qualified_scenario(case, artifacts, environments, issues, self.report["synthetic"], 2)
+        self.assertEqual(set(), issues)
+        self.assertEqual(["image_store_matrix_unverified", "published_pair_unavailable"], self.validate()["issues"])
+
+    def test_m15_journal_and_upgrade_timestamps_must_be_strictly_ordered(self):
+        changes = (
+            ("old_journal_before", "observed_at", "2026-10-09T12:20:00Z"),
+            ("old_journal_before", "observed_at", "2026-10-09T11:59:59Z"),
+            ("upgrade", "upgrade_completed_at", "2026-10-09T12:10:00Z"),
+            ("old_journal_after", "observed_at", "2026-10-09T12:20:00Z"),
+            ("old_journal_after", "observed_at", "2026-10-09T13:00:01Z"),
+        )
+        for stage, key, value in changes:
+            with self.subTest(stage=stage, value=value):
+                self.report = complete_fixture()
+                compatibility = self.case("old_app_new_helper")["helper_compatibility"]
+                (compatibility if stage == "upgrade" else compatibility[stage])[key] = value
+                self.assert_refused("compatibility_unverified")
+        self.report = complete_fixture()
+        self.case("old_app_new_helper")["helper_compatibility"]["old_journal_after"]["observed_at"] = "tomorrow"
+        self.assert_refused("time_invalid")
+
+    def test_m15_old_journal_must_survive_the_upgrade_and_differ_from_new_operation(self):
+        changes = (
+            ("phase", "succeeded"), ("checkpoint", "serving_verified"),
+            ("error", "prerequisites_unmet"), ("mutation_started", True),
+            ("authenticated", False), ("record_sha256", "f" * 64),
+        )
+        for key, value in changes:
+            with self.subTest(key=key):
+                self.report = complete_fixture()
+                self.case("old_app_new_helper")["helper_compatibility"]["old_journal_after"][key] = value
+                self.assert_refused("compatibility_unverified")
+        for key in ("operation_id", "request_id", "plan_id"):
+            with self.subTest(key=key):
+                self.report = complete_fixture()
+                case = self.case("old_app_new_helper")
+                for stage in ("old_journal_before", "old_journal_after"):
+                    case["helper_compatibility"][stage][key] = case["operation"][key]
+                self.assert_refused("compatibility_unverified")
+        for source in ("old", "new"):
+            with self.subTest(upgrade_transaction=source):
+                self.report = complete_fixture()
+                case = self.case("old_app_new_helper")
+                case["helper_compatibility"]["upgrade_transaction_id"] = (
+                    case["helper_compatibility"]["old_journal_before"]["operation_id"]
+                    if source == "old" else case["operation"]["operation_id"])
+                self.assert_refused("compatibility_unverified")
+
+    def test_m15_new_fields_are_bounded_and_private_values_are_not_returned(self):
+        case = self.case("old_app_new_helper")
+        del case["helper_compatibility"]["upgrade_receipt_sha256"]
+        self.assert_refused("schema_invalid")
+        self.report = complete_fixture()
+        case = self.case("old_app_new_helper")
+        case["helper_compatibility"]["private_secret"] = "secret-customer-value"
+        self.assert_refused("schema_invalid")
+        self.assertNotIn("secret-customer-value", json.dumps(self.validate()))
 
     def test_parser_rejects_duplicates_non_json_numbers_depth_and_oversize(self):
         for raw in (b'{"schema":1,"schema":1}', b'{"schema":NaN}', b'{"schema":Infinity}', b'\xff',
@@ -843,7 +968,7 @@ class EvidenceTests(unittest.TestCase):
     def test_cli_is_read_only_machine_output_with_distinct_exit_statuses(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "report.json"
-            for report, expected in ((self.report, 0), (EVIDENCE.empty_report("blocked"), 2), ({"raw_log": "secret"}, 1)):
+            for report, expected in ((self.report, 2), (EVIDENCE.empty_report("blocked"), 2), ({"raw_log": "secret"}, 1)):
                 raw = json.dumps(report).encode()
                 path.write_bytes(raw)
                 before = path.stat()
@@ -884,8 +1009,10 @@ class EvidenceTests(unittest.TestCase):
                         record["scenarios"][0]["operation"]["requested_tag"] = "v9.9.9"
                     else:
                         record["environments"][0]["boot_id_after"] = record["environments"][0]["boot_id_before"]
-                    self.assertFalse(EVIDENCE.validate_report(record)["qualified"])
-                    self.assertTrue(module(copied).validate_report(record)["qualified"])
+                    before = set(EVIDENCE.validate_report(record)["issues"])
+                    after = set(module(copied).validate_report(record)["issues"])
+                    self.assertIn("published_pair_unavailable", before & after)
+                    self.assertIn("identity_mismatch" if kind == "target" else "reboot_unverified", before - after)
         self.assertEqual(original, SOURCE.read_text())
 
     def test_source_copy_mutations_demonstrate_local_image_and_selector_guards(self):
@@ -904,18 +1031,24 @@ class EvidenceTests(unittest.TestCase):
                     copied.write_text(original.replace(old, new, 1))
                     record = complete_fixture()
                     if kind == "local-image":
-                        item = record["artifacts"][4]
+                        item = record["artifacts"][6]
                         case = next(entry for entry in record["scenarios"] if entry["environment_id"] == "vm-3" and entry["id"] == "below_floor")
                         case["serving"]["services"]["web"]["image_digest"] = item["config_digest"]
                     elif kind == "container-platform":
                         case = next(entry for entry in record["scenarios"] if entry["environment_id"] == "vm-3" and entry["id"] == "below_floor")
                         case["serving"]["services"]["web"]["platform_manifest_digest"] = record["artifacts"][12]["platform_manifest_digest"]
                     elif kind == "selector":
-                        record["artifacts"][4]["execution_reference"] = EVIDENCE.IMAGE + ":latest"
+                        record["artifacts"][6]["execution_reference"] = EVIDENCE.IMAGE + ":latest"
                     else:
                         record["scenarios"].pop()
-                    self.assertFalse(EVIDENCE.validate_report(record)["qualified"])
-                    self.assertTrue(module(copied).validate_report(record)["qualified"])
+                    before = set(EVIDENCE.validate_report(record)["issues"])
+                    after = set(module(copied).validate_report(record)["issues"])
+                    if kind == "selector":
+                        self.assertIn("published_pair_unavailable", after)
+                    else:
+                        self.assertIn("published_pair_unavailable", before & after)
+                    self.assertIn({"local-image": "serving_unverified", "selector": "identity_mismatch",
+                                   "container-platform": "serving_unverified", "matrix": "image_store_matrix_unverified"}[kind], before - after)
         self.assertEqual(original, SOURCE.read_text())
 
 

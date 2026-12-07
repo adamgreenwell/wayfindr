@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
-# Upgrade the enrolled v1.7.0 helper through the reviewed v1.7.2 distribution.
+# Upgrade the enrolled 0.11.0 helper through the reviewed v1.7.2 distribution.
 set -euo pipefail
 umask 077
 source /root/m01-amd64/release-config.sh
-[[ ( $release_span == skipped && $source_tag == v1.7.0 ||
+[[ ( $release_span == m15 && $source_tag == v1.6.0 && $target_tag == v1.7.0 ) ||
+   ( $release_span == skipped && $source_tag == v1.7.0 ||
       ( $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 || $release_span == stale || $release_span == origin || $release_span == realtime ) && $source_tag == v1.7.1 ) && $target_tag == v1.7.2 ]]
 proof=/var/tmp/wayfindr-m01-proof
 distribution=/root/wayfindr-target-distribution
 expected_bundle=78656c907003d1fd119faf1402b0265c324f09b6f156513a36301ae50ff41c2c
+# M15's application target is v1.7.0, while the separately published helper
+# distribution is v1.7.2. Keep those release identities distinct.
+helper_release_commit=$target_commit
+if [[ $release_span == m15 ]]; then helper_release_commit=91d020ec85091bf3269a70feea65f0bd0b625897; fi
 [[ ! -e $distribution && -s $proof/enrollment-private.json ]]
 install -d -m 0700 "$distribution"
 cd "$distribution"
 while read -r digest entry; do
   install -d -m 0700 "$(dirname "$entry")"
   curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --max-time 20 \
-    "https://raw.githubusercontent.com/adamgreenwell/wayfindr/$target_commit/$entry" -o "$entry"
+    "https://raw.githubusercontent.com/adamgreenwell/wayfindr/$helper_release_commit/$entry" -o "$entry"
   printf '%s  %s\n' "$digest" "$entry" | sha256sum -c - >/dev/null
 done <<'DIGESTS'
 a5482b90df3e3ecd9a7c46e66522c7c338568fd90b3d54145863abd8dcbd9465  scripts/self-host/install.sh
@@ -38,8 +43,17 @@ cli="$distribution/scripts/self-host/upgrade-updater.py"
 jq -e --arg bundle "$expected_bundle" \
   '.schema==1 and .helper_version=="0.11.1" and .protocol==1 and .bundle_sha256==$bundle' \
   "$proof/helper-upgrade-inspect-private.json" >/dev/null
-jq -e '.active_operation==null and .operation==null and .helper_version=="0.11.0"' \
-  < <(/usr/local/bin/wayfindr-updater status --json) >/dev/null
+if [[ $release_span == m15 ]]; then
+  # The old helper has a completed pre-Start Plan in history. It is not an
+  # active apply, and journal.py has already bound its exact readback.
+  jq -e '.active_operation==null and .helper_version=="0.11.0" and
+         .operation.phase=="blocked" and .operation.checkpoint=="plan_reported" and
+         .operation.error=="execution_not_available" and .operation.mutation_started==false' \
+    < <(/usr/local/bin/wayfindr-updater status --json) >/dev/null
+else
+  jq -e '.active_operation==null and .operation==null and .helper_version=="0.11.0"' \
+    < <(/usr/local/bin/wayfindr-updater status --json) >/dev/null
+fi
 /usr/bin/python3 "$cli" upgrade --expected-bundle-sha256="$expected_bundle" \
   >"$proof/helper-upgrade-private.json"
 jq -e --arg bundle "$expected_bundle" \
@@ -49,6 +63,28 @@ jq -er .transaction_id "$proof/helper-upgrade-private.json" >"$proof/helper-upgr
 jq '{schema,transaction_id,from_helper_version,helper_version,protocol,bundle_sha256,generation,preserved,application_changed}' \
   "$proof/helper-upgrade-private.json" >"$proof/helper-upgrade.json"
 systemctl is-active --quiet wayfindr-updater.service
-jq -e '.active_operation==null and .operation==null and .helper_version=="0.11.1"' \
-  < <(/usr/local/bin/wayfindr-updater status --json) >/dev/null
+if [[ $release_span == m15 ]]; then
+  jq -e '.active_operation==null and .helper_version=="0.11.1" and
+         .operation.phase=="blocked" and .operation.checkpoint=="plan_reported" and
+         .operation.error=="execution_not_available" and .operation.mutation_started==false' \
+    < <(/usr/local/bin/wayfindr-updater status --json) >/dev/null
+  python3 - "$proof/helper-upgrade.json" "$proof/m15-upgrade-complete.json" <<'PY'
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import sys
+
+upgrade=json.loads(Path(sys.argv[1]).read_text())
+assert upgrade['helper_version']=='0.11.1' and upgrade['preserved'] is True
+record={'transaction_id':upgrade['transaction_id'], 'helper_version':'0.11.1',
+        'observed_at':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
+fd=os.open(sys.argv[2],os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+with os.fdopen(fd,'w') as output:
+    output.write(json.dumps(record,sort_keys=True,indent=2)+'\n')
+PY
+else
+  jq -e '.active_operation==null and .operation==null and .helper_version=="0.11.1"' \
+    < <(/usr/local/bin/wayfindr-updater status --json) >/dev/null
+fi
 echo 'Published helper 0.11.0 to 0.11.1 upgrade completed while idle.'

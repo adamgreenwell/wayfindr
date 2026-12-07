@@ -107,6 +107,7 @@ managed-update-qualification-test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m12-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m14-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m13-amd64 -p 'test_*.py'
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m15-amd64 -p 'test_*.py'
 
 host-updater-test: managed-update-qualification-test
 	python3 scripts/test_managed_update_native_amd64.py

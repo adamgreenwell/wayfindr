@@ -8,21 +8,46 @@ import json
 from pathlib import Path
 import uuid
 
+
+def verified_target_wss(root: Path) -> dict:
+    """Require the bounded private WSS observation from the updated source."""
+    value = json.loads((root / 'updated-source-wss.json').read_text())
+    checks = ('configured_wss', 'private_subscription_authenticated',
+              'published_nonce_received', 'peer_verification')
+    assert type(value) is dict and set(value) == {
+        'stage', 'user_session_broadcast_authorization_covered', *checks}
+    assert value['stage'] == 'updated_source'
+    assert all(value[key] is True for key in checks)
+    assert value['user_session_broadcast_authorization_covered'] is False
+    return value
+
+
+def bind_m15_target_wss(root: Path, scenario: dict, receipts: tuple, sha_many) -> None:
+    """Bind the post-update private WSS receipt to target serving."""
+    value = verified_target_wss(root)
+    name = 'updated-source-wss.json'
+    scenario['observer_receipt_sha256'] = sha_many(*(receipts + (name,)))
+    scenario['serving']['observer_receipt_sha256'] = sha_many(
+        'native-after.json', 'source-projection.json', name)
+    scenario['serving']['realtime_verified'] = all(value[key] for key in
+        ('configured_wss', 'private_subscription_authenticated',
+         'published_nonce_received', 'peer_verification'))
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--evidence-dir', type=Path, required=True)
 parser.add_argument('--template', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--store', choices=('classic', 'containerd'), required=True)
-parser.add_argument('--span', choices=('patch', 'minor', 'skipped', 'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'), default='patch')
+parser.add_argument('--span', choices=('patch', 'minor', 'skipped', 'restart', 'long', 'reboot', 'migration', 'm14', 'm15', 'stale', 'origin', 'realtime'), default='patch')
 args = parser.parse_args()
 store = args.store
 span = args.span
-pair_name = 'identity' if span in {'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'} else span
+pair_name = 'identity' if span in {'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'} else 'minor' if span == 'm15' else span
 pair = json.loads(Path(__file__).with_name('release-pairs.json').read_text())[pair_name]
-scenario_id = ('helper_restart' if span in {'stale', 'origin', 'realtime'} else 'authorization' if span == 'm14' else 'interrupted_migration' if span == 'migration' else 'vm_reboot' if span == 'reboot'
+scenario_id = ('helper_restart' if span in {'stale', 'origin', 'realtime'} else 'authorization' if span == 'm14' else 'old_app_new_helper' if span == 'm15' else 'interrupted_migration' if span == 'migration' else 'vm_reboot' if span == 'reboot'
                else 'helper_restart' if span == 'restart' else 'long_jobs' if span == 'long'
                else 'skipped_span' if span == 'skipped' else 'stable_' + span)
-run_namespace = ('wayfindr-m13-' + span if span in {'stale', 'origin', 'realtime'} else 'wayfindr-m14' if span == 'm14' else 'wayfindr-m12-migration' if span == 'migration' else 'wayfindr-m11-reboot'
+run_namespace = ('wayfindr-m13-' + span if span in {'stale', 'origin', 'realtime'} else 'wayfindr-m14' if span == 'm14' else 'wayfindr-m15-compatible-helper' if span == 'm15' else 'wayfindr-m12-migration' if span == 'migration' else 'wayfindr-m11-reboot'
                  if span == 'reboot' else 'wayfindr-m10-restart' if span == 'restart'
                  else 'wayfindr-m08-long' if span == 'long' else 'wayfindr-m02-skipped'
                  if span == 'skipped' else 'wayfindr-m01-' + span)
@@ -33,7 +58,7 @@ read = lambda name: json.loads((root / name).read_text())
 sha = lambda name: hashlib.sha256((root / name).read_bytes()).hexdigest()
 sha_many = lambda *names: hashlib.sha256(b''.join((root / name).read_bytes() for name in names)).hexdigest()
 report = json.loads(old_path.read_text())
-assert report['scenarios'][0]['id'] == scenario_id
+assert report['scenarios'][0]['id'] == ('stable_minor' if span == 'm15' else scenario_id)
 assert report['artifacts'][0]['tag'] == pair['source_tag']
 assert report['artifacts'][-1]['tag'] == pair['target_tag']
 if span == 'skipped':
@@ -44,7 +69,7 @@ else:
 source = read('source-image.json')
 skipped = read('skipped-image.json') if span == 'skipped' else None
 skipped_published = read('skipped-published.json') if span == 'skipped' else None
-helper_upgrade = read('helper-upgrade.json') if span in {'skipped', 'restart', 'long', 'reboot', 'migration', 'stale', 'origin', 'realtime'} else None
+helper_upgrade = read('helper-upgrade.json') if span in {'skipped', 'restart', 'long', 'reboot', 'migration', 'm15', 'stale', 'origin', 'realtime'} else None
 projected = read('source-projection.json')
 target = projected['target_image']
 restore_roles = read('restored-roles.json')['roles']
@@ -69,7 +94,7 @@ assert op['phase']=='succeeded' and op['checkpoint']=='serving_verified'
 assert op['source']['version']==pair['source_tag'].removeprefix('v')
 assert op['target']['version']==pair['target_tag'].removeprefix('v')
 assert op['release_tag']==pair['target_tag'] and projected['active_operation'] is None
-assert projected['helper_version']==('0.11.1' if span in {'skipped', 'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'} else '0.11.0')
+assert projected['helper_version']==('0.11.1' if span in {'skipped', 'restart', 'long', 'reboot', 'migration', 'm14', 'm15', 'stale', 'origin', 'realtime'} else '0.11.0')
 if span in {'long', 'reboot'}:
     import sys
     directory = 'm08-amd64' if span == 'long' else 'm11-amd64'
@@ -184,12 +209,15 @@ if span == 'reboot':
                                                    'm11-after-reboot.json','m11-final.json')
 else:
     env_source['boot_id_before']=env_source['boot_id_after']=before['boot_id']
-    env_source['observer_receipt_sha256']=sha('native-before.json')
+    env_source['observer_receipt_sha256']=(sha_many('native-before.json', 'native-after_fault.json',
+        'm15-old-journal-before.json', 'm15-upgrade-complete.json',
+        'm15-old-journal-after.json', 'm15-helper-provenance.json')
+        if span == 'm15' else sha('native-before.json'))
 env_restore['boot_id_before']=restored['boot_id']
 assert restored_boot['machine_id']==restored['machine_id']
 env_restore['boot_id_after']=restored_boot['boot_id']
 assert env_restore['boot_id_before']!=env_restore['boot_id_after']
-if span in {'skipped', 'restart', 'long', 'reboot', 'migration', 'm14',
+if span in {'skipped', 'restart', 'long', 'reboot', 'migration', 'm14', 'm15',
             'stale', 'origin', 'realtime'}:
     env_restore['reboot_requested_at']=restored_boot['reboot_requested_at']
     env_restore['reboot_observed_at']=restored_boot['reboot_observed_at']
@@ -274,7 +302,33 @@ restore.update({
 
 scenario=report['scenarios'][0]
 assert scenario['skipped_artifact_ids']==(['artifact-2'] if skipped is not None else [])
-assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if span in {'skipped', 'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'} else '0.11.0')
+if span == 'm15':
+    scenario['helper_before']=scenario['helper_after']='0.11.1'
+assert scenario['helper_before']==scenario['helper_after']==('0.11.1' if span in {'skipped', 'restart', 'long', 'reboot', 'migration', 'm14', 'm15', 'stale', 'origin', 'realtime'} else '0.11.0')
+if span == 'm15':
+    journal_before=read('m15-old-journal-before.json')
+    journal_after=read('m15-old-journal-after.json')
+    upgrade_complete=read('m15-upgrade-complete.json')
+    helper_provenance=read('m15-helper-provenance.json')
+    after_helper=read('native-after_fault.json')
+    assert {key:value for key,value in journal_before.items() if key!='observed_at'} == \
+           {key:value for key,value in journal_after.items() if key!='observed_at'}
+    assert started<=journal_before['observed_at']<upgrade_complete['observed_at']<journal_after['observed_at']<=source_finished
+    assert helper_provenance['upgrade_completed_at']==upgrade_complete['observed_at']
+    assert upgrade_complete['transaction_id']==helper_upgrade['transaction_id']
+    assert upgrade_complete['helper_version']=='0.11.1'
+    assert helper_provenance['upgrade_transaction_id']==helper_upgrade['transaction_id']
+    assert helper_provenance['helper_bundle_sha256']==helper_upgrade['bundle_sha256']
+    assert after_helper['machine_id']==before['machine_id']
+    assert after_helper['boot_id']==before['boot_id']
+    assert before['app_snapshot']['observed_at_utc']<=after_helper['app_snapshot']['observed_at_utc']<=after['app_snapshot']['observed_at_utc']
+    assert all(after_helper['app_snapshot']['invariants'][name]['run_hmac']==value['before']
+               for name,value in invariants.items())
+    assert after_helper['app_snapshot']['all_nine_verified'] is True
+    assert after_helper['host_leaf_der_sha256']==before['host_leaf_der_sha256']
+    assert after_helper['host_proxy_caddyfile_sha256']==before['host_proxy_caddyfile_sha256']
+    scenario['helper_compatibility']={**helper_provenance,
+        'old_journal_before':journal_before,'old_journal_after':journal_after}
 if span == 'm14':
     import importlib.util
     module_path=Path(__file__).parent.parent/'m14-amd64/verify_refusals.py'
@@ -332,6 +386,11 @@ else:
                             'm11-final.json','updated-source-wss.json','helper-upgrade.json')
     elif span in {'restart', 'migration', 'stale', 'origin', 'realtime'}:
         scenario_receipts+=('helper-upgrade.json',)
+    if span == 'm15':
+        scenario_receipts+=('helper-upgrade.json','m15-old-journal-before.json',
+                            'm15-upgrade-complete.json','m15-old-journal-after.json',
+                            'm15-helper-provenance.json',
+                            'native-after_fault.json')
     if span == 'long':
         scenario_receipts+=('helper-upgrade.json','m08-long-jobs.json','m08-timeout-held.json',
                             'm08-timeout-recovered.json','m08-timeout-oneoff-cleanup.json',
@@ -359,6 +418,8 @@ else:
         scenario['journey_before']={key: pre[key] for key in ('operation_id','plan_id','request_id','revision')}
         scenario['serving']['observer_receipt_sha256']=sha_many(
             'native-after.json','source-projection.json','updated-source-wss.json')
+    if span == 'm15':
+        bind_m15_target_wss(root, scenario, scenario_receipts, sha_many)
 
 out=args.output
 assert not out.exists()
