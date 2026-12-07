@@ -129,10 +129,17 @@ copy_harness() {
 }
 public_receipt() {
   local name=$1
+  local scratch
   [[ $name =~ ^[a-z0-9_-]+\.json$ ]]
-  guest_ssh "sudo cat /var/tmp/wayfindr-m01-proof/$name" >"$workdir/public/$name"
-  [[ -s $workdir/public/$name ]]
-  python3 -m json.tool "$workdir/public/$name" >/dev/null
+  scratch=$(mktemp "$workdir/receipt.XXXXXXXX")
+  if ! guest_ssh "sudo cat /var/tmp/wayfindr-m01-proof/$name" >"$scratch"; then
+    rm -f -- "$scratch"
+    return 1
+  fi
+  if ! python3 scripts/smoke/m01-amd64/stage-public-receipt.py "$scratch" "$workdir/public/$name"; then
+    rm -f -- "$scratch"
+    return 1
+  fi
 }
 
 start_guest source
