@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Gate one M06 lane on the source guest's anonymous GitHub core budget.
+
+The probe reads only response headers from the same guest that runs the
+published planner. It never supplies credentials or substitutes metadata for
+the planner's own release and tag verification.
+"""
+
+import json
+import math
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+
+URL = 'https://api.github.com/repos/adamgreenwell/wayfindr/releases/tags/v1.7.1'
+TOKEN = Path('/root/m01-amd64/github-api-token')
+SPAN = Path('/root/m01-amd64/span')
+PAIRS = Path('/root/m01-amd64/release-pairs.json')
+REQUIRED_REMAINING = 44  # 24 M06 Plan/Start requests plus 20 for shared egress.
+MAX_WAIT = 65 * 60
+MAX_HEADERS = 8192
+STATUS = re.compile(r'HTTP/(?:1\.[01]|2|3) ([0-9]{3})(?: [ -~]{0,80})?\Z')
+NAME = re.compile(r'[A-Za-z0-9-]+\Z')
+NUMBER = re.compile(r'(?:0|[1-9][0-9]{0,10})\Z')
+CURL = ('/usr/bin/curl', '--disable', '--noproxy', '*', '--proto', '=https',
+        '--tlsv1.2', '--silent', '--show-error', '--connect-timeout', '5',
+        '--max-time', '20', '--max-redirs', '0', '--max-filesize', '2000000',
+        '--header', 'Accept: application/json',
+        '--header', 'User-Agent: Wayfindr release planner',
+        '--dump-header', '-', '--output', '/dev/null', URL)
+ENV = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'}
+
+
+class BudgetUnverified(Exception):
+    pass
+
+
+def context_verified():
+    if TOKEN.exists() or TOKEN.is_symlink() or SPAN.read_text().strip() not in {'disk', 'backup'}:
+        raise BudgetUnverified()
+    pair = json.loads(PAIRS.read_text())['patch']
+    if pair['source_tag'] != 'v1.7.0' or pair['target_tag'] != 'v1.7.1':
+        raise BudgetUnverified()
+
+
+def headers(raw):
+    if type(raw) is not bytes or not 0 < len(raw) <= MAX_HEADERS:
+        raise BudgetUnverified()
+    try:
+        value = raw.decode('ascii')
+    except UnicodeError:
+        raise BudgetUnverified() from None
+    if '\r' in value.replace('\r\n', ''):
+        raise BudgetUnverified()
+    value = value.replace('\r\n', '\n')
+    if not value.endswith('\n\n') or value.count('\n\n') != 1:
+        # A second response block could come from an unexpected proxy.
+        raise BudgetUnverified()
+    lines = value[:-2].split('\n')
+    match = STATUS.fullmatch(lines[0])
+    if match is None:
+        raise BudgetUnverified()
+    fields = {}
+    for line in lines[1:]:
+        if ':' not in line or line.startswith((' ', '\t')):
+            raise BudgetUnverified()
+        name, item = line.split(':', 1)
+        if NAME.fullmatch(name) is None or any(ord(char) < 32 or ord(char) > 126 for char in item):
+            raise BudgetUnverified()
+        fields.setdefault(name.lower(), []).append(item.strip())
+    return int(match.group(1)), fields
+
+
+def only(fields, name):
+    values = fields.get(name, [])
+    if len(values) != 1:
+        raise BudgetUnverified()
+    return values[0]
+
+
+def decision(raw, now):
+    status, fields = headers(raw)
+    if status not in {200, 403, 429} or only(fields, 'x-ratelimit-resource') != 'core':
+        raise BudgetUnverified()
+    limit = only(fields, 'x-ratelimit-limit')
+    remaining = only(fields, 'x-ratelimit-remaining')
+    reset = only(fields, 'x-ratelimit-reset')
+    if any(NUMBER.fullmatch(value) is None for value in (limit, remaining, reset)):
+        raise BudgetUnverified()
+    if int(limit) != 60 or int(remaining) > 60 or not 1_000_000_000 <= int(reset) <= 9_999_999_999:
+        raise BudgetUnverified()
+    if status == 200 and int(remaining) >= REQUIRED_REMAINING:
+        return 0
+    if status != 200 and remaining != '0':
+        # A 403/429 with available core budget may be a secondary limit.
+        raise BudgetUnverified()
+    seconds = math.ceil(int(reset) - now + 5)
+    if not 1 <= seconds <= MAX_WAIT:
+        raise BudgetUnverified()
+    retry_after = fields.get('retry-after')
+    if retry_after is not None:
+        value = only(fields, 'retry-after')
+        if NUMBER.fullmatch(value) is None or int(value) > seconds:
+            raise BudgetUnverified()
+    return seconds
+
+
+def fetch_headers(run=subprocess.run):
+    try:
+        result = run(CURL, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                     stderr=subprocess.DEVNULL, env=ENV, timeout=25, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        raise BudgetUnverified() from None
+    if result.returncode != 0:
+        raise BudgetUnverified()
+    return result.stdout
+
+
+def verify(fetch=fetch_headers, clock=time.time, sleep=time.sleep):
+    first = decision(fetch(), clock())
+    if first == 0:
+        return
+    sleep(first)
+    if decision(fetch(), clock()) != 0:
+        raise BudgetUnverified()
+
+
+def main():
+    try:
+        context_verified()
+        verify()
+    except Exception:
+        print('M06_METADATA_BUDGET budget_unverified', file=sys.stderr)
+        return 1
+    print('M06_METADATA_BUDGET budget_verified')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

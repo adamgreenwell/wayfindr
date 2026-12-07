@@ -31,6 +31,16 @@ the separate clean Plan. Its Plan and Start spend four requests in the new
 window; no refused Start is retried. The failed run uploaded no case or restore
 evidence and adds no matrix cell.
 
+After adoption removes the scoped Actions token, the M06 source guest makes
+an anonymous GET to the exact `v1.7.1` release API endpoint and discards its
+body. It requires at least 44 remaining core requests after that probe: 24 for
+the two real Plan/Start operations and 20 for other users of the public egress.
+If the budget is low, it waits only until a verified reset plus five seconds
+(at most 65 minutes), checks once more, and otherwise stops before either Plan.
+The probe never provides metadata to the published planner or retries an
+operation. Concurrent users can still consume the shared quota; a later
+planner refusal remains a failed qualification.
+
 The disk drill mounts a measured 16 MiB tmpfs only over helper protective
 custody after a reviewed Plan. The backup drill proves an ordinary offsite
 backup, stops only a separate backup S3 gateway for one Start, restores that
