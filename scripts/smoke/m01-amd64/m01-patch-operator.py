@@ -23,6 +23,9 @@ assert span in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'ba
 pair_name = ('patch' if span in {'failures', 'disk', 'backup', 'network', 'duplicate', 'conflict'}
              else 'identity' if span in {'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'} else 'minor' if span == 'm15' else span)
 pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[pair_name]
+if span == 'restart':
+    sys.path.insert(0, '/root/m10-amd64')
+    from authorization import ensure_recent as ensure_m10_authorization
 if span == 'duplicate':
     sys.path.insert(0, '/root/m07-amd64')
     from authorization import ensure_recent as ensure_m07_authorization
@@ -139,6 +142,17 @@ def reauthenticate(token):
         confirm()
 
 
+def authorize_m10(token):
+    def confirm():
+        password = (work / 'password.txt').read_text()
+        _, raw = call('/operator/updates/reauthenticate', {'current_password': password}, token)
+        response = json.loads(raw)
+        assert response['reauthenticated'] is True
+        return response['expires_at']
+
+    ensure_m10_authorization(work / 'm10-authorization.json', confirm)
+
+
 def snapshot():
     operation_id = (work / "operation-id.txt").read_text()
     _, raw = call("/operator/updates/status?" + urlencode({"operation_id": operation_id}))
@@ -181,7 +195,10 @@ elif args.action in {"plan", "metadata"}:
     print("M01_PLAN_STEP csrf", flush=True)
     token = csrf()
     print("M01_PLAN_STEP reauthenticate", flush=True)
-    reauthenticate(token)
+    if span == 'restart':
+        authorize_m10(token)
+    else:
+        reauthenticate(token)
     print("M01_PLAN_STEP capabilities", flush=True)
     _, raw = call("/operator/updates")
     capabilities = json.loads(raw)
@@ -264,7 +281,10 @@ elif args.action == "start":
     plan_id = (work / "plan-id.txt").read_text()
     assert not (work / "start-request-id.txt").exists()
     token = csrf()
-    reauthenticate(token)
+    if span == 'restart':
+        authorize_m10(token)
+    else:
+        reauthenticate(token)
     _, raw = call("/operator/updates/" + operation_id + "/review")
     review = json.loads(raw)["review"]
     assert json.loads(raw)["execution_available"] is True

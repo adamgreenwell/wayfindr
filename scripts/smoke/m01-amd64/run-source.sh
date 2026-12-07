@@ -147,6 +147,16 @@ PY
             category=source_roles_unverified
         fi
     fi
+    if [[ "$name" == m10_early_restarts ]]; then
+        # The private controller log may include operation IDs and subprocess
+        # detail. Let its own fixed-code filter emit one bounded reason.
+        local early_diagnostic
+        early_diagnostic=$(python3 /root/m10-amd64/diagnostics.py filter "$log" 2>/dev/null || true)
+        if [[ -n "$early_diagnostic" ]]; then
+            printf '%s\n' "$early_diagnostic" >&2
+            category=m10_early_failure
+        fi
+    fi
     if [[ "$name" == m07_pull_held ]]; then
         local gate_diagnostic
         gate_diagnostic=$(grep -E '^M07_PULL_GATE_DIAG observed=(present|absent) host_docker=(wrapper|original|other|unmounted|unavailable) helper_docker=(wrapper|original|other|unmounted|unavailable) helper_gate=(visible|hidden|unavailable) phase=(downloading|succeeded|failed_safe|blocked|other|unavailable) checkpoint=(target_download_intent|serving_verified|other|unavailable) error=(none|download_failed|source_changed|other|unavailable)$' "$log" | tail -1 || true)

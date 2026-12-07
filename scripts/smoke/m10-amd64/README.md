@@ -27,6 +27,14 @@ with `PrivateTmp=true`; its original Docker binary copy is executable from
 namespace before starting the operation and verifies the original binary there
 after the helper restart.
 
+The early controller carries a private session cookie and bounded 300-second
+authorization expiry between its separate operation workdirs and the final
+operator Plan. The published server still checks the recent proof for each
+write; the harness renews it near expiry instead of spending the shared
+one-minute operator throttle budget on every step. If early restart checks fail,
+only a fixed stage and reason code leave the guest. The raw subprocess output,
+cookies, operation IDs and helper journal stay private.
+
 For both held one-offs, the PostgreSQL lock waiter must come from that exact
 container's inspected address on its shared database network. The assessment
 one-off must also run the verified published target image. An unrelated blocked

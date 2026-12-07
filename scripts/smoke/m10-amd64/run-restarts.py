@@ -17,7 +17,11 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from uuid import UUID
+
+from authorization import MARKER, handoff as handoff_authorization
+from diagnostics import STAGES as EARLY_STAGES, marker as early_failure_marker
 
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
 OPERATOR = Path('/root/m01-amd64/m01-patch-operator.py')
@@ -32,6 +36,13 @@ REAL = Path('/usr/local/bin/wayfindr-m10-docker-original')
 WRAPPER = Path('/root/m10-amd64/docker-migration-wrapper.sh')
 UUID_PATTERN = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z')
 HEX = re.compile(r'[0-9a-f]{64}\Z')
+EARLY_STAGE = 'setup'
+
+
+def early_stage(name):
+    global EARLY_STAGE
+    require(name in EARLY_STAGES, 'early_stage_invalid')
+    EARLY_STAGE = name
 
 
 def require(condition, reason):
@@ -89,15 +100,21 @@ def operator_dir(name):
     root = PROOF / 'operator'
     work = root / name
     work.mkdir(mode=0o700)
-    for file in ('password.txt', 'cookies.txt'):
+    files = ['password.txt', 'cookies.txt']
+    if (root / MARKER).exists():
+        files.append(MARKER)
+    for file in files:
         shutil.copyfile(root / file, work / file)
         (work / file).chmod(0o600)
     return work
 
 
 def operator(action, work, *, check=True):
-    return command(['python3', str(OPERATOR), action, '--base', ORIGIN, '--work', str(work)],
-                   timeout=360, check=check)
+    result = command(['python3', str(OPERATOR), action, '--base', ORIGIN, '--work', str(work)],
+                     timeout=360, check=check)
+    if result.returncode == 0 and work != PROOF / 'operator':
+        handoff_authorization(work, PROOF / 'operator')
+    return result
 
 
 def installation_id():
@@ -420,6 +437,7 @@ def safe_source():
 
 
 def early():
+    early_stage('preparation_plan')
     PRIVATE.mkdir(mode=0o700, exist_ok=False)
     prep = operator_dir('preparation')
     process = subprocess.Popen(['python3', str(OPERATOR), 'plan', '--base', ORIGIN,
@@ -432,8 +450,11 @@ def early():
     require((prep / 'operation-id.txt').exists(), 'preparation_operation_missing')
     prep_id = (prep / 'operation-id.txt').read_text()
     require(valid_uuid(prep_id), 'preparation_operation_invalid')
+    early_stage('preparation_interrupt')
     preparation = interrupt(prep_id, 'prepare_started', 'preparation')
+    early_stage('preparation_reconcile')
     process.wait(timeout=30)
+    handoff_authorization(prep, PROOF / 'operator')
     require(preparation['phase_after'] == 'reconciliation_required' and
             preparation['mutation_started_at_interruption'] is False and
             preparation['plan_id'] is None, 'preparation_restart_unverified')
@@ -455,6 +476,7 @@ def early():
                        source_data_verified=True, explicit_reconcile=True)
     write('m10-preparation.json', preparation)
 
+    early_stage('pre_migration_plan')
     pre = operator_dir('pre_migration')
     operator('plan', pre)
     pre_id = (pre / 'operation-id.txt').read_text()
@@ -475,7 +497,9 @@ def early():
     watcher = threading.Thread(target=wait_for_archive, daemon=True)
     watcher.start()
     try:
+        early_stage('pre_migration_start')
         operator('start', pre)
+        early_stage('pre_migration_assessment')
         watcher.join(timeout=390)
         require(not watcher.is_alive() and not errors and lock.started, 'pre_migration_lock_not_ready')
         wait_status(pre_id, lambda value: value['operation']['checkpoint'] == 'data_protected', seconds=90)
@@ -489,6 +513,7 @@ def early():
             time.sleep(0.2)
         else:
             raise RuntimeError('assessment_lock_wait_unverified')
+        early_stage('pre_migration_interrupt')
         pre_migration = interrupt(pre_id, 'data_protected', 'pre_migration')
         require(pre_migration['phase_after'] == 'recovery_required' and
                 pre_migration['mutation_started_at_interruption'] is False and
@@ -502,6 +527,7 @@ def early():
         archive_preserved(pre_id, pre_migration['archive_sha256'])
     finally:
         lock.release()
+    early_stage('pre_migration_recovery')
     assessed = wait_oneoff('apply-assess', pre_id, running=False)
     require(assessed['id'] == running_oneoff['id'] and
             assessed['exit_code'] == 0 and assessed['restart_count'] == 0, 'assessment_oneoff_unverified')
@@ -638,6 +664,11 @@ if __name__ == '__main__':
     require(os.geteuid() == 0 and len(sys.argv) == 2 and sys.argv[1] in {'early', 'migration'},
             'usage: run-restarts.py early|migration')
     if sys.argv[1] == 'early':
-        early()
+        try:
+            early()
+        except Exception as failure:
+            traceback.print_exc(file=sys.stderr)
+            print(early_failure_marker(EARLY_STAGE, failure), file=sys.stderr, flush=True)
+            raise SystemExit(1)
     else:
         migration()
