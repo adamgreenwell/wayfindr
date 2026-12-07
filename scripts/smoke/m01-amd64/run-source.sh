@@ -103,6 +103,20 @@ PY
             grep -E '^M08_SERVICE_ROLE (web|queue|backup-queue|scheduler|reverb) (compose_unavailable|missing|multiple|id_malformed|inspect_unavailable|inspect_invalid|id_mismatch|project_mismatch|service_mismatch|running_invalid|image_invalid|valid_running|valid_stopped)$' \
                 <<<"$role_diagnostics" >&2 || true
         fi
+        if [[ "$name" == observer_plan &&
+              ( ${release_span:-} == disk || ${release_span:-} == backup ) &&
+              "$category" == service_identity_unknown ]]; then
+            local m06_role_diagnostics
+            m06_role_diagnostics=$(python3 /root/m06-amd64/diagnose-service-identity.py "$release_span" 2>/dev/null || true)
+            grep -E '^M06_SERVICE_ROLE (web|queue|backup-queue|scheduler|reverb) (regular_unavailable|regular_none|regular_multiple|regular_one_source_running|regular_one_other) (oneoff_unavailable|oneoff_none|oneoff_multiple|oneoff_one_expected_backup_exited_zero|oneoff_one_expected_backup_exited_nonzero|oneoff_one_other)$' \
+                <<<"$m06_role_diagnostics" >&2 || true
+        fi
+    fi
+    if [[ "$name" == origin_preflight ]]; then
+        # The full probe log remains on the guest. Export only a fixed stage
+        # and exit status so a failed disposable VM can be diagnosed safely.
+        grep -E '^M01_PREFLIGHT_STAGE (release_config|source_identity|host_tls|source_service_identity|source_php_tls|source_wss|target_cache_state|target_php_tls|final_receipt) exit=[1-9][0-9]{0,2}$' \
+            "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
@@ -147,6 +161,12 @@ PY
     if [[ "$name" == m08_final ]]; then
         grep -E '^M08_FINAL_REASON (status|operation_state|apply|protection|gate_release|writer_order|archive_files|backup_state|backup_order|timeout_history|writer_rows|fixture|projection|receipt_write)$' "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m12_interrupted_migration ]]; then
+        # The traceback and Docker output stay on the guest. Export one fixed
+        # stage/reason pair after this step has already failed.
+        grep -E '^M12_DIAG stage=(preflight|postgres_probe|gate_arm|operator_start|gate_wait|held_state|archive_intent|relation_lock|oneoff_wait|helper_interrupt|post_interrupt|cleanup|migration_settle|explicit_recovery|final_receipt) reason=(operation_identity|published_pair_identity|postgres_identity|docker_gate_preflight|docker_already_mounted|docker_copy_ownership|docker_copy_mismatch|docker_gate_not_mounted|helper_pid_invalid|helper_docker_visibility_unverified|helper_gate_restart_failed|helper_docker_gate_not_visible|migration_call_not_observed|migration_call_not_held|command_failed_docker|command_failed_mount|command_failed_mountpoint|command_failed_nsenter|command_failed_systemctl|command_failed_python3|command_failed_umount|command_timeout|unexpected_error|other)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"
 }
@@ -173,7 +193,7 @@ fi
 run_step origin_preflight bash "$harness/verify-preflight-patch.sh"
 run_step helper_enrollment bash "$harness/provision-helper.sh"
 helper_args=(--helper-release "$source_tag")
-if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 ]]; then
+if [[ $release_span == skipped || $release_span == identity || $release_span == restart || $release_span == long || $release_span == reboot || $release_span == migration || $release_span == m14 || $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
     run_step helper_upgrade bash "$harness/upgrade-helper-skipped.sh"
     helper_args=(--helper-release "$target_tag" --helper-upgrade-transaction "$(cat "$proof/helper-upgrade-transaction")")
 fi
@@ -294,10 +314,18 @@ else
         watcher=$!
         trap 'kill "$watcher" 2>/dev/null || true' EXIT
     fi
+    if [[ $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
+        run_step m13_arm python3 /root/m13-amd64/fault.py arm "$operation" "$release_span"
+    fi
     if [[ $release_span == network ]]; then
         run_step browser_disconnect python3 /root/m09-amd64/browser-network.py disconnect --base "$origin" --work "$proof/operator"
     else
         run_step operator_start python3 "$harness/m01-patch-operator.py" start --base "$origin" --work "$proof/operator"
+    fi
+    if [[ $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
+        run_step m13_held python3 /root/m13-amd64/fault.py held "$operation" "$release_span"
+        run_step m13_repair python3 /root/m13-amd64/fault.py repair "$operation" "$release_span"
+        run_step m13_recover /usr/local/bin/wayfindr-updater recover-apply --operation "$operation"
     fi
     if [[ $release_span == reboot ]]; then
         if ! wait "$watcher"; then
@@ -362,11 +390,15 @@ if [[ $release_span == m14 ]]; then
     run_step m14_browser_auth_updated python3 /root/m14-amd64/browser-auth.py \
         updated_source --base "$origin"
 fi
-if [[ $release_span == network ]]; then
+if [[ $release_span == network || $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
     run_step updated_wss bash "$harness/verify-restored-wss.sh" updated_source
 fi
 run_step snapshot_after python3 "$harness/collect-stage.py" after
 run_step source_projection python3 "$harness/collect-source-evidence.py" "$operation"
+if [[ $release_span == stale || $release_span == origin || $release_span == realtime ]]; then
+    run_step m13_broadcast_auth python3 /root/m13-amd64/verify-broadcast-auth.py "$operation"
+    run_step m13_recovered python3 /root/m13-amd64/fault.py recovered "$operation" "$release_span"
+fi
 if [[ $release_span == m14 ]]; then
     run_step m14_final python3 /root/m14-amd64/final-check.py "$operation"
 fi
