@@ -3,6 +3,11 @@ name: M07 AMD64 duplicate and conflicting request qualification
 on:
   workflow_dispatch:
     inputs:
+      store:
+        description: Docker image store to exercise
+        type: choice
+        options: [both, classic, containerd]
+        default: both
       kind:
         description: Request cases to exercise
         type: choice
@@ -22,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        store: [classic, containerd]
+        store: ${{ fromJSON(inputs.store == 'classic' && '["classic"]' || inputs.store == 'containerd' && '["containerd"]' || '["classic","containerd"]') }}
         kind: ${{ fromJSON(inputs.kind == 'conflict' && '["conflict"]' || '["duplicate","conflict"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
