@@ -11,6 +11,7 @@ import subprocess
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
 GATE = Path('/run/wayfindr-updater/m07-pull-gate')
 DOCKER = Path('/usr/bin/docker')
+ORIGINAL = Path('/usr/local/lib/wayfindr-updater/m07-docker-original')
 WRAPPER = Path('/root/m07-amd64/docker-pull-wrapper.sh')
 OPERATION = PROOF / 'operator/operation-id.txt'
 HELPER = '/usr/local/bin/wayfindr-updater'
@@ -99,7 +100,7 @@ def helper_probe(pid: str, argv: list[str]) -> subprocess.CompletedProcess | Non
 
 def collect() -> str:
     wrapper_sha = sha(WRAPPER)
-    original_sha = sha(GATE / 'docker-original')
+    original_sha = sha(ORIGINAL)
     host_mount = command(['mountpoint', '-q', str(DOCKER)]).returncode == 0
     host_docker = classify_docker(sha(DOCKER), wrapper_sha, original_sha,
                                     mounted=host_mount)

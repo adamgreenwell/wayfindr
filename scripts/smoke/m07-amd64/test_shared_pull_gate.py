@@ -20,6 +20,8 @@ spec.loader.exec_module(preflight)
 class SharedPullGateTests(unittest.TestCase):
     def test_gate_uses_service_visible_runtime_directory_before_start(self):
         self.assertEqual(preflight.GATE, Path('/run/wayfindr-updater/m07-pull-gate'))
+        self.assertEqual(preflight.ORIGINAL,
+                         Path('/usr/local/lib/wayfindr-updater/m07-docker-original'))
         unit = (ROOT / 'docker/self-hosting/wayfindr-updater.service').read_text()
         self.assertIn('PrivateTmp=true', unit)
         self.assertIn('RuntimeDirectory=wayfindr-updater', unit)
@@ -28,6 +30,9 @@ class SharedPullGateTests(unittest.TestCase):
         source = (ROOT / 'scripts/smoke/m01-amd64/run-source.sh').read_text()
         self.assertIn('gate=/run/wayfindr-updater/m07-pull-gate', gate_script)
         self.assertIn('gate=/run/wayfindr-updater/m07-pull-gate', wrapper)
+        self.assertIn('original=/usr/local/lib/wayfindr-updater/m07-docker-original',
+                      gate_script)
+        self.assertIn('real=/usr/local/lib/wayfindr-updater/m07-docker-original', wrapper)
         self.assertLess(gate_script.index('mount --bind'),
                         gate_script.index('python3 /root/m07-amd64/verify-pull-gate.py'))
         self.assertLess(source.index('run_step m07_arm_pull'),
@@ -39,7 +44,9 @@ class SharedPullGateTests(unittest.TestCase):
         gate.chmod(0o700)
         expected = (b'ghcr.io/adamgreenwell/wayfindr@sha256:' + b'a' * 64 + b'\n')
         (gate / 'expected-ref').write_bytes(expected)
-        original = gate / 'docker-original'
+        code = root / 'code'
+        code.mkdir(mode=0o755)
+        original = code / 'm07-docker-original'
         original.write_bytes(b'original-docker-binary')
         original.chmod(0o500)
         wrapper = root / 'wrapper'
@@ -55,6 +62,7 @@ class SharedPullGateTests(unittest.TestCase):
                 self.assertEqual(args[0], 'cat')
                 return subprocess.CompletedProcess(args, 1, b'')
             with (mock.patch.object(preflight, 'GATE', gate),
+                  mock.patch.object(preflight, 'ORIGINAL', original),
                   mock.patch.object(preflight, 'WRAPPER', wrapper),
                   mock.patch.object(preflight, 'DOCKER', docker),
                   mock.patch.object(preflight, 'helper_pid', return_value='123'),
@@ -81,6 +89,7 @@ class SharedPullGateTests(unittest.TestCase):
                     return subprocess.CompletedProcess(args, 0, b'')
                 raise AssertionError(args)
             with (mock.patch.object(preflight, 'GATE', gate),
+                  mock.patch.object(preflight, 'ORIGINAL', original),
                   mock.patch.object(preflight, 'WRAPPER', wrapper),
                   mock.patch.object(preflight, 'DOCKER', docker),
                   mock.patch.object(preflight, 'helper_pid', return_value='123'),
@@ -88,6 +97,18 @@ class SharedPullGateTests(unittest.TestCase):
                 preflight.verify()
             self.assertIn((str(original), '--version'), observed)
             self.assertIn(('test', '-w', str(gate)), observed)
+
+    def test_writable_original_refuses_start(self):
+        with tempfile.TemporaryDirectory() as directory:
+            gate, _, original, wrapper, docker = self.fixture(Path(directory))
+            original.chmod(0o700)
+            with (mock.patch.object(preflight, 'GATE', gate),
+                  mock.patch.object(preflight, 'ORIGINAL', original),
+                  mock.patch.object(preflight, 'WRAPPER', wrapper),
+                  mock.patch.object(preflight, 'DOCKER', docker)):
+                with self.assertRaises(preflight.GatePreflightError) as error:
+                    preflight.verify()
+            self.assertEqual(error.exception.code, 'original_binary')
 
     def test_public_marker_filter_rejects_private_details(self):
         source = (ROOT / 'scripts/smoke/m01-amd64/run-source.sh').read_text()

@@ -8,6 +8,7 @@ umask 077
 proof=/var/tmp/wayfindr-m01-proof
 gate=/run/wayfindr-updater/m07-pull-gate
 docker=/usr/bin/docker
+original=/usr/local/lib/wayfindr-updater/m07-docker-original
 operation=$(cat "$proof/operator/operation-id.txt")
 [[ $operation =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
 
@@ -32,9 +33,12 @@ case ${1:-} in
         [[ -f $docker && -x $docker && ! -L $docker ]]
         ! mountpoint -q "$docker"
         [[ ! -e $gate ]]
+        [[ ! -e $original && ! -L $original ]]
         install -d -m 0700 "$gate"
-        install -m 0500 "$docker" "$gate/docker-original"
-        [[ $(sha256sum "$docker" | cut -d' ' -f1) == "$(sha256sum "$gate/docker-original" | cut -d' ' -f1)" ]]
+        # The helper executes this byte-matched copy from its existing code
+        # directory; the runtime directory retains only gate control files.
+        install -o 0 -g 0 -m 0500 "$docker" "$original"
+        [[ $(sha256sum "$docker" | cut -d' ' -f1) == "$(sha256sum "$original" | cut -d' ' -f1)" ]]
         printf 'ghcr.io/adamgreenwell/wayfindr@%s\n' "$2" >"$gate/expected-ref"
         mount --bind /root/m07-amd64/docker-pull-wrapper.sh "$docker"
         mountpoint -q "$docker"
@@ -74,7 +78,7 @@ case ${1:-} in
         [[ $(cat "$gate/released") == "$(cat "$gate/expected-ref")" ]]
         umount "$docker"
         ! mountpoint -q "$docker"
-        original_sha=$(sha256sum "$gate/docker-original" | cut -d' ' -f1)
+        original_sha=$(sha256sum "$original" | cut -d' ' -f1)
         [[ $(sha256sum "$docker" | cut -d' ' -f1) == "$original_sha" ]]
         python3 - "$proof/pull-gate.json" "$operation" "$(cat "$gate/expected-ref")" "$original_sha" <<'PY'
 import json
