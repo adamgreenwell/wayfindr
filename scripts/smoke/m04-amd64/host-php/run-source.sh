@@ -11,8 +11,18 @@ step() {
         printf 'M04 host source passed: %s\n' "$label"
     else
         printf 'M04 host source failed: %s\n' "$label" >&2
+        if [[ $label == plan_cli ]]; then
+            grep -aE '^(M04_HOST_PLAN_QUOTA metadata_rate_limited|M04_METADATA_WAIT (reset_unverified|budget_available|core_reset|retry_after|retry_permitted))$' \
+                "$HOST_PROOF/logs/$label.log" | tail -n 3 >&2 || true
+        fi
         return 1
     fi
+}
+
+plan_rate_limited() {
+    [[ $1 == 1 ]] &&
+        jq -e '.schema==1 and .status=="failed" and .reason=="metadata_rate_limited"' \
+            "$HOST_PROOF/plan-raw.json" >/dev/null 2>&1
 }
 
 cli_plan() {
@@ -23,13 +33,13 @@ cli_plan() {
     # The published planner is read-only and uses the anonymous GitHub budget.
     # Probe that budget as the same host user only after an explicit rate limit,
     # then allow one fresh Plan. The probe itself cannot prove owner refusal.
-    if [[ $code == 1 ]] &&
-        jq -e '.schema==1 and .status=="failed" and .reason=="metadata_rate_limited"' \
-            "$HOST_PROOF/plan-raw.json" >/dev/null 2>&1 &&
-        python3 /root/m04-amd64/metadata-reset.py --host-php; then
+    if plan_rate_limited "$code" && python3 /root/m04-amd64/metadata-reset.py --host-php; then
         code=0
         runuser -u www-data -- php8.4 artisan wayfindr:update-plan --ref=v1.7.2 --json \
             >"$HOST_PROOF/plan-raw.json" 2>"$HOST_PROOF/logs/plan-command.stderr" || code=$?
+    fi
+    if plan_rate_limited "$code"; then
+        printf 'M04_HOST_PLAN_QUOTA metadata_rate_limited\n' >&2
     fi
     [[ $code == 78 ]] || return 1
     jq -e --arg commit "$HOST_COMMIT" '
