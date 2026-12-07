@@ -302,6 +302,10 @@ copy_harness() {
     fi
   elif [[ $span == disk || $span == backup ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m06-amd64 evidence@127.0.0.1:m06-amd64
+    if [[ $span == backup ]]; then
+      # Stage the already-tested Laravel disk stream probe beside M06's wrapper.
+      scp "${scp_options[@]}" scripts/smoke/m03-amd64/probe-backup-s3-lib.php evidence@127.0.0.1:m06-amd64/probe-backup-s3-lib.php
+    fi
   elif [[ $span == network ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m09-amd64 evidence@127.0.0.1:m09-amd64
   elif [[ $span == restart ]]; then

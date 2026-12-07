@@ -64,6 +64,23 @@ The [containerd/backup run](https://github.com/adamgreenwell/wayfindr/actions/ru
 on exact main `55e1b2a5a9cce39dd93db001757f58224b8cb43a` stopped at the same
 stage and uploaded no artifact.
 
+The [fresh classic/backup run](https://github.com/adamgreenwell/wayfindr/actions/runs/47883465280)
+on exact main `a27f40521d869ce88bb2e51a1c15c576446a4d6e` passed the S3 gateway
+setup, observer adoption, metadata budget, and source-role gate. Its fixed
+`M06_ORDINARY_BACKUP_STAGE backup_command` marker locates exit 1 in the
+published ordinary backup command before the verifier copy, fault, or restore.
+The public marker identifies the step. The underlying cause is unknown. The
+published v1.7.0 and v1.7.1 images use identical backup command, service, and
+Laravel backup disk code.
+
+The dedicated M06 gateway setup now runs the M03-tested Laravel backup disk
+stream probe after the bucket check. It requires the exact M06 bucket, backup
+disk, measured gateway endpoint, path-style mode, and installation prefix,
+then writes, finds, reads back, and removes one fresh 4 KiB probe object.
+Public output contains only fixed verdicts. If the published backup command
+fails, the original guest log supplies a fixed `M06_BACKUP_REASON` code alongside
+the stage marker.
+
 The backup harness sets its guest files to owner-only permissions. After
 `docker cp`, the verifier copies are owned by root inside the web container,
 where the published PHP CLI runs as `wayfindr`. Both the ordinary and
