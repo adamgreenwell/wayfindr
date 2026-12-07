@@ -155,6 +155,10 @@ PY
         grep -E '^M12_DIAG stage=(preflight|postgres_probe|gate_arm|operator_start|gate_wait|held_state|archive_intent|relation_lock|oneoff_wait|helper_interrupt|post_interrupt|cleanup|migration_settle|explicit_recovery|final_receipt) reason=(operation_identity|published_pair_identity|postgres_identity|docker_gate_preflight|docker_already_mounted|docker_copy_ownership|docker_copy_mismatch|docker_gate_not_mounted|helper_pid_invalid|helper_docker_visibility_unverified|helper_gate_restart_failed|helper_docker_gate_not_visible|migration_call_not_observed|migration_call_not_held|command_failed_docker|command_failed_mount|command_failed_mountpoint|command_failed_nsenter|command_failed_systemctl|command_failed_python3|command_failed_umount|command_timeout|unexpected_error|other)$' \
             "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m06_capture_fault ]]; then
+        grep -E '^M06_CAPTURE_STAGE (inputs|proof_inputs|source_roles|source_snapshot|support_wss|fault_injection|ordinary_backups|operation_status|operation_identity|protection|apply|start_receipt|receipt_write)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"
 }
