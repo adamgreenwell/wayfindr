@@ -118,7 +118,8 @@ PY
         grep -E '^M01_PREFLIGHT_STAGE (release_config|source_identity|host_tls|source_service_identity|source_php_tls|source_wss|target_cache_state|target_php_tls|final_receipt) exit=[1-9][0-9]{0,2}$' \
             "$log" | tail -1 >&2 || true
     fi
-    if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ]]; then
+    if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ||
+          "$name" == m05_metadata_plan || "$name" == m05_pull_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
         local plan_state plan_step plan_http
         plan_state=$(grep -E '^M01_PLAN_STATE (accepted|preparing|blocked|reconciliation_required|unknown)/(accepted|prepare_started|plan_reported|unknown)/(prepare_failed|prepare_timeout|prepare_unavailable|prepare_output_invalid|prerequisites_unmet|identity_unverified|no_update_required|configuration_changed|execution_not_available|reconciliation_required|interrupted_prepare|other)$' "$log" | tail -1 || true)
@@ -132,6 +133,18 @@ PY
         if [[ -n "$plan_http" ]]; then
             printf '%s\n' "$plan_http" >&2
             category=plan_http_refused
+        fi
+    fi
+    if [[ "$name" == m05_roles_after_proxy ]]; then
+        # The strict role assertion still fails. A read-only guest probe emits
+        # only fixed role and Docker live-restore states for the next replay.
+        local role_diagnostics
+        role_diagnostics=$(python3 /root/m05-amd64/diagnose-source-roles.py 2>/dev/null || true)
+        grep -E '^M05_DOCKER_LIVE_RESTORE (enabled|disabled|unavailable|invalid)$' \
+            <<<"$role_diagnostics" | head -1 >&2 || true
+        if grep -E '^M05_ROLE_DIAG role=(all|web|queue|backup-queue|scheduler|reverb) reason=(reference_unavailable|diagnostic_unavailable|compose_unavailable|missing|id_malformed|id_changed|inspect_unavailable|inspect_invalid|image_mismatch|stopped|pid_invalid|process_unavailable|process_mismatch|valid_running)$' \
+            <<<"$role_diagnostics" | head -6 >&2; then
+            category=source_roles_unverified
         fi
     fi
     if [[ "$name" == identity_guidance ]]; then
