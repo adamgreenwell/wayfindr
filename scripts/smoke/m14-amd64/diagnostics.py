@@ -14,6 +14,11 @@ EXPECTED = {
 }
 CHECKS = frozenset({'setup', 'transport', 'status', 'body', 'reason',
                     'redirect', 'redaction', 'cache'})
+CSRF_PHASES = frozenset({'request', 'open', 'read', 'cookie_save',
+                         'cookie_mode', 'body_limit', 'token_parse'})
+CSRF_EXCEPTIONS = frozenset({'AssertionError', 'AttributeError',
+                             'FileNotFoundError', 'OSError', 'PermissionError',
+                             'RuntimeError', 'TypeError', 'ValueError'})
 
 
 def marker(case, check, actual=None):
@@ -26,3 +31,11 @@ def marker(case, check, actual=None):
                    if type(actual) is int and 100 <= actual <= 599 else 'other')
     return (f'M14_HTTP_DIAG case={case} check={check} '
             f'expected={expected_code} actual={actual_code}')
+
+
+def csrf_setup_marker(phase, failure):
+    """Expose only fixed request phase and exception class labels."""
+    safe_phase = phase if isinstance(phase, str) and phase in CSRF_PHASES else 'other'
+    name = type(failure).__name__
+    safe_name = name if name in CSRF_EXCEPTIONS else 'Other'
+    return f'M14_CSRF_SETUP phase={safe_phase} exception={safe_name}'

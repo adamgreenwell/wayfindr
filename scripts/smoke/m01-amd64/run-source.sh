@@ -125,7 +125,8 @@ PY
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ||
-          "$name" == m05_metadata_plan || "$name" == m05_pull_plan ]]; then
+          "$name" == m05_metadata_plan || "$name" == m05_pull_plan ||
+          "$name" == m15_old_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
         local plan_state plan_step plan_http
         plan_state=$(grep -E '^M01_PLAN_STATE (accepted|preparing|blocked|reconciliation_required|unknown)/(accepted|prepare_started|plan_reported|unknown)/(prepare_failed|prepare_timeout|prepare_unavailable|prepare_output_invalid|prerequisites_unmet|identity_unverified|no_update_required|configuration_changed|execution_not_available|reconciliation_required|interrupted_prepare|other)$' "$log" | tail -1 || true)
@@ -211,8 +212,10 @@ PY
     fi
     if [[ "$name" == m14_http_pre_plan ]]; then
         # The failed HTTP body and traceback stay guest-local. Export one
-        # strictly bounded case, check, and status category.
+        # strictly bounded case, check, status category, and setup class.
         grep -E '^M14_HTTP_DIAG case=(source_state|csrf|guest_status|no_reauthentication|missing_csrf|wrong_password|forbidden_plan_field|forbidden_actor|final_state|receipt) check=(setup|transport|status|body|reason|redirect|redaction|cache) expected=(none|200|401|419|422|428) actual=(none|other|[1-5][0-9]{2})$' \
+            "$log" | tail -1 >&2 || true
+        grep -E '^M14_CSRF_SETUP phase=(request|open|read|cookie_save|cookie_mode|body_limit|token_parse|other) exception=(AssertionError|AttributeError|FileNotFoundError|OSError|PermissionError|RuntimeError|TypeError|ValueError|Other)$' \
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m08_timeout_held ]]; then
