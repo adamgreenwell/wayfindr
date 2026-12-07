@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryFile
+from typing import Literal
 
 INSTALL = Path('/opt/wayfindr')
 STORE = Path('/root/m01-amd64/store')
@@ -103,11 +104,18 @@ def read_output(args, timeout=15):
     return raw
 
 
-def custody(operation, source_image_id):
+def custody(operation, source_image_id, *,
+            expected_helper_version: Literal['0.11.0', '0.11.1'] = '0.11.1'):
+    if expected_helper_version not in ('0.11.0', '0.11.1'):
+        raise ValueError('operation_custody_unverified')
     current = json.loads(read_output((UPDATER, 'status', '--operation', operation['operation_id'], '--json')))
     marker = (INSTALL / '.updater-enrolled').read_text().strip()
     binding = ('operation_id', 'request_id', 'release_tag', 'revision', 'executor_generation')
-    if (current['active_operation'] is not None or current['helper_version'] != '0.11.1'
+    if expected_helper_version == '0.11.0':
+        binding += ('executor_version',)
+        if operation.get('executor_version') != expected_helper_version:
+            raise ValueError('operation_custody_unverified')
+    if (current['active_operation'] is not None or current['helper_version'] != expected_helper_version
             or current['installation_id'] != marker or not UUID.fullmatch(marker)
             or current['generation'] != operation['executor_generation']
             or not failed_before_start(current['operation'])

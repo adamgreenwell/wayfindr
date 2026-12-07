@@ -388,7 +388,11 @@ copy_harness
 cat "$token_file" | guest_ssh 'sudo bash -c "set -C; umask 077; cat > /root/m01-amd64/github-api-token"'
 rm -f -- "$token_file"
 guest_ssh 'sudo test -s /root/m01-amd64/github-api-token'
-guest_ssh 'sudo bash /root/m01-amd64/run-source.sh'
+if [[ $span == m15 && $store == containerd ]]; then
+  guest_ssh 'sudo env WAYFINDR_M15_OLD_PLAN_DIAGNOSTIC=1 bash /root/m01-amd64/run-source.sh'
+else
+  guest_ssh 'sudo bash /root/m01-amd64/run-source.sh'
+fi
 if [[ $span == reboot ]]; then
   public_receipt m11-before-reboot.json
   source_boot_before=$(guest_ssh 'cat /proc/sys/kernel/random/boot_id')

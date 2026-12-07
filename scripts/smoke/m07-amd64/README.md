@@ -95,6 +95,18 @@ does not change the helper or retry the update.
 The operation ID, image reference, raw helper state and mount paths stay in the
 disposable guest.
 
+The [classic rerun](https://github.com/adamgreenwell/wayfindr/actions/runs/47828622839)
+on main `9d73f0975b46fb53c6a35ee0e935ae6d01d3374f` held the target pull,
+observed the authenticated conflict refusal and healthy
+source, and finished the accepted update through target verification. It
+then failed the final requests step before restore, with no public artifact
+or accepted cell. Its public log does not identify the failed assertion.
+The conflict final check now reads the host helper's status and history and
+inspects archive custody without loading operator cookies or reauthenticating.
+The authenticated conflict refusal and the duplicate lane's final Start replay
+still run as before. If the final host proof fails, the source runner exports
+only its fixed stage label.
+
 Only bounded JSON receipts are uploaded. Operator credentials, cookies, full
 helper state and the archive remain inside the disposable run. The workflow
 produces proposed schema-2 cases; no matrix cell is accepted until a main-only

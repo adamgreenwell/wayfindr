@@ -54,6 +54,9 @@ def require_m15_source(root: Path) -> tuple[Path, Path]:
 
 def materialize(root: Path, output: Path) -> None:
     source_m01, source_m15 = require_m15_source(root)
+    custody = root / "scripts/smoke/m13-amd64/plan_failure.py"
+    if not custody.is_file():
+        raise ValueError("M15 predecessor not merged: M15 Plan custody guard")
     if output.exists():
         raise FileExistsError(output)
     output.mkdir(mode=0o700, parents=True)
@@ -62,15 +65,18 @@ def materialize(root: Path, output: Path) -> None:
             target = output / label
             shutil.copytree(source, target, ignore=shutil.ignore_patterns(
                 "__pycache__", "*.pyc", "test_*.py", "run-two-vms.sh"))
-            for path in target.rglob("*"):
-                if not path.is_file() or path.suffix not in {".sh", ".py", ".php", ".json"}:
-                    continue
-                text = path.read_text()
-                text = (text.replace("amd64", "arm64")
-                            .replace("AMD64", "ARM64")
-                            .replace("x86_64", "aarch64")
-                            .replace(SEAWEED_AMD64, SEAWEED_ARM64))
-                path.write_text(text)
+        # The AMD64 runner stages this shared import separately. The ARM64
+        # runner gets all its guest scripts from this private projection.
+        shutil.copyfile(custody, output / "m15-arm64/plan_failure_custody.py")
+        for path in output.rglob("*"):
+            if not path.is_file() or path.suffix not in {".sh", ".py", ".php", ".json"}:
+                continue
+            text = path.read_text()
+            text = (text.replace("amd64", "arm64")
+                        .replace("AMD64", "ARM64")
+                        .replace("x86_64", "aarch64")
+                        .replace(SEAWEED_AMD64, SEAWEED_ARM64))
+            path.write_text(text)
         m01 = output / "m01-arm64"
         pairs_path = m01 / "release-pairs.json"
         pairs = json.loads(pairs_path.read_text())

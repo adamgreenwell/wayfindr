@@ -162,6 +162,9 @@ PY
             # Keep the newer Plan and old journal private; export one fixed code.
             python3 /root/m15-amd64/plan_failure.py filter "$log" 2>/dev/null || true
         fi
+        if [[ "$name" == m15_old_plan && ${WAYFINDR_M15_OLD_PLAN_DIAGNOSTIC:-} == 1 ]]; then
+            python3 /root/m15-amd64/plan_failure.py filter-old "$log" 2>/dev/null || true
+        fi
         if [[ "$name" == operator_plan &&
               ( ${release_span:-} == stale || ${release_span:-} == origin ||
                 ${release_span:-} == realtime ) ]]; then
@@ -236,6 +239,10 @@ PY
                 category=pull_gate_unheld
             fi
         fi
+    fi
+    if [[ "$name" == m07_final_requests ]]; then
+        grep -aE '^M07_FINAL_STAGE (inputs|initial_status|start_replay|terminal_status|terminal_proof|history|archive|receipt)$' \
+            "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == identity_guidance ]]; then
         grep -E '^M03_PLAN_DIAG (exit=[0-9]{1,3} status=(failed|identity_conflict|other|unreadable) reason=[a-z_]{1,60}|shape( status=(true|false) runtime=(true|false) recorded=(true|false) target=(true|false) managed=(true|false) blockers=(true|false) manual=(true|false)| unreadable))$' "$log" | tail -1 >&2 || true
