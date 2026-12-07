@@ -47,6 +47,62 @@ enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
+## Proposal — December 7, 2026 AMD64 M04 unsupported ownership
+
+Six Docker owner pairs completed in attempt 1 on exact main
+`376d2c5ffbb4e8098d7147b4684194aac8128423`. The host-PHP job failed before
+producing a complete pair, so that workflow's case assembly was skipped.
+The corrected host-only dispatch on exact main
+`03ddf283aa8c44b1e5fcf2214153db02c2168733` completed its source and restore
+pair and skipped hosted assembly.
+[Six Docker pairs](https://github.com/adamgreenwell/wayfindr/actions/runs/47841553358/attempts/1) ·
+[Corrected host-PHP pair](https://github.com/adamgreenwell/wayfindr/actions/runs/47857791691/job/146763398703)
+
+| Bounded receipt set | Artifact ID | ZIP SHA-256 |
+| --- | --- | --- |
+| External Docker, classic | [16069808736](https://github.com/adamgreenwell/wayfindr/actions/runs/47841553358/artifacts/16069808736) | `a541bffed0311b98bdf8817e84fe96edeb679cbd5e171f53cad4123d441c1253` |
+| External Docker, containerd | [16071230415](https://github.com/adamgreenwell/wayfindr/actions/runs/47841553358/artifacts/16071230415) | `2bafeef0978397b26cc3c488ff59b03a112334cf5bd1fa6363a932f39a19f326` |
+| Clean source build, classic | [16072727675](https://github.com/adamgreenwell/wayfindr/actions/runs/47841553358/artifacts/16072727675) | `ca2f89d5c7f243428edf1ab7b9dc73e9baf4e40518e8069ee4ebac8c7de5644a` |
+| Clean source build, containerd | [16068629931](https://github.com/adamgreenwell/wayfindr/actions/runs/47841553358/artifacts/16068629931) | `6c843fa4827259d6f689268f91259c95eaec96cb7397341ddb8d0c7363fcfe9a` |
+| Deployment platform, classic | [16070736455](https://github.com/adamgreenwell/wayfindr/actions/runs/47841553358/artifacts/16070736455) | `0bb64f81fafab153d12f4cf43daf3888127c826abe6c15270464ea170eea27c7` |
+| Deployment platform, containerd | [16071105976](https://github.com/adamgreenwell/wayfindr/actions/runs/47841553358/artifacts/16071105976) | `4bdc5e1a78b53684d4aedefd058e118d483bd877cbd15b41c9178e349976316a` |
+| Docker-free host PHP | [16078306514](https://github.com/adamgreenwell/wayfindr/actions/runs/47857791691/artifacts/16078306514) | `c57709acf33dcff3073cc46396b0b25f5be1dc452e837b620fceb9b5a7e646fb` |
+
+The unmodified builder from `03ddf283` assembled both schema-2 cases locally
+from the seven complete receipt sets. Fourteen distinct AMD64 VMs cover the
+seven source and independent restore pairs. Each case uses three Docker owner
+pairs on its own store and shares the same Docker-free host-PHP pair. A second
+local build matched both reports after accounting for the generated report IDs. This
+follows the ARM64/classic evidence's reuse of the independently restored
+host-PHP pair from the ARM64/containerd case. [ARM64 precedent #1288](https://github.com/adamgreenwell/wayfindr/pull/1288)
+
+| Locally assembled case | SHA-256 |
+| --- | --- |
+| [AMD64/classic schema-2 case](2026-12-07-m04-ownership-amd64-classic-schema2.json) | `6e2eb801eeb474bdd0187972b4efcee32e589c936107149f463c3f78c44f680b` |
+| [AMD64/containerd schema-2 case](2026-12-07-m04-ownership-amd64-containerd-schema2.json) | `4cefa0c540121ebccb94932711ddc642fa25ba23a693651866e6913cd1c01721` |
+
+All owners kept managed eligibility and execution disabled, retained their
+manual guidance, and refused the authenticated operator Plan with HTTP 503
+and `installation_ineligible` before helper dispatch. The host-PHP CLI returned
+`update_available` with exit `0` for the published release review. Its
+ownership and runtime blockers were present, no helper was enrolled, and snapshots
+matched before and after both Plans. The source build recorded `1.7.1-dev`
+with the verified public source commit and kept release identity unverified
+on restore. The v1.7.1 and v1.7.2 published references establish the release
+pair for the refusal checks. The managed-action observations end at Plan refusal.
+
+Each pair matched the ordinary backup's local and remote bytes, replayed
+post-archive erasure on a distinct restore VM, and verified nine invariants,
+original TLS and proxy, and runtime services after a cold boot changed the
+boot ID. The Docker owners also verified private WSS. The host-PHP guest
+remained Docker-free, with PHP-FPM, PostgreSQL, Redis, Caddy, and signed HTTPS
+verified after cold boot. Both validators exited `2` with one
+`unsupported_ownership` case each and only the four expected matrix-wide gaps.
+
+The two cells are proposed pending formal evidence acceptance and five green
+checks on the evidence change's exact merged-main commit. The accepted matrix
+remains **68/100**, and managed updates remain unqualified for production.
+
 ## Historical proposal — December 7, 2026 AMD64/classic M13 stale services
 
 On exact main `9a6cad6176d58c4610078e65e10c50c0a0a69655`, the classic KVM
