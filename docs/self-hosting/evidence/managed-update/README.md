@@ -99,6 +99,53 @@ only `image_store_matrix_unverified`, `qualification_limited`,
 at capture. This cell awaits evidence promotion and five green checks on its
 exact merged-main commit. Managed updates remain unqualified for production.
 
+## Proposal — December 7, 2026 AMD64/containerd M06 backup failure
+
+The hosted KVM job on exact main `2cbf1a40bb70c26b04362963bd400f294362e080`
+completed the backup-gateway fault, a separate clean update, and an independent
+ordinary restore with a changed-boot-ID cold boot. Artifact `16096162446`
+contains 28 bounded JSON receipts. Its ZIP SHA-256 is
+`c486a506252f66207c9f0abddc560d604bab8e062e4b916722fc7632a673ef4b`.
+The two files below match the hosted upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47895389304/job/146896445394) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47895389304/artifacts/16096162446)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m06-backup-failure-amd64-containerd-schema2.json) | `f25aaf0901391c217242b1735233eb4fdb856be3e922bbd896e1777ab54942d5` |
+| [Bounded run report](2026-12-07-m06-backup-failure-amd64-containerd-run-detail.json) | `06815eef6c60cc672fdd14c6674cb2d9fef0afd4daea96521a342d40db39b8a1` |
+
+Docker 29.1.3 used containerd in both fresh guests. The case binds published
+v1.7.0 (`4b9c621da22c8528173fb585d324ba4afd958f19`) and v1.7.1
+(`c47a3d6f342d4ba98c11b1e7353942320b45f0ec`) through their OCI indexes and
+AMD64 platform manifests. The installed helper remained 0.11.0. An ordinary
+source backup verified exact offsite bytes before the dedicated backup S3
+gateway stopped. The separate attachment gateway stayed active, and direct
+backup transport was denied. The faulted Start ended
+`failed_safe / previous_serving_verified` with `backup_failed` before mutation,
+migration, configuration commit, or creation of a protective archive.
+The five source roles, nine invariants, signed HTTPS, private WSS, and support
+passed through the refusal. After fault clearance, a second ordinary backup
+verified exact offsite bytes, and cleanup removed only the fault operation's
+exited backup container while preserving custody and source roles.
+
+A separate clean operation reached `succeeded / serving_verified`, and its
+offsite copy matched the retained protective archive byte for byte. A distinct
+empty VM restored the exact source archive, replayed the erasure ledger, and
+verified the nine invariants, original TLS and proxy, five source roles,
+private WSS, and support. A cold boot changed its boot ID and passed the
+postboot role, Caddy, HTTPS, and S3 checks. The report binds the private
+handoff by digest. The pinned builder reproduced the hosted case with its
+captured assembly timestamp.
+
+The local validator recognized one `backup_failure` case and exited `2` with
+only `image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified`, and `scenario_missing`. The immutable report retains
+`evidence_review_pending: true`, `managed_update_cases_added: 0`, and
+`full_matrix_complete: false`. The published accepted checkpoint was **78/100**
+at capture. This cell awaits evidence promotion and five green checks on its
+exact merged-main commit. Managed updates remain unqualified for production.
+
 ## Proposal — December 7, 2026 AMD64/classic M05 metadata and pull failures
 
 The hosted KVM job on exact main `a27f40521d869ce88bb2e51a1c15c576446a4d6e`
