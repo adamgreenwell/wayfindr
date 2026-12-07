@@ -36,6 +36,26 @@ class M05CollectAfterProxyTest(unittest.TestCase):
                                 for command, check, timeout in calls))
             self.assertEqual(pauses, [COLLECT.DELAY_SECONDS])
 
+    def test_post_clear_visibility_miss_then_exact_role_receipt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            receipt = Path(directory) / 'source-roles-after_pull.json'
+            calls, pauses = [], []
+
+            def run(command, *, check, timeout):
+                calls.append((command, check, timeout))
+                if len(calls) == 2:
+                    roles = {role: str(index + 1) * 64 for index, role in enumerate(
+                        ('web', 'queue', 'backup-queue', 'scheduler', 'reverb'))}
+                    receipt.write_text(json.dumps({'stage': 'after_pull', 'roles': roles}) + '\n')
+                    return subprocess.CompletedProcess(command, 0)
+                return subprocess.CompletedProcess(command, 1)
+
+            self.assertTrue(COLLECT.collect(run, pauses.append, receipt, 'after_pull'))
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(all(command[-1] == 'after_pull' and not check and timeout == 15
+                                for command, check, timeout in calls))
+            self.assertEqual(pauses, [COLLECT.DELAY_SECONDS])
+
     def test_permanent_failure_never_creates_or_accepts_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
             receipt = Path(directory) / 'source-roles-after_proxy.json'

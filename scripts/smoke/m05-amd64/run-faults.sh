@@ -54,7 +54,7 @@ done
 [[ $pull_terminal == true ]]
 run_step m05_target_uncached_after_failed_start bash "$m05/docker-proxy.sh" after_start "$pull_operation"
 run_step m05_pull_proxy_clear bash "$m05/docker-proxy.sh" clear
-run_step m05_roles_after_pull python3 "$m05/collect-source-roles.py" after_pull
+run_step m05_roles_after_pull python3 "$m05/collect-after-proxy.py" after_pull
 run_step m05_fixture_after_pull docker exec -w /app/apps/server "$web" \
     php /tmp/m01-verify.php after_pull
 run_step m05_snapshot_after_pull python3 "$harness/collect-stage.py" after_pull
