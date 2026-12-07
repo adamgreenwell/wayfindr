@@ -91,7 +91,7 @@ def call(path, body=None, csrf=None, form=False):
         except (TypeError, ValueError):
             reason = None
             print(path, error.code, flush=True)
-        if args.action in {"plan", "metadata"}:
+        if args.action in {"plan", "metadata", "start"}:
             path_name = {
                 "/operator/updates/console": "console",
                 "/operator/updates/reauthenticate": "reauthenticate",
@@ -101,6 +101,9 @@ def call(path, body=None, csrf=None, form=False):
             if path_name is None and re.fullmatch(
                     r"/operator/updates/[0-9a-f-]{36}/review", path):
                 path_name = "review"
+            if args.action == "start" and path_name is None and re.fullmatch(
+                    r"/operator/updates/[0-9a-f-]{36}/start", path):
+                path_name = "submit"
             if path_name is None and path.startswith("/operator/updates/status?"):
                 path_name = "status"
             if path_name is not None:
@@ -111,10 +114,11 @@ def call(path, body=None, csrf=None, form=False):
                     "installation_ineligible", "managed_update_busy",
                     "metadata_rate_limited", "metadata_unavailable",
                     "operation_already_active", "reauthentication_required",
-                    "plan_not_ready", "identity_unverified",
+                    "plan_not_ready", "stale_plan", "identity_unverified",
                     "configuration_changed", "execution_not_available",
                 } else "other"
-                print(f"M01_PLAN_HTTP {path_name}/{status}/{reason}", flush=True)
+                marker = "M01_START_HTTP" if args.action == "start" else "M01_PLAN_HTTP"
+                print(f"{marker} {path_name}/{status}/{reason}", flush=True)
         raise
     cookies.save(ignore_discard=True, ignore_expires=True)
     (work / "cookies.txt").chmod(0o600)
@@ -280,11 +284,14 @@ elif args.action == "start":
     operation_id = (work / "operation-id.txt").read_text()
     plan_id = (work / "plan-id.txt").read_text()
     assert not (work / "start-request-id.txt").exists()
+    print("M01_START_STEP console", flush=True)
     token = csrf()
+    print("M01_START_STEP reauthenticate", flush=True)
     if span == 'restart':
         authorize_m10(token)
     else:
         reauthenticate(token)
+    print("M01_START_STEP review", flush=True)
     _, raw = call("/operator/updates/" + operation_id + "/review")
     review = json.loads(raw)["review"]
     assert json.loads(raw)["execution_available"] is True
@@ -292,8 +299,10 @@ elif args.action == "start":
     assert review["release_requirements"]["migration_blocked"] is False
     request_id = str(uuid4())
     save("start-request-id.txt", request_id)  # Durable intent before one POST.
+    print("M01_START_STEP submit", flush=True)
     _, raw = call("/operator/updates/" + operation_id + "/start",
                   {"request_id": request_id, "plan_id": plan_id}, token)
+    print("M01_START_STEP settle", flush=True)
     save("start-response.json", json.loads(raw))
     snapshot_after_start = json.loads(raw)["snapshot"]
     operation = snapshot_after_start["operation"]

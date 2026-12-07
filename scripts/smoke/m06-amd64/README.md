@@ -16,6 +16,12 @@ The [first four-job run](https://github.com/adamgreenwell/wayfindr/actions/runs/
 stopped each job at `operator_start (rate_limited)` after fault capture. It
 published no case, and the bounded marker does not identify an HTTP status.
 Those failed operations are not retried; a selected dispatch starts a fresh VM.
+The [single classic/disk canary](https://github.com/adamgreenwell/wayfindr/actions/runs/47755407429)
+also stopped at clean `operator_start (rate_limited)` after fault capture,
+one-off cleanup, and a separate clean Plan. It uploaded no public artifact.
+The Start diagnostic now exposes only a fixed step, HTTP status, and refusal
+reason when a future fresh run fails; the original canary's private log did
+not establish which request was limited.
 
 The disk drill mounts a measured 16 MiB tmpfs only over helper protective
 custody after a reviewed Plan. The backup drill proves an ordinary offsite
