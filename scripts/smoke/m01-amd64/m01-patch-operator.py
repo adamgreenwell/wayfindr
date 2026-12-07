@@ -27,6 +27,9 @@ if span == 'restart':
     sys.path.insert(0, '/root/m10-amd64')
     from authorization import ensure_recent as ensure_m10_authorization
     from plan_failure import diagnose as diagnose_m10_plan_failure
+if span in {'stale', 'origin', 'realtime'}:
+    sys.path.insert(0, '/root/m13-amd64')
+    from plan_failure import diagnose as diagnose_m13_plan_failure
 if span == 'duplicate':
     sys.path.insert(0, '/root/m07-amd64')
     from authorization import ensure_recent as ensure_m07_authorization
@@ -268,6 +271,11 @@ elif args.action in {"plan", "metadata"}:
             emit_plan_state(operation)
             if span == 'restart' and work == Path('/var/tmp/wayfindr-m01-proof/operator/pre_migration'):
                 marker = diagnose_m10_plan_failure(operation, pair['target_tag'], pair['source_amd64_config'])
+                if marker is not None:
+                    print(f"M01_PLAN_PROBE {marker}", flush=True)
+            if (span in {'stale', 'origin', 'realtime'}
+                    and work == Path('/var/tmp/wayfindr-m01-proof/operator')):
+                marker = diagnose_m13_plan_failure(operation, pair['target_tag'], pair['source_amd64_config'])
                 if marker is not None:
                     print(f"M01_PLAN_PROBE {marker}", flush=True)
             raise RuntimeError("Plan settled in an unexpected state")

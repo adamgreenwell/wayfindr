@@ -144,6 +144,14 @@ PY
             printf '%s\n' "$plan_http" >&2
             category=plan_http_refused
         fi
+        if [[ "$name" == operator_plan &&
+              ( ${release_span:-} == stale || ${release_span:-} == origin ||
+                ${release_span:-} == realtime ) ]]; then
+            # A failed M13 preparation may hide the public-metadata reason.
+            # The guest classifier checks operation custody around one
+            # read-only published CLI Plan; only its fixed code leaves here.
+            python3 /root/m13-amd64/plan_failure.py filter "$log" 2>/dev/null || true
+        fi
     fi
     if [[ "$name" == operator_start || "$name" == m06_fault_start ]]; then
         # The request ID, URL, body, and private response remain on the guest.
