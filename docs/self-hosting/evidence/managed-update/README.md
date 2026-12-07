@@ -57,8 +57,10 @@ After a synthetic erasure, a separate fresh, empty containerd VM ordinarily
 restored that exact source archive, SHA-256
 `93232780d1f4855b9d9decba461fa8ac3388aaf2ac0e5e308ff2210d87499fe6`.
 The source and restore machine IDs differ; the restore boot ID changed after
-reboot. Nine source-matched invariants, five source roles, original TLS and
-private WSS, S3 readiness, and support passed after the cold boot. The local
+reboot. Before reboot, the restored source passed nine source-matched
+invariants, five source roles, original TLS, private WSS, and support. The
+postboot check separately verified five running roles, Caddy, S3 readiness,
+HTTPS with the original TLS leaf, and all nine invariants. The local
 `helper_restart` validator issues are empty. The full validator remains
 unqualified for missing matrix coverage and a separate `vm_reboot` case.
 

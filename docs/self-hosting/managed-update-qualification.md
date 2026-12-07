@@ -51,8 +51,10 @@ Preparation reconciled to blocked without mutation; protected pre-migration
 recovered to the original serving source; and the migration one-off recovered
 the same operation to a verified published target without a duplicate run.
 The exact source archive was restored on a different empty VM. Its cold boot
-changed the boot ID and preserved nine data invariants, source roles, TLS,
-private WSS, and support. The generated report records zero local case issues,
+changed the boot ID. Before reboot, the restore verified nine data invariants,
+source roles, original TLS, private WSS, and support. The postboot check
+verified five running roles, Caddy, S3 readiness, HTTPS with the original TLS
+leaf, and nine invariants. The generated report records zero local case issues,
 but preserves `evidence_review_pending: true`, `managed_update_cases_added: 0`,
 and `full_matrix_complete: false`. The target had no pending DDL; browser
 session broadcast authorization and independent non-author acceptance remain
