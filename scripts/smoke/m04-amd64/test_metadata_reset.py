@@ -54,6 +54,7 @@ class MetadataResetTests(unittest.TestCase):
     def test_unknown_budget_never_authorizes_a_retry(self):
         samples = [
             response(200),
+            response(200, 'X-RateLimit-Remaining: 3', 'Retry-After: 42'),
             response(403, 'X-RateLimit-Remaining: 1',
                      f'X-RateLimit-Reset: {NOW + 300}'),
             response(403, 'X-RateLimit-Remaining: 0'),
@@ -90,6 +91,24 @@ class MetadataResetTests(unittest.TestCase):
         sleep.assert_called_once_with(305)
         self.assertEqual(errors.getvalue().splitlines(),
                          ['M04_METADATA_WAIT core_reset',
+                          'M04_METADATA_WAIT retry_permitted'])
+
+    def test_host_php_probe_uses_same_guest_user_without_docker(self):
+        result = subprocess.CompletedProcess([], 0,
+            stdout=response(200, 'X-RateLimit-Remaining: 3'), stderr=b'private')
+        errors = io.StringIO()
+        with patch.object(MODULE.subprocess, 'run', return_value=result) as execute, \
+                patch.object(MODULE.time, 'sleep') as sleep, \
+                contextlib.redirect_stderr(errors):
+            self.assertEqual(MODULE.main('host-php'), 0)
+        command = execute.call_args.args[0]
+        self.assertEqual(command[:5], ['runuser', '-u', 'www-data', '--', 'curl'])
+        self.assertEqual(command[-1], MODULE.URL)
+        self.assertNotIn('docker', command)
+        self.assertNotIn('Authorization', ' '.join(command))
+        sleep.assert_not_called()
+        self.assertEqual(errors.getvalue().splitlines(),
+                         ['M04_METADATA_WAIT budget_available',
                           'M04_METADATA_WAIT retry_permitted'])
 
     def test_main_fails_closed_without_sleep_or_raw_headers(self):
