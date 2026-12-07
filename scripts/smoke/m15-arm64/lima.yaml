@@ -1,0 +1,8 @@
+# Pinned Ubuntu 24.04 ARM64 cloud image. A missing upstream image fails the
+# qualification rather than silently selecting a different guest build.
+minimumLimaVersion: 2.0.0
+images:
+  - location: https://cloud-images.ubuntu.com/releases/noble/release-20260926/ubuntu-24.04-server-cloudimg-arm64.img
+    arch: aarch64
+    digest: sha256:1d6bffe64b848468ac97f821d369a4846d983de1800ccf6b5ec8853e85cefc55
+mounts: []
