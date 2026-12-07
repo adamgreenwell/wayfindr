@@ -10,7 +10,7 @@ separately. Bounded cases alone do not complete the matrix.
 
 ## Current accepted checkpoint — December 7, 2026 UTC
 
-The accepted bounded matrix is **68/100** distinct scenario/platform/store
+The accepted bounded matrix is **72/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -25,6 +25,7 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1406](https://github.com/adamgreenwell/wayfindr/pull/1406) | M10 `helper_restart` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47779663917) | **66/100** |
 | [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422) | M10 `helper_restart` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607) | **67/100** |
 | [#1438](https://github.com/adamgreenwell/wayfindr/pull/1438) | M13 `stale_services` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939) | **68/100** |
+| [#1445](https://github.com/adamgreenwell/wayfindr/pull/1445) | M13 `stale_services` / containerd, M06 `disk_failure` / classic, M04 `unsupported_ownership` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47866647285) | **72/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
@@ -32,6 +33,8 @@ The #1422 acceptance is bound to its exact merged-main commit
 `ab4de1e77b47b9be89f5b4f0ff43e469ff1f1c0c` and the separate push CI above.
 The #1438 acceptance is bound to its exact merged-main commit
 `9ae11bd38942b6d6d33e1002835dec9965c0d522` and the separate push CI above.
+The #1445 acceptance is bound to its exact merged-main commit
+`55e1b2a5a9cce39dd93db001757f58224b8cb43a` and the separate push CI above.
 
 The generated reports retain their captured `evidence_review_pending: true`,
 `managed_update_cases_added: 0`, and `full_matrix_complete: false` fields;
@@ -42,6 +45,25 @@ platform/store combinations. The rest of U8 and independent non-author U9
 enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
+
+## Historical four-cell proposal — December 7 AMD64 M13, M06, and M04
+
+M13 containerd stopped the target queue and recovered the held operation. M06
+classic verified safe refusal under a custody-space constraint and completed a
+separate clean update.
+The two M04 cases used six complete Docker owner pairs and one shared
+Docker-free host-PHP pair, assembled locally from checksummed receipts from
+two runs. Each case includes independent ordinary restore and a cold boot
+with a changed boot ID.
+[M13 evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64containerd-m13-stale-services) ·
+[M06 evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64classic-m06-disk-failure) ·
+[M04 evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64-m04-unsupported-ownership)
+
+The matrix was **68/100** when these cases were proposed. Independent review
+and five green checks on the exact evidence merge accepted four distinct
+cells, bringing the matrix to **72/100**.
+[Evidence PR #1445](https://github.com/adamgreenwell/wayfindr/pull/1445) ·
+[Merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47866647285)
 
 ## Historical sixty-eighth-cell proposal — December 7 AMD64/classic M13 stale services
 
