@@ -135,6 +135,12 @@ PY
     if [[ "$name" == m08_final ]]; then
         grep -E '^M08_FINAL_REASON (status|operation_state|apply|protection|gate_release|writer_order|archive_files|backup_state|backup_order|timeout_history|writer_rows|fixture|projection|receipt_write)$' "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m12_interrupted_migration ]]; then
+        # The traceback and Docker output stay on the guest. Export one fixed
+        # stage/reason pair after this step has already failed.
+        grep -E '^M12_DIAG stage=(preflight|postgres_probe|gate_arm|operator_start|gate_wait|held_state|archive_intent|relation_lock|oneoff_wait|helper_interrupt|post_interrupt|cleanup|migration_settle|explicit_recovery|final_receipt) reason=(operation_identity|published_pair_identity|postgres_identity|docker_gate_preflight|docker_already_mounted|docker_copy_ownership|docker_copy_mismatch|docker_gate_not_mounted|helper_pid_invalid|helper_docker_visibility_unverified|helper_gate_restart_failed|helper_docker_gate_not_visible|migration_call_not_observed|migration_call_not_held|command_failed_docker|command_failed_mount|command_failed_mountpoint|command_failed_nsenter|command_failed_systemctl|command_failed_python3|command_failed_umount|command_timeout|unexpected_error|other)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"
 }
