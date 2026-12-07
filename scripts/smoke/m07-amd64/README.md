@@ -22,6 +22,14 @@ configured HTTPS, support flow and private WSS during refusal.
 They require one accepted Start, backup, migration intent, migration
 verification and archive for the successful operation.
 
+If the source never observes the held pull, the guest emits one fixed diagnostic
+line with host/helper Docker wrapper visibility, helper access to the gate,
+and bounded helper phase, checkpoint and error codes. This distinguishes a
+missed bind mount, a private temporary directory and an operation that stopped
+before the expected pull. It does not change the helper or retry the update.
+The operation ID, image reference, raw helper state and mount paths stay in the
+disposable guest.
+
 Only bounded JSON receipts are uploaded. Operator credentials, cookies, full
 helper state and the archive remain inside the disposable run. The workflow
 produces proposed schema-2 cases; no matrix cell is accepted until a main-only
