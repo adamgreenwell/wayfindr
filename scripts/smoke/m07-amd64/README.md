@@ -7,6 +7,19 @@ installs the exact published `v1.7.0` release, enrolls the published helper,
 and updates to published `v1.7.1`. It reuses the M01 source fixture, observer,
 offsite protective archive, independent fresh restore VM and cold-boot checks.
 
+The default `kind: all` dispatch runs all four store/request combinations.
+Choosing `kind: conflict` runs only the two conflicting-operation stores with
+fresh guests; the main-only guard and all evidence checks are unchanged. In
+[the first four-case run](https://github.com/adamgreenwell/wayfindr/actions/runs/47734210297),
+both duplicate jobs passed and were independently audited in
+[PR #1387](https://github.com/adamgreenwell/wayfindr/pull/1387). That evidence
+was proposed pending its separate merged-main CI. Both conflict jobs
+failed before a public case at the hidden pull gate. The
+[gate repair in PR #1386](https://github.com/adamgreenwell/wayfindr/pull/1386)
+is merged. Dispatch `kind: conflict` to retry only the missing cases after
+the repair and selector each pass separate merged-main CI. The old failed jobs
+do not count as evidence.
+
 The duplicate probe replays one Plan request, starts and cancels that operation
 with a replayed Cancel identity, and proves that no archive or migration was
 created. It then prepares a new operation, replays its Plan identity, completes
