@@ -33,5 +33,6 @@ fixture source values, Caddy private state, protective archive, and handoff
 remain inside disposable guests and the private runner work directory. The
 schema-2 report is a **proposed single cell**: its local validator must have
 only the four expected global matrix issues, and the summary records zero
-accepted cases until evidence review. Do not dispatch this workflow while the
-shared Caddy restore diagnosis remains open.
+accepted cases until evidence review. No M13 AMD64 VM run has been dispatched.
+After this harness merges and main CI passes, dispatch the six main-only jobs
+and review each cell's public receipts independently.
