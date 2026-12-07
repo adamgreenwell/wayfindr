@@ -35,7 +35,7 @@ run_step m05_pull_plan python3 "$harness/m01-patch-operator.py" plan \
     --base "$origin" --work "$proof/operator-pull"
 pull_operation=$(cat "$proof/operator-pull/operation-id.txt")
 run_step m05_pull_proxy_enable bash "$m05/docker-proxy.sh" enable
-run_step m05_roles_after_proxy python3 "$m05/collect-source-roles.py" after_proxy
+run_step m05_roles_after_proxy python3 "$m05/collect-after-proxy.py"
 run_step m05_direct_pull_denial bash "$m05/docker-proxy.sh" direct
 run_step m05_pull_start python3 "$harness/m01-patch-operator.py" start \
     --base "$origin" --work "$proof/operator-pull"
