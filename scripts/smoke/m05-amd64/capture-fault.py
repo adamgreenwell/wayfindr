@@ -8,6 +8,8 @@ import sys
 import time
 import uuid
 
+from pull_evidence import verify_retained_pull
+
 capture_stage = 'inputs'
 
 
@@ -68,7 +70,8 @@ else:
 capture_stage = 'operation_identity'
 assert status['helper_version'] == '0.11.0'
 assert op['operation_id'] == operation_id and op['release_tag'] == pair['target_tag']
-assert op['executor_generation'] == status['generation']
+if kind == 'metadata':
+    assert op['executor_generation'] == status['generation']
 assert op['mutation_started'] is False
 keys = ('operation_id', 'request_id', 'plan_id', 'phase', 'checkpoint',
         'mutation_started', 'source', 'target', 'error', 'revision')
@@ -100,15 +103,14 @@ else:
     assert str(uuid.UUID(start_id)) == start_id
     start_response = read('operator-pull/start-response.json')
     assert start_response['snapshot']['operation']['operation_id'] == operation_id
+    assert start_response['snapshot']['operation']['plan_id'] == op['plan_id']
+    assert (op['operator']['start']['request_id'] == start_id and
+            op['operator']['start']['plan_id'] == op['plan_id'])
     capture_stage = 'pull_denial'
     denial = read('pull-denial.json')
     assert denial['target_uncached'] is True and denial['direct_pull_denied'] is True
-    after_start = read('pull-after-start-uncached.json')
-    assert after_start == {
-        'schema': 1, 'scope': 'docker_daemon_https_proxy_127_0_0_1_9',
-        'operation_id': operation_id, 'phase': 'failed_safe',
-        'checkpoint': 'previous_serving_verified',
-        'proxy_enabled_at_observation': True, 'target_uncached_after_start': True}
+    capture_stage = 'pull_generation'
+    executor_generation = verify_retained_pull(status, read('pull-after-start-uncached.json'))
     capture_stage = 'pull_operation'
     assert op['phase'] == 'failed_safe' and op['checkpoint'] == 'previous_serving_verified'
     assert op['error'] == 'artifact_verification_failed' and op['plan_id'] is not None
@@ -138,7 +140,8 @@ else:
                   'error')
     projected['apply'] = {key: apply[key] for key in apply_keys}
     out = {'schema': 1, 'kind': 'pull_failure', 'operation': projected,
-           'helper_version': status['helper_version'], 'generation': status['generation'],
+           'helper_version': status['helper_version'], 'generation': executor_generation,
+           'generation_after_proxy_clear': status['generation'],
            'direct_pull_denied': True, 'target_uncached': True,
            'target_uncached_after_start': True,
            'start_replayed': False, 'protective_archive_created': False,
