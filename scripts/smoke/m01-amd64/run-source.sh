@@ -118,6 +118,12 @@ PY
         grep -E '^M01_PREFLIGHT_STAGE (release_config|source_identity|host_tls|source_service_identity|source_php_tls|source_wss|target_cache_state|target_php_tls|final_receipt) exit=[1-9][0-9]{0,2}$' \
             "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m13_held ]]; then
+        # Keep the traceback on the guest; only a fixed assertion stage may
+        # leave the disposable VM when the held probe fails.
+        grep -E '^M13_HELD_STAGE (inputs|status_poll|operation_state|protection_custody|migration_state|target_roles|fault_state|route_refusal|fixture|receipt_write)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ||
           "$name" == m05_metadata_plan || "$name" == m05_pull_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
