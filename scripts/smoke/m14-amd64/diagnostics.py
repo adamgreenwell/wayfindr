@@ -1,0 +1,28 @@
+"""Fixed public labels for a failed M14 pre-Plan HTTP refusal."""
+
+EXPECTED = {
+    'source_state': None,
+    'csrf': 200,
+    'guest_status': 401,
+    'no_reauthentication': 428,
+    'missing_csrf': 419,
+    'wrong_password': 422,
+    'forbidden_plan_field': 422,
+    'forbidden_actor': 422,
+    'final_state': None,
+    'receipt': None,
+}
+CHECKS = frozenset({'setup', 'transport', 'status', 'body', 'reason',
+                    'redirect', 'redaction', 'cache'})
+
+
+def marker(case, check, actual=None):
+    """Drop all raw HTTP/body data, including unexpected status shapes."""
+    if case not in EXPECTED or check not in CHECKS:
+        raise ValueError('invalid M14 diagnostic code')
+    expected = EXPECTED[case]
+    expected_code = 'none' if expected is None else str(expected)
+    actual_code = ('none' if actual is None else str(actual)
+                   if type(actual) is int and 100 <= actual <= 599 else 'other')
+    return (f'M14_HTTP_DIAG case={case} check={check} '
+            f'expected={expected_code} actual={actual_code}')
