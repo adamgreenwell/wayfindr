@@ -19,13 +19,16 @@ from uuid import uuid4
 
 span = Path('/root/m01-amd64/span').read_text().strip()
 assert span in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'backup',
-                'network', 'restart', 'long', 'duplicate', 'conflict', 'reboot', 'migration', 'm14'}
+                'network', 'restart', 'long', 'duplicate', 'conflict', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'}
 pair_name = ('patch' if span in {'failures', 'disk', 'backup', 'network', 'duplicate', 'conflict'}
-             else 'identity' if span in {'restart', 'long', 'reboot', 'migration', 'm14'} else span)
+             else 'identity' if span in {'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'} else span)
 pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[pair_name]
 if span == 'restart':
     sys.path.insert(0, '/root/m10-amd64')
     from authorization import ensure_recent as ensure_m10_authorization
+if span == 'duplicate':
+    sys.path.insert(0, '/root/m07-amd64')
+    from authorization import ensure_recent as ensure_m07_authorization
 
 
 class Fields(HTMLParser):
@@ -126,9 +129,17 @@ def csrf():
 
 
 def reauthenticate(token):
-    password = (work / "password.txt").read_text()
-    _, raw = call("/operator/updates/reauthenticate", {"current_password": password}, token)
-    assert json.loads(raw)["reauthenticated"] is True
+    def confirm():
+        password = (work / "password.txt").read_text()
+        _, raw = call("/operator/updates/reauthenticate", {"current_password": password}, token)
+        response = json.loads(raw)
+        assert response["reauthenticated"] is True
+        return response['expires_at']
+
+    if span == 'duplicate':
+        ensure_m07_authorization(work / 'm07-authorization.json', confirm)
+    else:
+        confirm()
 
 
 def authorize_m10(token):

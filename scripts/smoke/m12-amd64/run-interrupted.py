@@ -11,6 +11,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import time
 import uuid
 
@@ -26,6 +27,46 @@ OBSERVER = Path('/root/wayfindr-target-distribution/scripts/smoke/managed-update
 UPDATER = '/usr/local/bin/wayfindr-updater'
 POSTGRES_APP = 'wayfindr_m12_relation_lock'
 HEX = re.compile(r'[0-9a-f]{64}\Z')
+DIAGNOSTIC_STAGE = 'preflight'
+DIAGNOSTIC_STAGES = frozenset({
+    'preflight', 'postgres_probe', 'gate_arm', 'operator_start', 'gate_wait',
+    'held_state', 'archive_intent', 'relation_lock', 'oneoff_wait',
+    'helper_interrupt', 'post_interrupt', 'cleanup', 'migration_settle',
+    'explicit_recovery', 'final_receipt',
+})
+DIAGNOSTIC_REASONS = frozenset({
+    'operation_identity', 'published_pair_identity', 'postgres_identity',
+    'docker_gate_preflight', 'docker_already_mounted', 'docker_copy_ownership',
+    'docker_copy_mismatch', 'docker_gate_not_mounted', 'helper_pid_invalid',
+    'helper_docker_visibility_unverified', 'helper_gate_restart_failed',
+    'helper_docker_gate_not_visible', 'migration_call_not_observed',
+    'migration_call_not_held', 'command_failed_docker', 'command_failed_mount',
+    'command_failed_mountpoint', 'command_failed_nsenter',
+    'command_failed_systemctl', 'command_failed_python3',
+    'command_failed_umount', 'command_timeout', 'unexpected_error', 'other',
+})
+
+
+def diagnostic(stage, error):
+    """Expose only fixed labels; the exception and command output stay private."""
+    safe_stage = stage if stage in DIAGNOSTIC_STAGES else 'preflight'
+    if type(error) is RuntimeError and len(error.args) == 1 and \
+            type(error.args[0]) is str and error.args[0] in DIAGNOSTIC_REASONS:
+        reason = error.args[0]
+    elif isinstance(error, subprocess.TimeoutExpired):
+        reason = 'command_timeout'
+    elif isinstance(error, (OSError, KeyError, TypeError, ValueError)):
+        reason = 'unexpected_error'
+    else:
+        reason = 'other'
+    return f'M12_DIAG stage={safe_stage} reason={reason}'
+
+
+def at(stage):
+    global DIAGNOSTIC_STAGE
+    if stage not in DIAGNOSTIC_STAGES:
+        raise ValueError('invalid diagnostic stage')
+    DIAGNOSTIC_STAGE = stage
 
 
 def require(ok, reason):
@@ -397,13 +438,18 @@ def main():
     private = Path('/root/m12-amd64/private')
     private.mkdir(mode=0o700, exist_ok=True)
     gate = DockerGate(operation)
+    at('postgres_probe')
     lock = RelationLock()
     try:
+        at('gate_arm')
         gate.arm()
         origin = 'https://' + (PROOF / 'guest-ip').read_text().strip() + ':8443'
+        at('operator_start')
         command(['python3', str(OPERATOR), 'start', '--base', origin,
                  '--work', str(PROOF / 'operator')], timeout=120)
+        at('gate_wait')
         gate.held()
+        at('held_state')
         held = status(operation)
         op = held['operation']
         expected = op['protection']['archive_sha256']
@@ -414,11 +460,14 @@ def main():
                 and op['apply']['hold_owned'] is True
                 and op['apply']['migration_verified'] is False
                 and HEX.fullmatch(expected), 'migration_intent_not_held')
+        at('archive_intent')
         archive_bytes = archive(operation, expected)
         intent_revision, _ = events(operation)
+        at('relation_lock')
         lock.acquire()
         require(lock.holders() == 1 and oneoff(operation) is None,
                 'migration_lock_before_oneoff_unverified')
+        at('oneoff_wait')
         gate.release()
         target_id = target['local_image_id']
         running = wait_for(lambda: blocked_migration(operation, lock, target_id), seconds=90,
@@ -428,6 +477,7 @@ def main():
         observer_receipt = private / 'interruption.json'
         installation = Path('/opt/wayfindr/.updater-enrolled').read_text().strip()
         require(valid_uuid(installation), 'installation_identity')
+        at('helper_interrupt')
         command(['python3', str(OBSERVER), 'interrupt-helper',
                  '--installation-id', installation, '--operation', operation,
                  '--checkpoint', 'migration_intent', '--timeout', '90',
@@ -435,6 +485,7 @@ def main():
         require(observer_receipt.is_file(), 'published_interruption_not_observed')
         interruption = read(observer_receipt)
         before = interruption['before']['status']
+        at('post_interrupt')
         after = wait_for(lambda: (value if value['generation'] != before['generation']
                                   and value['operation']['phase'] == 'recovery_required'
                                   else None) if (value := status_if_available(operation)) else None,
@@ -463,10 +514,13 @@ def main():
         origin_after = held_origin(origin)
     finally:
         try:
+            if sys.exc_info()[0] is None:
+                at('cleanup')
             gate.restore_binary()
         finally:
             lock.release()
 
+    at('migration_settle')
     settled = wait_for(lambda: (one if one and not one['running'] else None)
                        if (one := oneoff(operation)) else None,
                        seconds=180, reason='migration_oneoff_not_settled')
@@ -482,6 +536,7 @@ def main():
             and still['active_operation'] == operation,
             'automatic_resume_not_refused')
     require(events(operation)[0] == intent_revision, 'migration_intent_repeated_before_recovery')
+    at('explicit_recovery')
     command([UPDATER, 'recover-apply', '--operation', operation], timeout=180)
     final = wait_for(lambda: (value if value['operation']['phase'] == 'succeeded'
                               else None) if (value := status(operation)) else None,
@@ -506,6 +561,7 @@ def main():
     archive(operation, expected)
     require(complete_receipt(operation, 'migration-complete-after-recovery.json') == receipt_sha,
             'migration_receipt_changed')
+    at('final_receipt')
     receipt = {
         'schema': 1, 'kind': 'interrupted_migration', 'operation_id': operation,
         'request_id': op['request_id'], 'plan_id': op['plan_id'],
@@ -549,4 +605,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as error:
+        print(diagnostic(DIAGNOSTIC_STAGE, error), file=sys.stderr)
+        raise
