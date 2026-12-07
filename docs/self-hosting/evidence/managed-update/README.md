@@ -25,6 +25,56 @@ enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
+## December 7, 2026: AMD64/containerd M10 helper restart — proposed, count unchanged
+
+The [native KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47772821555)
+used exact main `385646ad22881df6eec075d0b0097c64041454f2`. Only its
+containerd job produced this case. The classic job stopped at Plan with
+`metadata_rate_limited` before Start and contributes no case. Public artifact
+[`16039866566`](https://github.com/adamgreenwell/wayfindr/actions/runs/47772821555/artifacts/16039866566)
+has ZIP SHA-256 `27152f64e7b1ac15776c2e0e280a9526372f307618fedeb6a4fbe4d7fab3eb7b`.
+The committed [schema-2 case](2026-12-07-m10-helper-restart-amd64-containerd-schema2.json),
+[bounded detail](2026-12-07-m10-helper-restart-amd64-containerd-detail.json),
+and [run report](2026-12-07-m10-helper-restart-amd64-containerd-report.json)
+are byte-for-byte copies of the uploaded files, with respective SHA-256 values
+`8ef7295bbcb5eb3f909980416b8e912121dfd45cb8646b571b4b4897bd4e0d71`,
+`ca70a8b92a264fa524b15fe6f79c57d9d4d8982d149d1a1886c5eef2d6c7f451`,
+and `8a46e7b6579799fb059fa608443471ae228f7f3fef58ab70ea57c88e9ac78515`.
+Rebuilding the case from the artifact's bounded receipts matched every field
+except the generated finish timestamp; the detail matched exactly.
+
+Three distinct operations interrupted helper 0.11.1 at preparation, protected
+pre-migration, and the real migration one-off. Each changed executor generation
+while retaining its operation identity. Explicit reconciliation blocked the
+unmutated preparation, explicit recovery returned the protected pre-migration
+operation to the unchanged `v1.7.1` source, and explicit recovery completed the
+migration operation on pinned published `v1.7.2`. The exact exited assessment
+and backup one-offs were removed before the next Plan; the migration one-off
+exited once without restart or duplicate migration. The source archive stayed
+in custody throughout the migration recovery.
+
+After a synthetic erasure, a separate fresh, empty containerd VM ordinarily
+restored that exact source archive, SHA-256
+`93232780d1f4855b9d9decba461fa8ac3388aaf2ac0e5e308ff2210d87499fe6`.
+The source and restore machine IDs differ; the restore boot ID changed after
+reboot. Before reboot, the restored source passed nine source-matched
+invariants, five source roles, original TLS, private WSS, and support. The
+postboot check separately verified five running roles, Caddy, S3 readiness,
+HTTPS with the original TLS leaf, and all nine invariants. The local
+`helper_restart` validator issues are empty. The full validator remains
+unqualified for missing matrix coverage and a separate `vm_reboot` case.
+
+The published target had no pending DDL, so the migration checkpoint covers
+durable intent and the command boundary, not an interrupted DDL statement.
+Browser session broadcast authorization and independent non-author human
+acceptance remain open. The captured report keeps
+`evidence_review_pending: true`, `managed_update_cases_added: 0`, and
+`full_matrix_complete: false`. Independent review and five green checks on
+this evidence PR's exact merged-main commit must precede counting this cell;
+the accepted matrix remains **65/100** and managed updates remain
+**unqualified for production**. Private handoff, credentials, and VM disks
+stay outside this repo.
+
 ## Previous 54-cell checkpoint
 
 At the preceding checkpoint, the accepted bounded baseline was **54/100**.

@@ -33,6 +33,35 @@ enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
+## December 7 AMD64/containerd M10 helper restart — proposed, count unchanged
+
+The [native run](https://github.com/adamgreenwell/wayfindr/actions/runs/47772821555)
+on exact main `385646ad22881df6eec075d0b0097c64041454f2` passed only the
+containerd job. Its artifact `16039866566` has ZIP SHA-256
+`27152f64e7b1ac15776c2e0e280a9526372f307618fedeb6a4fbe4d7fab3eb7b`;
+the [schema-2 case](evidence/managed-update/2026-12-07-m10-helper-restart-amd64-containerd-schema2.json)
+has SHA-256 `8ef7295bbcb5eb3f909980416b8e912121dfd45cb8646b571b4b4897bd4e0d71`.
+The [bounded detail](evidence/managed-update/2026-12-07-m10-helper-restart-amd64-containerd-detail.json)
+and [run report](evidence/managed-update/2026-12-07-m10-helper-restart-amd64-containerd-report.json)
+retain the three interruption, custody, and distinct-VM restore receipts.
+The classic job failed at Plan with `metadata_rate_limited` before Start and
+contributes no cell.
+
+Preparation reconciled to blocked without mutation; protected pre-migration
+recovered to the original serving source; and the migration one-off recovered
+the same operation to a verified published target without a duplicate run.
+The exact source archive was restored on a different empty VM. Its cold boot
+changed the boot ID. Before reboot, the restore verified nine data invariants,
+source roles, original TLS, private WSS, and support. The postboot check
+verified five running roles, Caddy, S3 readiness, HTTPS with the original TLS
+leaf, and nine invariants. The generated report records zero local case issues,
+but preserves `evidence_review_pending: true`, `managed_update_cases_added: 0`,
+and `full_matrix_complete: false`. The target had no pending DDL; browser
+session broadcast authorization and independent non-author acceptance remain
+open. Independent review and five green checks on the evidence PR's exact
+merged-main commit are still required. The accepted matrix remains **65/100**
+and managed updates remain **unqualified for production**.
+
 ## Previous 54-cell checkpoint
 
 At the preceding checkpoint, the accepted bounded baseline was **54/100**.
