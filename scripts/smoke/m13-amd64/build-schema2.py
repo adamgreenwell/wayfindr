@@ -5,9 +5,12 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import uuid
+
+HEX = re.compile(r'[0-9a-f]{64}\Z')
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--evidence-dir', type=Path, required=True)
