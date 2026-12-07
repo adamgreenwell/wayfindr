@@ -155,8 +155,12 @@ PY
     fi
     if [[ "$name" == m10_early_restarts ]]; then
         # The private controller log may include operation IDs and subprocess
-        # detail. Let its own fixed-code filter emit one bounded reason.
-        local early_diagnostic
+        # detail. Let its own fixed-code filters emit bounded Plan and stage reasons.
+        local early_diagnostic plan_diagnostics
+        plan_diagnostics=$(python3 /root/m10-amd64/diagnostics.py filter-plan "$log" 2>/dev/null || true)
+        if [[ -n "$plan_diagnostics" ]]; then
+            printf '%s\n' "$plan_diagnostics" >&2
+        fi
         early_diagnostic=$(python3 /root/m10-amd64/diagnostics.py filter "$log" 2>/dev/null || true)
         if [[ -n "$early_diagnostic" ]]; then
             printf '%s\n' "$early_diagnostic" >&2
@@ -164,7 +168,7 @@ PY
         fi
     fi
     if [[ "$name" == m10_oneoff_cleanup ]]; then
-        grep -E '^M10_ONEOFF_CLEANUP_REASON (proof_unavailable|operation_changed|oneoff_unverified|source_roles_unverified|other_oneoff_present|remove_unverified|source_data_unverified|early_receipt_changed|unexpected)$' \
+        grep -E '^M10_ONEOFF_CLEANUP_REASON (proof_unavailable|operation_changed|oneoff_unverified|backup_oneoff_unverified|archive_custody_unverified|source_roles_unverified|other_oneoff_present|remove_unverified|source_data_unverified|early_receipt_changed|unexpected)$' \
             "$log" | tail -1 >&2 || true
         category=m10_oneoff_cleanup_unverified
     fi
