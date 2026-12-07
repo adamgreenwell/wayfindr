@@ -103,6 +103,20 @@ PY
             grep -E '^M08_SERVICE_ROLE (web|queue|backup-queue|scheduler|reverb) (compose_unavailable|missing|multiple|id_malformed|inspect_unavailable|inspect_invalid|id_mismatch|project_mismatch|service_mismatch|running_invalid|image_invalid|valid_running|valid_stopped)$' \
                 <<<"$role_diagnostics" >&2 || true
         fi
+        if [[ "$name" == observer_plan &&
+              ( ${release_span:-} == disk || ${release_span:-} == backup ) &&
+              "$category" == service_identity_unknown ]]; then
+            local m06_role_diagnostics
+            m06_role_diagnostics=$(python3 /root/m06-amd64/diagnose-service-identity.py "$release_span" 2>/dev/null || true)
+            grep -E '^M06_SERVICE_ROLE (web|queue|backup-queue|scheduler|reverb) (regular_unavailable|regular_none|regular_multiple|regular_one_source_running|regular_one_other) (oneoff_unavailable|oneoff_none|oneoff_multiple|oneoff_one_expected_backup_exited_zero|oneoff_one_expected_backup_exited_nonzero|oneoff_one_other)$' \
+                <<<"$m06_role_diagnostics" >&2 || true
+        fi
+    fi
+    if [[ "$name" == origin_preflight ]]; then
+        # The full probe log remains on the guest. Export only a fixed stage
+        # and exit status so a failed disposable VM can be diagnosed safely.
+        grep -E '^M01_PREFLIGHT_STAGE (release_config|source_identity|host_tls|source_service_identity|source_php_tls|source_wss|target_cache_state|target_php_tls|final_receipt) exit=[1-9][0-9]{0,2}$' \
+            "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == operator_plan || "$name" == m08_timeout_plan ]]; then
         # Only a fixed, whitelisted state tuple may leave the guest log.
@@ -131,6 +145,9 @@ PY
         grep -E '^M03_BACKUP_STAGE (refusal|backup_command|success_marker|remote_key|archive_copy|offsite_readback|archive_manifest) failed \([0-9]{1,3}\)$' "$log" | tail -1 >&2 || true
         grep -E '^M03_BACKUP_REASON (offsite_upload|managed_update_busy|database_dump|destination|archive|attachment|post_archive|backup_body_unclassified|backup_preflight|command_failure)$' "$log" | tail -1 >&2 || true
         grep -E '^M03_BACKUP_DETAIL cause=(partial_upload|incomplete_upload|local_archive_open|bucket_missing|authorization|name_resolution|connection_refused|transport_timeout|server_response|client_response|unclassified) gateway=(active|inactive|unknown) tcp=(reachable|unreachable|unknown)$' "$log" | tail -1 >&2 || true
+    fi
+    if [[ "$name" == m08_final ]]; then
+        grep -E '^M08_FINAL_REASON (status|operation_state|apply|protection|gate_release|writer_order|archive_files|backup_state|backup_order|timeout_history|writer_rows|fixture|projection|receipt_write)$' "$log" | tail -1 >&2 || true
     fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"

@@ -30,9 +30,53 @@ class SourceBuildFailureTests(unittest.TestCase):
             'dependency',
         )
         self.assertEqual(MODULE.classify(''), 'empty')
+        self.assertEqual(
+            MODULE.permission_target(
+                'secret-token; exec wayfindr-entrypoint: permission denied'
+            ), 'entrypoint',
+        )
+        self.assertEqual(
+            MODULE.permission_target('private; env: bash: Permission denied'),
+            'bash_interpreter',
+        )
+        self.assertEqual(
+            MODULE.permission_target('private; php artisan: Permission denied'),
+            'artisan',
+        )
+        self.assertEqual(
+            MODULE.permission_target(
+                'private path: Permission denied\n'
+                'exec wayfindr-entrypoint: Permission denied'
+            ), 'entrypoint',
+        )
+        self.assertEqual(
+            MODULE.permission_target(
+                'wayfindr-entrypoint: line 42: exec: php: Permission denied'
+            ), 'php_binary',
+        )
+        real_bash = (
+            'wayfindr-entrypoint: line 42: exec: php: '
+            'cannot execute: Permission denied'
+        )
+        self.assertEqual(MODULE.permission_target(real_bash), 'php_binary')
+        self.assertEqual(MODULE.classify(real_bash), 'exec_permission')
+        self.assertEqual(
+            MODULE.permission_target(
+                'wayfindr-entrypoint: line 12: '
+                '/app/apps/server/storage/framework/cache: Permission denied'
+            ), 'storage',
+        )
+        self.assertEqual(
+            MODULE.classify(
+                'wayfindr-entrypoint: line 12: '
+                '/app/apps/server/storage/framework/cache: Permission denied'
+            ), 'storage_permission',
+        )
+        self.assertEqual(MODULE.permission_target('private-value'), 'none')
 
     def test_report_binds_image_command_and_php_probe_without_raw_logs(self):
         container_id = 'a' * 64
+        web_id = 'c' * 64
         image_id = 'sha256:' + 'b' * 64
         image = [{'Id': image_id, 'Architecture': 'amd64'}]
         container = [{
@@ -44,16 +88,25 @@ class SourceBuildFailureTests(unittest.TestCase):
             'State': {'Error': 'OCI runtime exec: secret-path: permission denied'},
         }]
 
+        commands = []
+
         def fake_run(*args, timeout=10):
+            commands.append(args)
             if args[1] == 'ps':
-                value = container_id + '\n'
+                value = (web_id if args[-1].endswith('service=web')
+                         else container_id) + '\n'
             elif args[1] == 'inspect':
                 value = json.dumps(image if args[2] == MODULE.IMAGE else container)
             elif args[1] == 'run':
                 value = 'PHP 8.4'
+            elif args[1] == 'compose':
+                value = ''
             elif args[1] == 'logs':
                 return SimpleNamespace(
-                    returncode=0, stdout='APP_KEY=private-value; fatal error',
+                    returncode=0,
+                    stdout=('APP_KEY=private-value; exec: wayfindr-entrypoint: '
+                            'permission denied' if args[-1] == web_id
+                            else 'APP_KEY=private-value; fatal error'),
                     stderr='',
                 )
             else:
@@ -68,8 +121,38 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertTrue(receipt['entrypoint_matches'])
         self.assertTrue(receipt['command_matches'])
         self.assertEqual(receipt['php_probe'], 'passed')
+        self.assertEqual(receipt['entrypoint_executable'], 'yes')
+        self.assertEqual(receipt['image_entrypoint_probe'], 'passed')
+        self.assertEqual(receipt['bash_probe'], 'passed')
+        self.assertEqual(receipt['mounted_storage_probe'], 'passed')
+        compose_calls = [args for args in commands if args[:2] == ('docker', 'compose')]
+        self.assertEqual(len(compose_calls), 1)
+        for args in compose_calls:
+            self.assertIn('/opt/wayfindr/.env', args)
+            self.assertIn('/opt/wayfindr/compose.yml', args)
+            self.assertIn('--no-deps', args)
+            self.assertIn('-T', args)
+            self.assertIn('reverb', args)
+        self.assertIn('--entrypoint', compose_calls[0])
+        self.assertIn('php', compose_calls[0])
+        self.assertIn('storage/framework/cache', compose_calls[0][-1])
+        self.assertIn('is_writable', compose_calls[0][-1])
+        self.assertNotIn('mkdir', compose_calls[0][-1])
+        self.assertNotIn('wayfindr-entrypoint', compose_calls[0])
+        image_entrypoint_calls = [
+            args for args in commands
+            if args[:2] == ('docker', 'run') and args[-1] == '/usr/bin/true'
+        ]
+        self.assertEqual(len(image_entrypoint_calls), 1)
+        self.assertIn('WAYFINDR_AUTO_MIGRATE=0', image_entrypoint_calls[0])
+        self.assertNotIn('--mount', image_entrypoint_calls[0])
+        self.assertNotIn('--volume', image_entrypoint_calls[0])
+        self.assertNotIn('--volumes-from', image_entrypoint_calls[0])
         self.assertEqual(receipt['state_error_class'], 'exec_permission')
         self.assertEqual(receipt['reverb_log_class'], 'application_error')
+        self.assertEqual(receipt['reverb_permission_target'], 'none')
+        self.assertEqual(receipt['web_log_class'], 'exec_permission')
+        self.assertEqual(receipt['web_permission_target'], 'entrypoint')
         text = json.dumps(receipt)
         self.assertNotIn('private-value', text)
         self.assertNotIn('secret-path', text)
@@ -89,6 +172,56 @@ class SourceBuildFailureTests(unittest.TestCase):
         self.assertEqual(receipt['container'], 'missing')
         self.assertEqual(receipt['php_probe'], 'unavailable')
         self.assertEqual(receipt['reverb_log_class'], 'unavailable')
+        self.assertEqual(receipt['image_entrypoint_probe'], 'unavailable')
+        self.assertEqual(receipt['mounted_storage_probe'], 'unavailable')
+
+    def test_failed_probes_only_report_fixed_categories(self):
+        container_id = 'a' * 64
+        image_id = 'sha256:' + 'b' * 64
+        image = [{'Id': image_id, 'Architecture': 'amd64'}]
+        container = [{
+            'Image': image_id,
+            'Config': {'Entrypoint': ['wayfindr-entrypoint'],
+                       'Cmd': MODULE.EXPECTED_COMMAND},
+            'State': {'Error': ''},
+        }]
+
+        def fake_run(*args, timeout=10):
+            if args[1] == 'ps':
+                value = '' if args[-1].endswith('service=web') else container_id
+                return SimpleNamespace(returncode=0, stdout=value, stderr='')
+            if args[1] == 'inspect':
+                value = image if args[2] == MODULE.IMAGE else container
+                return SimpleNamespace(returncode=0, stdout=json.dumps(value), stderr='')
+            if args[1] == 'run':
+                if '-v' in args:
+                    return SimpleNamespace(returncode=0, stdout='PHP 8.4', stderr='')
+                return SimpleNamespace(
+                    returncode=126, stdout='',
+                    stderr='password=private-value; permission denied',
+                )
+            if args[1] == 'compose':
+                return SimpleNamespace(
+                    returncode=126, stdout='',
+                    stderr='password=private-value; permission denied',
+                )
+            if args[1] == 'logs':
+                return SimpleNamespace(
+                    returncode=0, stdout='',
+                    stderr='APP_KEY=private-value; exec wayfindr-entrypoint: '
+                           'permission denied',
+                )
+            self.fail(f'unexpected Docker command: {args}')
+
+        with patch.object(MODULE, 'run', side_effect=fake_run):
+            receipt = MODULE.report()
+        self.assertEqual(receipt['entrypoint_executable'], 'unavailable')
+        self.assertEqual(receipt['image_entrypoint_probe'], 'failed')
+        self.assertEqual(receipt['bash_probe'], 'failed')
+        self.assertEqual(receipt['mounted_storage_probe'], 'failed')
+        self.assertEqual(receipt['reverb_permission_target'], 'entrypoint')
+        self.assertEqual(receipt['web_log_class'], 'unavailable')
+        self.assertNotIn('private-value', json.dumps(receipt))
 
 
 if __name__ == '__main__':

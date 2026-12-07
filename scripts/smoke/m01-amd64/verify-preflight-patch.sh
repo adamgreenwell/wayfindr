@@ -3,13 +3,17 @@ set -euo pipefail
 umask 077
 
 proof_dir=/var/tmp/wayfindr-m01-proof
+stage=release_config
+trap 'status=$?; printf "M01_PREFLIGHT_STAGE %s exit=%s\n" "$stage" "$status" >&2' ERR
 source /root/m01-amd64/release-config.sh
+stage=source_identity
 ip_address=$(cat "$proof_dir/guest-ip")
 app_url="https://$ip_address:8443"
 trust_dir=/app/apps/server/storage/wayfindr-lab-pki
 source_local_id=$(jq -er .local_image_id "$proof_dir/source-image.json")
 compose=(docker compose --env-file /opt/wayfindr/.env -f /opt/wayfindr/compose.yml)
 
+stage=host_tls
 host_result=$(curl --noproxy '*' --fail --silent --show-error --max-time 12 --output /dev/null --write-out '%{http_code} %{ssl_verify_result}' "$app_url/up")
 [[ $host_result == '200 0' ]]
 leaf_sha256=$(openssl s_client -connect "$ip_address:8443" -verify_ip "$ip_address" -verify_return_error </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256 | cut -d= -f2)
@@ -41,8 +45,10 @@ echo json_encode(["php_https" => ["status" => 200, "php_version" => PHP_VERSION,
     "php_ca_bundle_sha256" => hash_file("sha256", $bundle)]], JSON_THROW_ON_ERROR), "\n";
 PHP
 
+stage=source_service_identity
 web_id_before=$("${compose[@]}" ps -q web)
 [[ -n $web_id_before && $(docker inspect --format '{{.Image}}' "$web_id_before") == "$source_local_id" ]]
+stage=source_php_tls
 "${compose[@]}" exec -T web php -r "$tls_probe" -- "$app_url" "$source_tag" </dev/null | tee "$proof_dir/source-php-https.json"
 
 read -r -d '' wss_probe <<'PHP' || :
@@ -60,19 +66,30 @@ echo json_encode(["configured_wss" => ["private_subscription_authenticated" => t
     "published_nonce_received" => true, "published_probe" => true, "peer_verification" => true,
     "user_session_broadcast_authorization_covered" => false]], JSON_THROW_ON_ERROR), "\n";
 PHP
+stage=source_wss
 "${compose[@]}" exec -T web php -r "$wss_probe" -- "$app_url" </dev/null | tee "$proof_dir/source-wss.json"
 
-target_local_id=$(jq -er .local_image_id "$proof_dir/target-image.json")
-[[ $(docker image inspect "$target_ref" --format '{{.Id}}') == "$target_local_id" ]]
-docker run --rm --pull never --platform linux/amd64 --network wayfindr-self-hosting_default --read-only \
-    --mount "type=volume,source=wayfindr-self-hosting_wayfindr-storage,target=/app/apps/server/storage,readonly" \
-    --env "PHP_INI_SCAN_DIR=:$trust_dir" --entrypoint php "$target_ref" \
-    -r "$tls_probe" -- "$app_url" "$target_tag" </dev/null | tee "$proof_dir/target-php-https.json"
+stage=target_cache_state
+target_probe=$(bash /root/m01-amd64/check-target-preflight.sh "$release_span" "$proof_dir/target-image.json" "$target_ref")
+if [[ $target_probe == deferred ]]; then
+    # M05 deliberately starts with an uncached target. The clean update later
+    # records and verifies its exact local identity before source projection.
+    target_receipt_args=(--argjson target '[]' --argjson target_php '[]')
+else
+    stage=target_php_tls
+    docker run --rm --pull never --platform linux/amd64 --network wayfindr-self-hosting_default --read-only \
+        --mount "type=volume,source=wayfindr-self-hosting_wayfindr-storage,target=/app/apps/server/storage,readonly" \
+        --env "PHP_INI_SCAN_DIR=:$trust_dir" --entrypoint php "$target_ref" \
+        -r "$tls_probe" -- "$app_url" "$target_tag" </dev/null | tee "$proof_dir/target-php-https.json"
+    target_receipt_args=(--slurpfile target "$proof_dir/target-image.json"
+        --slurpfile target_php "$proof_dir/target-php-https.json")
+fi
 
+stage=final_receipt
 [[ $("${compose[@]}" ps -q web) == "$web_id_before" ]]
 [[ ! -e /etc/wayfindr-updater && ! -e /var/lib/wayfindr-updater && ! -e /opt/wayfindr/.updater-enrolled ]]
-jq -n --arg app_url "$app_url" --slurpfile host "$proof_dir/guest-https.json" --slurpfile runtime "$proof_dir/runtime.json" \
-    --slurpfile source "$proof_dir/source-image.json" --slurpfile target "$proof_dir/target-image.json" \
-    --slurpfile source_php "$proof_dir/source-php-https.json" --slurpfile target_php "$proof_dir/target-php-https.json" \
+jq -n --arg app_url "$app_url" --arg span "$release_span" --slurpfile host "$proof_dir/guest-https.json" --slurpfile runtime "$proof_dir/runtime.json" \
+    --slurpfile source "$proof_dir/source-image.json" "${target_receipt_args[@]}" \
+    --slurpfile source_php "$proof_dir/source-php-https.json" \
     --slurpfile wss "$proof_dir/source-wss.json" --slurpfile services "$proof_dir/source-services.json" \
-    '{scope:"disposable AMD64 origin/WSS preflight",app_url:$app_url,runtime:$runtime[0],guest_https:$host[0].guest_https,source_image:$source[0],target_image:$target[0],source_php:$source_php[0].php_https,target_php:$target_php[0].php_https,wss:$wss[0].configured_wss,source_services:$services[0],app_unchanged:true,helper_enrolled:false,managed_start_sent:false,target_app_started:false}' | tee "$proof_dir/preflight.json"
+    '{scope:"disposable AMD64 origin/WSS preflight",app_url:$app_url,runtime:$runtime[0],guest_https:$host[0].guest_https,source_image:$source[0],target_image:$target[0],source_php:$source_php[0].php_https,target_php:$target_php[0].php_https,target_probe_deferred:($span=="failures"),wss:$wss[0].configured_wss,source_services:$services[0],app_unchanged:true,helper_enrolled:false,managed_start_sent:false,target_app_started:false}' | tee "$proof_dir/preflight.json"

@@ -87,6 +87,7 @@ managed-update-qualification-test:
 	bash -n scripts/smoke/m01-amd64/run-source.sh
 	bash -n scripts/smoke/m01-amd64/run-two-vms.sh
 	bash -n scripts/smoke/m01-amd64/run-restore.sh
+	bash -n scripts/smoke/m01-amd64/check-target-preflight.sh scripts/smoke/m01-amd64/verify-preflight-patch.sh
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m01-amd64 -p 'test_*.py'
 	python3 scripts/test_update_vm_preflight.py
 	python3 scripts/test_update_vm_evidence.py
@@ -94,7 +95,9 @@ managed-update-qualification-test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m03-amd64 -p 'test_*.py'
 	php scripts/smoke/m03-amd64/test_probe_backup_s3.php
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m04-amd64 -p 'test_*.py'
+	php scripts/smoke/m04-amd64/host-php/test-verify-backup-lib.php
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m04-amd64/portainer -p 'test_*.py'
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m06-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m07-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m08-amd64 -p 'test_*.py'
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/smoke/m09-amd64 -p 'test_*.py'
