@@ -30,12 +30,16 @@ missed while skimming.
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-07
+
 **No operator action required.**
 
 ### Security
 
-- Updated four production dependencies to fix published security advisories in
-  the libraries used by Web Push, OpenID Connect, and S3 storage.
+- Updated four production dependencies to fix published security advisories.
+  Web Push uses `web-token/jwt-library` 4.2.10 and `spomky-labs/pki-framework` 1.6.4.
+  OpenID Connect uses `phpseclib/phpseclib` 4.0.4, and S3 storage uses
+  `symfony/filesystem` 8.1.13.
 
 ## [1.7.2] - 2026-12-04
 
