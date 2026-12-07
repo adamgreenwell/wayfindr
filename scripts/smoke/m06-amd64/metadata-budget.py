@@ -35,7 +35,15 @@ ENV = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'}
 
 
 class BudgetUnverified(Exception):
-    pass
+    def __init__(self, reason=None):
+        super().__init__()
+        self.reason = reason
+
+
+PUBLIC_FAILURES = frozenset({
+    'first_probe_invalid', 'reset_wait_failed',
+    'first_low_second_invalid', 'first_low_second_low',
+})
 
 
 def context_verified():
@@ -127,20 +135,37 @@ def fetch_headers(run=subprocess.run):
 
 
 def verify(fetch=fetch_headers, clock=time.time, sleep=time.sleep):
-    first = decision(fetch(), clock())
+    try:
+        first = decision(fetch(), clock())
+    except Exception:
+        raise BudgetUnverified('first_probe_invalid') from None
     if first == 0:
         return
-    sleep(first)
-    if decision(fetch(), clock()) != 0:
-        raise BudgetUnverified()
+    try:
+        sleep(first)
+    except Exception:
+        raise BudgetUnverified('reset_wait_failed') from None
+    try:
+        second = decision(fetch(), clock())
+    except Exception:
+        raise BudgetUnverified('first_low_second_invalid') from None
+    if second != 0:
+        raise BudgetUnverified('first_low_second_low')
 
 
 def main():
     try:
         context_verified()
-        verify()
     except Exception:
-        print('M06_METADATA_BUDGET budget_unverified', file=sys.stderr)
+        print('M06_METADATA_BUDGET context_unverified', file=sys.stderr)
+        return 1
+    try:
+        verify()
+    except Exception as error:
+        reason = error.reason if isinstance(error, BudgetUnverified) else None
+        if type(reason) is not str or reason not in PUBLIC_FAILURES:
+            reason = 'budget_unverified'
+        print(f'M06_METADATA_BUDGET {reason}', file=sys.stderr)
         return 1
     print('M06_METADATA_BUDGET budget_verified')
     return 0

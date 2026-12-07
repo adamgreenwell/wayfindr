@@ -5,6 +5,7 @@ from contextlib import redirect_stderr
 from io import StringIO
 import json
 from pathlib import Path
+import re
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
@@ -60,10 +61,65 @@ class MetadataBudgetTests(unittest.TestCase):
                     calls.append(1)
                     return response(status=status, remaining=0, reset=NOW + 20)
 
-                with self.assertRaises(budget.BudgetUnverified):
+                with self.assertRaises(budget.BudgetUnverified) as failure:
                     budget.verify(fetch=fetch, clock=lambda: NOW,
                                   sleep=lambda seconds: self.assertEqual(seconds, 25))
+                self.assertEqual(failure.exception.reason, 'first_low_second_low')
                 self.assertEqual(len(calls), 2)
+
+    def test_first_probe_failure_has_fixed_reason_without_wait_or_retry(self):
+        for fetch in (lambda: b'private malformed headers',
+                      lambda: (_ for _ in ()).throw(OSError('private curl detail'))):
+            with self.subTest(fetch=fetch):
+                calls = []
+
+                def first_only():
+                    calls.append(1)
+                    return fetch()
+
+                with self.assertRaises(budget.BudgetUnverified) as failure:
+                    budget.verify(fetch=first_only, clock=lambda: NOW,
+                                  sleep=lambda _: self.fail('invalid first probe must not wait'))
+                self.assertEqual(failure.exception.reason, 'first_probe_invalid')
+                self.assertEqual(len(calls), 1)
+
+    def test_low_first_probe_then_invalid_second_probes_once_after_reset(self):
+        for second in (response(resource='search', reset=NOW + 3611),
+                       OSError('private curl detail')):
+            with self.subTest(second=type(second)):
+                replies = iter((response(remaining=43, reset=NOW + 11), second))
+                calls, sleeps = [], []
+                current = [NOW]
+
+                def fetch():
+                    calls.append(1)
+                    reply = next(replies)
+                    if isinstance(reply, Exception):
+                        raise reply
+                    return reply
+
+                def sleep(seconds):
+                    sleeps.append(seconds)
+                    current[0] += seconds
+
+                with self.assertRaises(budget.BudgetUnverified) as failure:
+                    budget.verify(fetch=fetch, clock=lambda: current[0], sleep=sleep)
+                self.assertEqual(failure.exception.reason, 'first_low_second_invalid')
+                self.assertEqual(sleeps, [16])
+                self.assertEqual(len(calls), 2)
+
+    def test_reset_wait_failure_does_not_make_a_second_probe(self):
+        calls = []
+
+        def fetch():
+            calls.append(1)
+            return response(remaining=43, reset=NOW + 11)
+
+        with self.assertRaises(budget.BudgetUnverified) as failure:
+            budget.verify(fetch=fetch, clock=lambda: NOW,
+                          sleep=lambda _: (_ for _ in ()).throw(OSError('private wait detail')))
+        self.assertEqual(failure.exception.reason, 'reset_wait_failed')
+        self.assertEqual(len(calls), 1)
 
     def test_malformed_and_regional_counters_fail_closed(self):
         invalid = (
@@ -140,7 +196,32 @@ class MetadataBudgetTests(unittest.TestCase):
                 patch.object(budget, 'verify', side_effect=AssertionError('network called')), \
                 redirect_stderr(marker):
             self.assertEqual(budget.main(), 1)
-        self.assertEqual(marker.getvalue(), 'M06_METADATA_BUDGET budget_unverified\n')
+        self.assertEqual(marker.getvalue(), 'M06_METADATA_BUDGET context_unverified\n')
+
+    def test_probe_failures_export_only_allowlisted_reason(self):
+        for reason in (*sorted(budget.PUBLIC_FAILURES), 'private headers', None):
+            with self.subTest(reason=reason):
+                marker = StringIO()
+                with patch.object(budget, 'context_verified'), \
+                        patch.object(budget, 'verify',
+                                     side_effect=budget.BudgetUnverified(reason)), \
+                        redirect_stderr(marker):
+                    self.assertEqual(budget.main(), 1)
+                public = reason if reason in budget.PUBLIC_FAILURES else 'budget_unverified'
+                self.assertEqual(marker.getvalue(), f'M06_METADATA_BUDGET {public}\n')
+
+    def test_source_filter_accepts_only_fixed_codes(self):
+        source = (ROOT / 'scripts/smoke/m01-amd64/run-source.sh').read_text()
+        line = next(line for line in source.splitlines()
+                    if "grep -aE '^M06_METADATA_BUDGET" in line)
+        pattern = re.search(r"grep -aE '([^']+)'", line).group(1)
+        for reason in (*budget.PUBLIC_FAILURES, 'budget_unverified',
+                       'context_unverified'):
+            self.assertIsNotNone(re.fullmatch(pattern, f'M06_METADATA_BUDGET {reason}'))
+        for private in ('x-ratelimit-remaining: 0',
+                        'M06_METADATA_BUDGET first_probe_invalid private value',
+                        'M06_METADATA_BUDGET first_low_second_invalid\r'):
+            self.assertIsNone(re.fullmatch(pattern, private))
 
 
 if __name__ == '__main__':

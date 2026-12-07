@@ -119,6 +119,12 @@ PY
         grep -E '^M01_PREFLIGHT_STAGE (release_config|source_identity|host_tls|source_service_identity|source_php_tls|source_wss|target_cache_state|target_php_tls|final_receipt) exit=[1-9][0-9]{0,2}$' \
             "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m06_metadata_budget ]]; then
+        # Export only the fixed gate outcome. The probe never writes raw
+        # headers or counters to this log and discards curl diagnostics.
+        grep -aE '^M06_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == m07_metadata_budget ]]; then
         grep -aE '^M07_METADATA_BUDGET budget_unverified$' "$log" | tail -1 >&2 || true
     fi
