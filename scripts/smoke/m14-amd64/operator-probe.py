@@ -177,7 +177,10 @@ class Client:
             check = 'status'
             assert status == expected_status, (name, status)
             check = 'body'
-            value = audit_body(raw, headers.get_content_type(), redirect=redirect is not None)
+            # The published role middleware aborts with a bare 403. Laravel
+            # emits a single empty message in production for that exception.
+            value = audit_body(raw, headers.get_content_type(), redirect=redirect is not None,
+                               allow_empty_message=name == 'wrong_role' and status == 403)
             observed_reason = value.get('reason') if isinstance(value, dict) else None
             check = 'reason'
             if reason is not None:
