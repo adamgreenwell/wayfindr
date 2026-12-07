@@ -24,6 +24,19 @@ class ResponseAuditTest(unittest.TestCase):
             with self.subTest(body=body), self.assertRaises(AssertionError):
                 audit_body(body, 'application/json')
 
+    def test_empty_message_exception_requires_the_exact_json_envelope(self):
+        body = b'{\n    "message": ""\n}'
+        self.assertEqual(audit_body(body, 'application/json', allow_empty_message=True),
+                         {'message': ''})
+        with self.assertRaises(AssertionError):
+            audit_body(body, 'application/json')
+        with self.assertRaises(AssertionError):
+            audit_body(body, 'text/html', allow_empty_message=True)
+        for rejected in (b'', b'{}', b'{"message":"","schema":1}',
+                         b'{"message":"","trace":[]}', b'{"message":"","message":""}'):
+            with self.subTest(body=rejected), self.assertRaises((AssertionError, ValueError)):
+                audit_body(rejected, 'application/json', allow_empty_message=True)
+
     def test_unexpected_structure_and_oversized_body_are_rejected(self):
         for body in (b'{"message":"Forbidden.","debug":{"key":"value"}}',
                      b'{"message":"Forbidden.","message":"Duplicate."}',

@@ -28,7 +28,8 @@ def _safe_text(value):
     assert PRIVATE_DETAIL.search(value) is None
 
 
-def audit_body(raw: bytes, content_type: str, *, redirect: bool = False):
+def audit_body(raw: bytes, content_type: str, *, redirect: bool = False,
+               allow_empty_message: bool = False):
     """Return a bounded JSON refusal or accept one fixed-route redirect body."""
     assert type(raw) is bytes and len(raw) <= MAX_BODY
     text = raw.decode('utf-8', errors='strict')
@@ -40,6 +41,8 @@ def audit_body(raw: bytes, content_type: str, *, redirect: bool = False):
     assert content_type == 'application/json'
     value = json.loads(text, object_pairs_hook=_pairs)
     assert type(value) is dict and value
+    if allow_empty_message and value == {'message': ''}:
+        return value
     assert set(value) <= {'schema', 'reason', 'message', 'errors'}
     if 'schema' in value:
         assert type(value['schema']) is int and value['schema'] == 1
