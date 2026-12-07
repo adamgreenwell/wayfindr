@@ -46,3 +46,11 @@ that step previously exported no fixed M14 marker. The post-Plan step now
 exports the same bounded failure label, including its fixed case and HTTP
 status category when available. Both cells remain uncounted until a new run
 provides the full public receipts and restore evidence.
+
+The next classic-only [run](https://github.com/adamgreenwell/wayfindr/actions/runs/47783795118)
+passed the pre-Plan refusals and Plan, then the first post-Plan reauthentication
+received HTTP 429 before any case or restore artifact. The M14 harness now
+lets the shared one-minute operator throttle window expire before that proof
+and again after its initial Start/Plan refusals. It still sends each refusal
+once, makes only one authenticated Start, and retains the separate natural
+reauthentication expiry check. The failed run adds no matrix cell.
