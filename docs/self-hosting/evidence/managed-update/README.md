@@ -192,6 +192,49 @@ The two cells are proposed pending formal evidence acceptance and five green
 checks on the evidence change's exact merged-main commit. The accepted matrix
 remains **68/100**, and managed updates remain unqualified for production.
 
+## Proposal — December 7, 2026 AMD64/containerd M06 disk failure
+
+The hosted KVM job on exact main `03ddf283aa8c44b1e5fcf2214153db02c2168733`
+completed the protection-custody fault, a separate clean update, and an
+independent ordinary restore. The restore VM passed its changed-boot-ID
+cold-boot checks. Artifact `16080562108` contains 25 bounded JSON receipts.
+Its ZIP SHA-256 is
+`785b15e236d7fe83e7bf1cb446ca744fb0659b133e0cd6308db95c19f2db587e`.
+The two files below match the hosted upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47859875449/job/146770794892) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47859875449/artifacts/16080562108)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m06-disk-failure-amd64-containerd-schema2.json) | `5080b8600a2e116a66110a3444c9035ecf5b790612d989db377e61d9ed40b7ba` |
+| [Bounded run report](2026-12-07-m06-disk-failure-amd64-containerd-run-detail.json) | `ae24cc1249268158ec6ea0bfb38e3292616a91f5a7a7c97ee28de00de16f19c3` |
+
+A 16 MiB tmpfs confined the disk fault to the helper's protective custody
+path. The root disk retained headroom. The faulted Start returned
+`failed_safe / previous_serving_verified` with `custody_failed` before
+migration, configuration commit, or protective archive creation. The five
+source roles, signed HTTPS, private WSS, support, and nine invariants held
+through the refusal. Cleanup removed the fault operation's exited backup
+one-off and verified unchanged source roles and custody files.
+
+A separate Plan and Start with helper 0.11.0 completed the published v1.7.0
+to v1.7.1 update at `succeeded / serving_verified`. The case binds the
+containerd platform manifest. A distinct empty containerd VM restored the
+clean operation's exact retained source archive, replayed the erasure ledger,
+and verified the nine invariants, source roles, original TLS and proxy, private
+WSS, and support. The changed boot ID and postboot S3 readiness were verified.
+Offsite archive upload was unconfigured. The public report records the handoff
+digest, and the handoff itself stayed private. An independent rebuild from
+the pinned source reproduced the hosted case with its captured finish timestamp.
+
+The local validator recognized one `disk_failure` case and exited `2` with
+only `image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified`, and `scenario_missing`. The report preserves one proposed
+cell, zero added, evidence review pending, and the incomplete matrix. The
+accepted checkpoint was **68/100** at proposal time. This containerd cell
+requires formal evidence acceptance and five green checks on its exact
+evidence merge. Managed updates remain unqualified for production.
+
 ## Historical proposal — December 7, 2026 AMD64/classic M13 stale services
 
 On exact main `9a6cad6176d58c4610078e65e10c50c0a0a69655`, the classic KVM
