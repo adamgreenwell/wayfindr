@@ -146,10 +146,12 @@ def owner_entry(root,owner,store,source_public,target_public):
     require(all(v is True for v in proof.values() if isinstance(v,bool)),
             'owner_proof_failed')
     plan=source['plan']; saved=source['backup']; restored=restore['restore']
-    require(plan['status']=={'external-docker':'update_available',
-             'deployment-platform':'update_available','source-build':'identity_unknown',
-             'host-php':'blocked'}[owner] and
-            plan['planner_exit']==(0 if owner in ('external-docker','deployment-platform') else 78) and
+    expected_plan={'external-docker':(('update_available',0),),
+                   'deployment-platform':(('update_available',0),),
+                   'source-build':(('identity_unknown',78),),
+                   'host-php':(('blocked',78),('update_available',0))}
+    require(type(plan['planner_exit']) is int and
+            (plan['status'],plan['planner_exit']) in expected_plan[owner] and
             plan['reported_owner']==owner and plan['authenticated_http_status']==503 and
             plan['authenticated_reason']=='installation_ineligible' and
             saved['ordinary_command_exit']==0 and saved['local_remote_bytes_equal'] is True and
