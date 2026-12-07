@@ -29,6 +29,8 @@ errors = {'stale': 'runtime_verification_failed',
           'origin': 'origin_verification_failed',
           'realtime': 'runtime_verification_failed'}
 kind = args.kind
+queue_receipts = (('m13-queue-stop-intent.json', 'm13-queue-stopped.json')
+                  if kind == 'stale' else ())
 scenario_id = scenarios[kind]
 template = json.loads(args.template.read_text())
 assert template['schema'] == 2 and template['claim'] == 'qualification'
@@ -170,13 +172,14 @@ scenario['synthetic_after'] = {key: value['after'] for key, value in report['syn
 scenario['observer_receipt_sha256'] = sha_many(
     'm13-fault.json', 'm13-held-fixture.json', 'm13-held.json',
     'm13-repair.json', 'm13-recovered.json', 'updated-source-wss.json',
-    'm13-broadcast-auth.json')
+    'm13-broadcast-auth.json', *queue_receipts)
 serving = scenario['serving']
 serving.update(posture='maintenance', artifact_id=None, postgres_verified=True,
                redis_verified=True, configured_origin_verified=False,
                support_loop_verified=False, realtime_verified=False,
                maintenance_verified=True, writers_stopped_verified=True,
-               observer_receipt_sha256=sha_many('m13-held-fixture.json', 'm13-held.json'))
+               observer_receipt_sha256=sha_many('m13-held-fixture.json', 'm13-held.json',
+                                                *queue_receipts))
 for role, service in serving['services'].items():
     running = roles[role]['running']
     service.update(before_id=held['source_roles'][role], after_id=roles[role]['container_id'],
@@ -189,7 +192,7 @@ report['run_id'] = str(uuid.uuid5(uuid.NAMESPACE_URL,
                                   'wayfindr-m13-amd64-' + kind + '-' + op['operation_id']))
 report['environments'][0]['observer_receipt_sha256'] = sha_many(
     'native-before.json', 'm13-held.json', 'native-after.json',
-    'm13-broadcast-auth.json')
+    'm13-broadcast-auth.json', *queue_receipts)
 assert report['backup']['archive_sha256'] == report['restore']['archive_sha256']
 assert report['restore']['artifact_id'] == 'artifact-1'
 assert report['restore']['independent_vm'] is True and report['restore']['succeeded'] is True

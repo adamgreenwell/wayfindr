@@ -9,11 +9,12 @@ import unittest
 
 
 WRAPPER = Path(__file__).with_name('docker-queue-wrapper.py')
+SERVICE = Path(__file__).resolve().parents[3] / 'docker/self-hosting/wayfindr-updater.service'
 OPERATION = '23d57ecd-7841-4aca-bec4-cc9afd1db2af'
-TARGET = 'a' * 64
+TARGET = 'sha256:' + 'a' * 64
 SOURCE = 'b' * 64
 QUEUE = 'c' * 64
-OTHER = 'd' * 64
+OTHER = 'sha256:' + 'd' * 64
 PREFIX = ['--host', 'unix:///var/run/docker.sock', '--config',
           '/etc/wayfindr-updater/docker']
 VERIFY = ['exec', QUEUE, 'php', 'artisan', 'wayfindr:managed-apply',
@@ -64,14 +65,19 @@ else:
 
 
 class QueueGateTests(unittest.TestCase):
+    def test_private_tmp_service_uses_shared_runtime_gate(self):
+        service = SERVICE.read_text()
+        self.assertIn('PrivateTmp=true', service)
+        self.assertIn('RuntimeDirectory=wayfindr-updater', service)
+        self.assertNotIn('/var/tmp', WRAPPER.read_text())
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.gate = self.root / 'gate'
-        self.proof = self.root / 'proof'
         self.gate.mkdir()
-        self.proof.mkdir()
+        self.gate.chmod(0o700)
         self.real = self.root / 'docker-original'
         self.real.write_text(FAKE_DOCKER)
         self.real.chmod(0o700)
@@ -79,8 +85,6 @@ class QueueGateTests(unittest.TestCase):
         self.wrapper.write_text(WRAPPER.read_text()
                                 .replace('/run/wayfindr-updater/m13-queue-gate',
                                          str(self.gate))
-                                .replace('/var/tmp/wayfindr-m01-proof',
-                                         str(self.proof))
                                 .replace('/usr/local/bin/wayfindr-m13-docker-original',
                                          str(self.real)))
         self.wrapper.chmod(0o700)
@@ -118,8 +122,8 @@ class QueueGateTests(unittest.TestCase):
                          ['inspect', 'stop', 'inspect', 'exec'])
         self.assertEqual(json.loads((self.root / 'record.json').read_text())
                          ['State']['Running'], False)
-        intent = json.loads((self.proof / 'm13-queue-stop-intent.json').read_text())
-        stopped = json.loads((self.proof / 'm13-queue-stopped.json').read_text())
+        intent = json.loads((self.gate / 'm13-queue-stop-intent.json').read_text())
+        stopped = json.loads((self.gate / 'm13-queue-stopped.json').read_text())
         self.assertEqual(intent['container_id'], QUEUE)
         self.assertEqual(stopped['container_id'], QUEUE)
         self.assertTrue(stopped['gate_synchronous'])
@@ -131,13 +135,13 @@ class QueueGateTests(unittest.TestCase):
         result = self.invoke(*PREFIX, *VERIFY)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call[4] for call in self.calls()], ['inspect', 'exec'])
-        self.assertEqual(list(self.proof.iterdir()), [])
+        self.assertFalse((self.gate / 'm13-queue-stop-intent.json').exists())
 
     def test_start_passes_through_without_receipts(self):
         result = self.invoke(*PREFIX, 'start', QUEUE)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call[4] for call in self.calls()], ['start'])
-        self.assertEqual(list(self.proof.iterdir()), [])
+        self.assertFalse((self.gate / 'm13-queue-stop-intent.json').exists())
 
     def test_wrong_target_image_fails_closed_before_verification(self):
         self.record['Image'] = OTHER
@@ -145,14 +149,14 @@ class QueueGateTests(unittest.TestCase):
         result = self.invoke(*PREFIX, *VERIFY)
         self.assertEqual(result.returncode, 70)
         self.assertEqual([call[4] for call in self.calls()], ['inspect'])
-        self.assertEqual(list(self.proof.iterdir()), [])
+        self.assertFalse((self.gate / 'm13-queue-stop-intent.json').exists())
 
     def test_stop_failure_cannot_emit_stopped_receipt_or_success(self):
         (self.root / 'fail-stop').touch()
         result = self.invoke(*PREFIX, *VERIFY)
         self.assertEqual(result.returncode, 70)
-        self.assertTrue((self.proof / 'm13-queue-stop-intent.json').is_file())
-        self.assertFalse((self.proof / 'm13-queue-stopped.json').exists())
+        self.assertTrue((self.gate / 'm13-queue-stop-intent.json').is_file())
+        self.assertFalse((self.gate / 'm13-queue-stopped.json').exists())
         self.assertEqual(result.stdout, '')
 
 

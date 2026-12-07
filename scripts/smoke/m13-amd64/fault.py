@@ -28,6 +28,7 @@ ERRORS = {'stale': 'runtime_verification_failed',
           'origin': 'origin_verification_failed',
           'realtime': 'runtime_verification_failed'}
 HEX = re.compile(r'[0-9a-f]{64}\Z')
+IMAGE_ID = re.compile(r'sha256:[0-9a-f]{64}\Z')
 held_stage = 'inputs'
 held_reason = 'unexpected'
 
@@ -43,12 +44,11 @@ HELD_EXCEPTION_CLASSES = frozenset({
 })
 
 
-def held_queue_stage(proof=None, gate=None):
-    proof = PROOF if proof is None else proof
+def held_queue_stage(gate=None):
     gate = GATE if gate is None else gate
-    if (proof / 'm13-queue-stopped.json').is_file():
+    if (gate / 'm13-queue-stopped.json').is_file():
         return 'stopped'
-    if (proof / 'm13-queue-stop-intent.json').is_file():
+    if (gate / 'm13-queue-stop-intent.json').is_file():
         return 'intent'
     if (gate / 'operation').is_file():
         return 'armed'
@@ -82,6 +82,64 @@ def save(name, value):
         json.dump(value, output, sort_keys=True, indent=2)
         output.write('\n')
     path.chmod(0o600)
+
+
+def gate_file_bytes(name):
+    assert name in {'operation', 'source-queue', 'target-image',
+                    'original-sha256', 'm13-queue-stop-intent.json',
+                    'm13-queue-stopped.json'}
+    parent = GATE.parent.lstat()
+    directory = GATE.lstat()
+    assert (stat.S_ISDIR(parent.st_mode) and parent.st_uid == os.geteuid()
+            and not parent.st_mode & 0o022
+            and stat.S_ISDIR(directory.st_mode)
+            and directory.st_uid == os.geteuid()
+            and stat.S_IMODE(directory.st_mode) == 0o700)
+    directory_fd = os.open(GATE, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=directory_fd)
+        try:
+            metadata = os.fstat(fd)
+            assert (stat.S_ISREG(metadata.st_mode) and metadata.st_uid == os.geteuid()
+                    and stat.S_IMODE(metadata.st_mode) == 0o600
+                    and metadata.st_nlink == 1 and 0 < metadata.st_size <= 4096)
+            raw = os.read(fd, 4097)
+            assert len(raw) == metadata.st_size and raw.endswith(b'\n')
+            return raw
+        finally:
+            os.close(fd)
+    finally:
+        os.close(directory_fd)
+
+
+def import_queue_gate_receipts(operation, queue):
+    assert gate_file_bytes('operation') == (operation + '\n').encode()
+    source = read('m13-source-roles.json')['roles']['queue']
+    target = read('target-image.json')['local_image_id']
+    assert HEX.fullmatch(queue) and HEX.fullmatch(source) and IMAGE_ID.fullmatch(target)
+    assert gate_file_bytes('source-queue') == (source + '\n').encode()
+    assert gate_file_bytes('target-image') == (target + '\n').encode()
+    intent = json.loads(gate_file_bytes('m13-queue-stop-intent.json'))
+    stopped = json.loads(gate_file_bytes('m13-queue-stopped.json'))
+    assert type(intent) is dict and set(intent) == {
+        'schema', 'container_id', 'target_image_verified', 'observed_at'}
+    assert type(stopped) is dict and set(stopped) == {
+        'schema', 'container_id', 'running', 'oom_killed', 'exit_code',
+        'gate_synchronous', 'stopped_at'}
+    assert type(intent['schema']) is int and intent['schema'] == 1
+    assert type(stopped['schema']) is int and stopped['schema'] == 1
+    assert intent['container_id'] == stopped['container_id'] == queue != source
+    assert intent['target_image_verified'] is True
+    assert stopped['running'] is False and stopped['oom_killed'] is False
+    assert type(stopped['exit_code']) is int and stopped['exit_code'] == 0
+    assert stopped['gate_synchronous'] is True
+    assert re.fullmatch(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z',
+                        intent['observed_at'])
+    assert re.fullmatch(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z',
+                        stopped['stopped_at'])
+    save('m13-queue-stop-intent.json', intent)
+    save('m13-queue-stopped.json', stopped)
+    return intent, stopped
 
 
 def command(*args, timeout=30):
@@ -227,6 +285,7 @@ def arm_queue_gate(operation, source_queue):
                           stderr=subprocess.DEVNULL).returncode != 0
     original_sha = hashlib.sha256(DOCKER.read_bytes()).hexdigest()
     GATE.mkdir(mode=0o700)
+    GATE.chmod(0o700)
     shutil.copyfile(DOCKER, REAL_DOCKER)
     REAL_DOCKER.chmod(0o500)
     original = REAL_DOCKER.lstat()
@@ -234,9 +293,11 @@ def arm_queue_gate(operation, source_queue):
             and original.st_mode & stat.S_IXUSR
             and not original.st_mode & 0o077)
     assert hashlib.sha256(REAL_DOCKER.read_bytes()).hexdigest() == original_sha
-    (GATE / 'operation').write_text(operation + '\n')
-    (GATE / 'source-queue').write_text(source_queue + '\n')
-    (GATE / 'target-image').write_text(read('target-image.json')['local_image_id'] + '\n')
+    for name, value in (('operation', operation), ('source-queue', source_queue),
+                        ('target-image', read('target-image.json')['local_image_id'])):
+        path = GATE / name
+        path.write_text(value + '\n')
+        path.chmod(0o600)
     command('mount', '--bind', str(WRAPPER), str(DOCKER))
     assert subprocess.run(['mountpoint', '-q', str(DOCKER)], check=False,
                           stdout=subprocess.DEVNULL,
@@ -246,11 +307,13 @@ def arm_queue_gate(operation, source_queue):
         command('systemctl', 'restart', 'wayfindr-updater.service', timeout=60)
         command('systemctl', 'is-active', '--quiet', 'wayfindr-updater.service')
     assert helper_docker_sha() == wrapper_sha
-    (GATE / 'original-sha256').write_text(original_sha + '\n')
+    original_path = GATE / 'original-sha256'
+    original_path.write_text(original_sha + '\n')
+    original_path.chmod(0o600)
 
 
 def restore_queue_gate():
-    original_sha = (GATE / 'original-sha256').read_text().strip()
+    original_sha = gate_file_bytes('original-sha256').decode().strip()
     assert HEX.fullmatch(original_sha)
     command('umount', str(DOCKER))
     assert subprocess.run(['mountpoint', '-q', str(DOCKER)], check=False,
@@ -335,8 +398,8 @@ def held(operation, kind):
     roles = target_roles(operation)
     held_stage = 'fault_state'
     if kind == 'stale':
-        intent = read('m13-queue-stop-intent.json')
-        stopped = read('m13-queue-stopped.json')
+        intent, stopped = import_queue_gate_receipts(
+            operation, roles['queue']['container_id'])
         assert intent['container_id'] == roles['queue']['container_id']
         assert intent['target_image_verified'] is True
         assert stopped['container_id'] == roles['queue']['container_id']

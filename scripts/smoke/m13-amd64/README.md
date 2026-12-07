@@ -53,8 +53,11 @@ the exact target queue's operation, image, project, and role, stops it
 synchronously when the helper invokes its queue runtime receipt, then passes
 that unchanged Docker command to the real binary. The gate is removed and
 the original binary is verified before same-operation recovery. The held
-probe and schema builder
-require a completed stop receipt; a failed gate cannot count as a case.
+probe and schema builder require a completed stop receipt; a failed gate
+cannot count as a case. The published updater uses PrivateTmp, so the gate
+writes its root-owned receipts under the shared updater runtime directory
+in /run. Only after observing the held operation does the host probe
+validate and import those bounded receipts into its private proof directory.
 
 The three faults have separate boundaries:
 

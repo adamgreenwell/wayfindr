@@ -6,12 +6,12 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 
 
 GATE = Path('/run/wayfindr-updater/m13-queue-gate')
-PROOF = Path('/var/tmp/wayfindr-m01-proof')
 REAL = Path('/usr/local/bin/wayfindr-m13-docker-original')
 PREFIX = ('--host', 'unix:///var/run/docker.sock', '--config',
           '/etc/wayfindr-updater/docker')
@@ -31,11 +31,12 @@ def inspect(cid):
 
 
 def save(name, value):
-    path = PROOF / name
-    with path.open('x') as output:
+    path = GATE / name
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                 0o600)
+    with os.fdopen(fd, 'w') as output:
         json.dump(value, output, sort_keys=True, indent=2)
         output.write('\n')
-    path.chmod(0o600)
 
 
 def now():
@@ -56,6 +57,13 @@ def queue_verify(args, operation):
 
 def main(args):
     assert REAL.is_file() and os.access(REAL, os.X_OK)
+    parent = GATE.parent.lstat()
+    directory = GATE.lstat()
+    assert (stat.S_ISDIR(parent.st_mode) and parent.st_uid == os.geteuid()
+            and not parent.st_mode & 0o022
+            and stat.S_ISDIR(directory.st_mode)
+            and directory.st_uid == os.geteuid()
+            and stat.S_IMODE(directory.st_mode) == 0o700)
     operation = (GATE / 'operation').read_text().strip()
     if not queue_verify(args, operation):
         os.execv(REAL, [str(REAL), *args])
