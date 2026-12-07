@@ -1,11 +1,14 @@
 # Managed-update qualification evidence
 
-The accepted baseline is **50/100**. The two M03 cells in
+The accepted bounded baseline is **54/100**. The two M03 cells in
 [PR #1355](https://github.com/adamgreenwell/wayfindr/pull/1355) passed
 [five merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47719151910),
-advancing the count from **48/100** to **50/100**.
-The four M09/M11 cells below would bring it to **54/100** only after this
-evidence change merges and its own separate main CI passes.
+advancing the count from **48/100** to **50/100**. Four M09/M11 cells in
+[PR #1363](https://github.com/adamgreenwell/wayfindr/pull/1363) then passed
+[five separate merged-main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47724380832),
+bringing it to **54/100**. The M08 AMD64/classic case below would bring it to
+**55/100** only after this change merges and passes its own main CI. The newer
+containerd replay failed and adds none.
 The previous 46 counted both distinct ARM64/containerd M14 cells,
 `authorization` and `protocol_boundary`,
 in the [merged two-scenario report](2026-12-05-m14-authorization-protocol-arm64-containerd-schema2.json).
@@ -41,7 +44,37 @@ baseline, and managed updates remain unqualified for production. The
 [issue #1115 record](https://github.com/adamgreenwell/wayfindr/issues/1115#issuecomment-7465992996)
 retain the evidence boundary.
 
-## December 6, 2026: AMD64 M09 and M11 — proposed fifty-first through fifty-fourth of 100
+## December 6, 2026: AMD64/classic M08 long jobs — proposed fifty-fifth of 100
+
+The [successful KVM run](https://github.com/adamgreenwell/wayfindr/actions/runs/47723839673)
+used pinned main `f75fc1a29efcc160db6f6818e9e905511bb4ca0f`, whose
+[five main checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47722516205)
+passed. Public artifact `16018617950` has ZIP digest
+`sha256:bf6ada48339f088075d352370970bc9df2e27f67d19bbafce264a7ec3e4a37b1`.
+The [exact schema-2 case](2026-12-06-m08-long-jobs-amd64-classic-schema2.json)
+has SHA-256 `b061acb476d179319bccbc49a6e0a65734bb921b2793ca3dae592b564339ef24`;
+its [bounded detail report](2026-12-06-m08-long-jobs-amd64-classic-detail.json)
+has SHA-256 `41a36321e0e225e988af6fbfef774b72ceb4fc33d6460f430b03f9e4110f6c91`.
+Both committed files match the uploaded bytes. The generated report retains
+`evidence_review_pending: true` and `managed_update_cases_added: 0` until
+separate review, merge, and green main CI.
+
+One 200-second PostgreSQL writer stayed active beyond the 120-second drain
+deadline. Maintenance held, backup exited 79 without an archive or migration,
+and explicit recovery restored the five source roles after the writer committed.
+A second 70-second writer remained active after drain, then committed before
+the reviewed update completed at `succeeded / serving_verified`. Both rows
+were verified. The exact retained archive was ordinarily restored on a distinct
+empty VM; all nine source-matched invariants, original keys and TLS/proxy,
+five source roles, private WSS, support, and post-erasure state passed. A cold
+boot changed the restore boot ID and passed S3 readiness and all nine checks.
+The M08 receipt validator passed and the updater case has zero local issues.
+The full updater validator exits `2` for incomplete matrix coverage. Private
+handoffs and VM disks stay outside the repository. The
+[containerd replay](https://github.com/adamgreenwell/wayfindr/actions/runs/47723848237)
+failed before producing an accepted case; it is not counted.
+
+## December 6, 2026: AMD64 M09 and M11 — fifty-first through fifty-fourth of 100
 
 Four successful GitHub-hosted KVM jobs on pinned main
 `149328d5d4209f487d193bd5bae79d35c95b03fc` covered both AMD64 image
