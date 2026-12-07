@@ -5,6 +5,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 MODULE = Path(__file__).resolve().parent / 'authorization.py'
@@ -47,6 +48,26 @@ class M10AuthorizationTest(unittest.TestCase):
             marker.chmod(0o600)
             with self.assertRaises(ValueError):
                 authorization.ensure_recent(marker, lambda: 1600, now=1300)
+
+    def test_slow_reauthentication_uses_post_call_clock_and_keeps_expiry_bounded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / authorization.MARKER
+            # The server issues a five-minute expiry after a three-second
+            # round trip. The old pre-call bound rejected this valid proof.
+            with patch.object(authorization.time, 'time', side_effect=[1000.1, 1003.2]):
+                self.assertTrue(authorization.ensure_recent(marker, lambda: 1303))
+            self.assertEqual(marker.read_text(), '{"schema": 1, "expires_at": 1303}\n')
+
+            marker.unlink()
+            with patch.object(authorization.time, 'time', side_effect=[2000.1, 2003.2]):
+                with self.assertRaisesRegex(ValueError, 'proof expiry is invalid'):
+                    authorization.ensure_recent(marker, lambda: 2305)
+            self.assertFalse(marker.exists())
+
+            with patch.object(authorization.time, 'time', side_effect=[3000.1, 3003.2]):
+                with self.assertRaisesRegex(ValueError, 'proof expiry is invalid'):
+                    authorization.ensure_recent(marker, lambda: 3003)
+            self.assertFalse(marker.exists())
 
     def test_handoff_carries_only_private_cookie_and_marker(self):
         with tempfile.TemporaryDirectory() as directory:

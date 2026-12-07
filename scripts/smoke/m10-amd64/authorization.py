@@ -45,7 +45,11 @@ def ensure_recent(path: Path, authenticate: Callable[[], int], *, now: int | Non
         if expiry > current + 15:
             return False
     expiry = authenticate()
-    if type(expiry) is not int or not current < expiry <= current + 301:
+    # The server starts the proof lifetime after reauthentication, which can
+    # take several seconds. Bound its expiry using the clock after the call.
+    completed = int(time.time()) if now is None else now
+    if (type(expiry) is not int or completed < current
+            or not completed < expiry <= completed + 301):
         raise ValueError('M10 proof expiry is invalid')
     _replace_private(path, json.dumps({'schema': 1, 'expires_at': expiry}).encode() + b'\n')
     return True
