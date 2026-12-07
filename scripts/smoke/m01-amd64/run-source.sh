@@ -142,6 +142,15 @@ PY
             category=plan_http_refused
         fi
     fi
+    if [[ "$name" == operator_start || "$name" == m06_fault_start ]]; then
+        # The request ID, URL, body, and private response remain on the guest.
+        # These fixed codes distinguish a local route throttle from public
+        # release metadata refusal without replaying an ambiguous Start.
+        grep -E '^M01_START_STEP (console|reauthenticate|review|submit|settle)$' \
+            "$log" | tail -1 >&2 || true
+        grep -E '^M01_START_HTTP (console|reauthenticate|review|submit)/(400|401|403|404|409|419|422|429|500|502|503|504|other)/(installation_ineligible|managed_update_busy|metadata_rate_limited|metadata_unavailable|operation_already_active|reauthentication_required|plan_not_ready|stale_plan|identity_unverified|configuration_changed|execution_not_available|other)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == m05_roles_after_proxy || "$name" == m05_roles_after_pull ]]; then
         # The strict role assertion still fails. A read-only guest probe emits
         # only fixed role and Docker live-restore states for the next replay.
