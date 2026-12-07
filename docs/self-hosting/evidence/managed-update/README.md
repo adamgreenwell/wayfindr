@@ -47,6 +47,50 @@ enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
+## Proposal — December 7, 2026 AMD64/containerd M13 stale services
+
+The hosted KVM run on exact main `b964b8e647ac3ef52208aeeae642da48a3f69cda` completed the
+held update, same-operation recovery, independent ordinary restore, and
+changed-boot-ID cold boot. Bounded artifact `16076321087`
+contains 27 JSON receipts, including the hosted case, recovery detail, and
+run report. The ZIP SHA-256 is
+`6b9d77707ac59324b83f570cc3f2b281677b7ad457b352e714a133dce04e6c05`.
+The three files below match the upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47853467858/job/146748028173) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47853467858/artifacts/16076321087)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-07-m13-stale-services-amd64-containerd-schema2.json) | `688ad1c86cf5dd3093792822537217441763cbd06c7e6304211d28dec3ff68ba` |
+| [Recovery detail](2026-12-07-m13-stale-services-amd64-containerd-recovery-detail.json) | `f4973f013e45e7074996c19a91f866c0e88121ca1831f1f159471e74577b7f0d` |
+| [Bounded run report](2026-12-07-m13-stale-services-amd64-containerd-run-detail.json) | `f617c590a7980f2bc46773f80351b3702baf20cc998f8e96fff2e988103e1040` |
+
+With helper 0.11.1, one published v1.7.1-to-v1.7.2 Start held at
+`apply_release_intent` when the target queue was deliberately stopped. The
+queue stopped synchronously with exit 0 and Docker's OOM flag clear. `/up`
+returned 503. Repair restored the original Docker binary and restarted that queue.
+`recover-apply` brought the same operation, request, and Plan from held
+revision 18 to `serving_verified` at revision 29, retaining the target role
+IDs, migration receipt, and archive custody. The nine populated invariants,
+support, private WSS, and user-session broadcast authorization passed.
+
+A distinct empty AMD64/containerd guest restored the exact source archive
+through the ordinary restore procedure. It verified the erasure ledger, nine
+invariants including remote attachments, source roles, original TLS and proxy,
+private WSS, and support. A cold boot changed its boot ID and passed the
+postboot checks. An independent audit checked all 27 bounded receipts against
+the hosted run and rebuilt the case from pinned sources. The local validator
+recognized one `stale_services` case and exited `2` with only
+`image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified`, and `scenario_missing`.
+
+The captured report still says `evidence_review_pending: true`,
+`managed_update_cases_added: 0`, and `full_matrix_complete: false`. This is
+one proposed AMD64/containerd cell; independent evidence acceptance and five
+green checks on the evidence change's exact merged-main commit remain pending.
+The accepted matrix stays at **68/100**, and managed updates remain
+unqualified for production.
+
 ## Historical proposal — December 7, 2026 AMD64/classic M13 stale services
 
 On exact main `9a6cad6176d58c4610078e65e10c50c0a0a69655`, the classic KVM
