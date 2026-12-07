@@ -1,0 +1,39 @@
+{
+  "claim": "proposed_native_detail",
+  "fault": {
+    "broken_realtime_route_status": null,
+    "cached_signed_up_without_proof": true,
+    "held_error": "origin_verification_failed",
+    "held_up_status": 503,
+    "scope": "signed_held_up_only",
+    "signed_source_proof_forwarded": true,
+    "source_up_status": 200
+  },
+  "independent_restore": {
+    "all_nine_invariants_verified": true,
+    "cold_boot_changed_boot_id": true,
+    "distinct_machine": true,
+    "private_wss_verified": true,
+    "source_archive_sha256": "5ca3dd654efaa0ad1aa5d9a431628c46d788dedaf8b69df66e9d14033724a8c6"
+  },
+  "limits": [
+    "one AMD64/classic case",
+    "matrix incomplete",
+    "independent evidence review pending"
+  ],
+  "recovery": {
+    "all_nine_invariants_verified": true,
+    "archive_custody_unchanged": true,
+    "held_revision": 18,
+    "holds_released": true,
+    "migration_receipt_unchanged": true,
+    "recovered_revision": 29,
+    "same_operation": true,
+    "same_target_role_ids": true,
+    "target_private_wss_verified": true,
+    "user_session_broadcast_authorization_verified": true
+  },
+  "scenario": "broken_origin",
+  "schema": 1,
+  "schema2_report_sha256": "c2e6f9b6d04087a0caa0cca8cbce379e60836e271e8c67a93cfb0f429c53219a"
+}
