@@ -23,7 +23,8 @@ run_step() {
         local code=$?
     fi
     local category=unknown
-    if grep -Eiq 'no space left on device' "$log"; then category=disk_full
+    if [[ "$name" == m06_metadata_budget ]]; then category=budget_unverified
+    elif grep -Eiq 'no space left on device' "$log"; then category=disk_full
     elif grep -Eiq 'connection refused|timed out' "$log"; then category=transport
     elif grep -Eiq 'permission denied|operation not permitted' "$log"; then category=permission
     elif grep -Eiq 'rate.limit|too many requests' "$log"; then category=rate_limited
@@ -320,6 +321,12 @@ fi
 installation_id=$(cat /opt/wayfindr/.updater-enrolled)
 run_step observer_adopt python3 "$harness/observer-diagnostic.py" adopt --installation-id "$installation_id" \
     --source "$source_tag" --target "$target_tag" "${helper_args[@]}" --ack-disposable
+if [[ $release_span == disk || $release_span == backup ]]; then
+    # Adoption removes the scoped token. Check the same guest's anonymous core
+    # budget before either M06 Plan; the published planner still verifies all
+    # release metadata itself and no Start is retried after an unknown outcome.
+    run_step m06_metadata_budget python3 /root/m06-amd64/metadata-budget.py
+fi
 if [[ $release_span == m15 ]]; then
     run_step m15_helper_provenance python3 /root/m15-amd64/helper-proof.py
 fi
