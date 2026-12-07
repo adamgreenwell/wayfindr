@@ -220,7 +220,7 @@ PY
         # The preflight itself sees the full private namespace result. Only
         # its fixed reason is allowed into the public workflow log.
         local gate_preflight
-        gate_preflight=$(grep -E '^M07_GATE_PREFLIGHT (gate_directory|expected_ref|original_binary|helper_pid|helper_expected_ref|helper_docker_wrapper|helper_original_binary|helper_gate_writable|helper_original_exec|probe_unavailable)$' "$log" | tail -1 || true)
+        gate_preflight=$(grep -E '^M07_GATE_PREFLIGHT (gate_directory|expected_ref|original_binary|helper_pid|helper_expected_ref|helper_docker_wrapper|helper_original_binary|helper_gate_writable|helper_original_exec|helper_wrapper_exec|probe_unavailable)$' "$log" | tail -1 || true)
         if [[ -n "$gate_preflight" ]]; then
             printf '%s\n' "$gate_preflight" >&2
             category=pull_gate_preflight

@@ -67,12 +67,25 @@ would exhaust the operator's shared one-minute throttle bucket.
 The published helper's systemd unit has `PrivateTmp=true`, so the root-only
 pull gate lives at `/run/wayfindr-updater/m07-pull-gate`. The byte-checked
 original Docker binary lives in the helper's existing executable code directory
-at `/usr/local/lib/wayfindr-updater`. Before any Start, the harness checks
-root ownership and non-writable mode, then checks from the helper's own mount
-and root namespace that it sees the exact expected image reference, the mounted
-wrapper, and the original binary's bytes, can execute that binary, and can
-write to the gate. A failed preflight emits only a fixed stage code and refuses
-to send Start.
+at `/usr/local/lib/wayfindr-updater`. The harness verifies the wrapper's bytes
+while making its inode root-owned with mode 0500 before mounting it over Docker.
+Before Start, the harness checks the mounted wrapper's ownership, mode, and
+checksum, the exact expected image reference, and the original binary's bytes
+in the helper's own mount and root namespace. It runs `--version` on the
+original and through the mounted wrapper with the helper's user and group,
+empty capabilities, and restricted environment. Both commands must return the
+same Docker version. It also verifies that the gate is writable there. A failed
+preflight emits only a fixed stage code and refuses to send Start.
+
+The [next classic run](https://github.com/adamgreenwell/wayfindr/actions/runs/47812489505)
+on main `051b727e6491f71289e55ed273ec3a8eaf0a6be1` passed the budget check and
+admitted Start. The held probe timed out with the wrapper and gate visible, no
+pull marker, and the bounded helper state `other/other/other`. It produced no
+artifact or cell. The harness had preserved the upload user's ownership on the
+bound wrapper. The published helper requires root ownership on Docker before
+the download, and the original preflight checked the wrapper's bytes without
+checking its owner or executing it. The bounded job output does not establish
+the exact terminal helper state.
 
 If the source never observes the held pull, the guest emits one fixed diagnostic
 line with host/helper Docker wrapper visibility, helper access to the gate,
