@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Classify one failed newer M15 Plan while preserving the old Plan journal."""
+"""Classify a failed M15 Plan while preserving its operation journal."""
 
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -16,6 +17,8 @@ OLD_RECEIPT = PROOF / 'm15-old-journal-after.json'
 HELPER_RECEIPT = PROOF / 'm15-helper-provenance.json'
 SOURCE_INDEX = 'sha256:c47f6b4e7b19fe803face94d41f6a0cbbf5cf68603261634d79c1cc82f63b7bf'
 TARGET = 'v1.7.0'
+OLD_HELPER_VERSION = '0.11.0'
+OLD_PROBE_LINE = re.compile(r'M01_OLD_PLAN_PROBE ' + guard.PROBE_FIELD + r'\Z')
 
 
 def old_custody():
@@ -58,6 +61,19 @@ def old_custody():
 
 def diagnose(operation, target, source_index):
     """Observe a separate CLI Plan only after exact M15 custody is established."""
+    return _diagnose(operation, target, source_index,
+                     lambda: (guard.custody(operation, source_index), old_custody()))
+
+
+def diagnose_old(operation, target, source_index):
+    """Observe the same published CLI on the original 0.11.0 helper lane."""
+    if not isinstance(operation, dict) or operation.get('executor_version') != OLD_HELPER_VERSION:
+        return None
+    return _diagnose(operation, target, source_index, lambda: guard.custody(
+        operation, source_index, expected_helper_version=OLD_HELPER_VERSION))
+
+
+def _diagnose(operation, target, source_index, custody):
     if (not guard.failed_before_start(operation) or os.geteuid() != 0
             or target != TARGET or operation.get('release_tag') != TARGET
             or source_index != SOURCE_INDEX
@@ -67,7 +83,7 @@ def diagnose(operation, target, source_index):
     try:
         if guard.STORE.read_text().strip() != 'containerd':
             return None
-        before = (guard.custody(operation, source_index), old_custody())
+        before = custody()
     except (KeyError, TypeError, ValueError, OSError, subprocess.TimeoutExpired):
         return 'skipped/unknown/unknown/custody_unverified'
 
@@ -81,27 +97,29 @@ def diagnose(operation, target, source_index):
         observed = 'other/unknown/unknown/other'
 
     try:
-        unchanged = (guard.custody(operation, source_index), old_custody()) == before
+        unchanged = custody() == before
     except (KeyError, TypeError, ValueError, OSError, subprocess.TimeoutExpired):
         unchanged = False
     return observed if unchanged else 'unverified/unknown/unknown/custody_changed'
 
 
-def filter_log(path):
+def filter_log(path, *, old=False):
     """Export only the last allowlisted code from the private operator log."""
+    pattern = OLD_PROBE_LINE if old else guard.PROBE_LINE
+    marker = 'M15_OLD_PLAN_PROBE ' if old else 'M15_PLAN_PROBE '
     with path.open('rb') as source:
         source.seek(0, 2)
         source.seek(max(0, source.tell() - 8192))
         lines = source.read().decode('utf-8', errors='replace').splitlines()
     for line in reversed(lines):
-        if guard.PROBE_LINE.fullmatch(line):
-            return 'M15_PLAN_PROBE ' + line.removeprefix('M01_PLAN_PROBE ')
+        if pattern.fullmatch(line):
+            return marker + line.split(' ', 1)[1]
     return None
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3 or sys.argv[1] != 'filter':
+    if len(sys.argv) != 3 or sys.argv[1] not in {'filter', 'filter-old'}:
         raise SystemExit(2)
-    marker = filter_log(Path(sys.argv[2]))
+    marker = filter_log(Path(sys.argv[2]), old=sys.argv[1] == 'filter-old')
     if marker is not None:
         print(marker)

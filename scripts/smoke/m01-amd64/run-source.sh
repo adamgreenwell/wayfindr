@@ -162,6 +162,9 @@ PY
             # Keep the newer Plan and old journal private; export one fixed code.
             python3 /root/m15-amd64/plan_failure.py filter "$log" 2>/dev/null || true
         fi
+        if [[ "$name" == m15_old_plan && ${WAYFINDR_M15_OLD_PLAN_DIAGNOSTIC:-} == 1 ]]; then
+            python3 /root/m15-amd64/plan_failure.py filter-old "$log" 2>/dev/null || true
+        fi
         if [[ "$name" == operator_plan &&
               ( ${release_span:-} == stale || ${release_span:-} == origin ||
                 ${release_span:-} == realtime ) ]]; then
