@@ -2,6 +2,12 @@ name: M13 AMD64 recovery qualification
 
 on:
   workflow_dispatch:
+    inputs:
+      fault:
+        description: Faults to exercise
+        type: choice
+        options: [all, stale]
+        default: all
 
 permissions:
   contents: read
@@ -17,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         store: [classic, containerd]
-        fault: [stale, origin, realtime]
+        fault: ${{ fromJSON(inputs.fault == 'stale' && '["stale"]' || '["stale","origin","realtime"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
