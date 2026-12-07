@@ -80,24 +80,25 @@ class M05PlanDiagnosticsTest(unittest.TestCase):
         self.assertNotIn('private_reason', result.stderr)
         self.assertIn('private operator password', private_log)
 
-    def test_proxy_role_failure_only_reports_fixed_diagnostic_enums(self):
-        result, private_log = self.run_failed_step('m05_roles_after_proxy', [
-            'private role inspection detail',
-        ], [
-            'M05_DOCKER_LIVE_RESTORE disabled',
-            'M05_ROLE_DIAG role=web reason=missing',
-            'M05_ROLE_DIAG role=web reason=private_secret',
-            'private Docker inspection detail',
-        ])
-        self.assertEqual(result.returncode, 1)
-        self.assertIn('M05_DOCKER_LIVE_RESTORE disabled', result.stderr)
-        self.assertIn('M05_ROLE_DIAG role=web reason=missing', result.stderr)
-        self.assertIn('m05_roles_after_proxy (source_roles_unverified, exit 1)',
-                      result.stderr)
-        self.assertNotIn('private_secret', result.stderr)
-        self.assertNotIn('private Docker inspection detail', result.stderr)
-        self.assertNotIn('private role inspection detail', result.stderr)
-        self.assertIn('private role inspection detail', private_log)
+    def test_restart_role_failure_only_reports_fixed_diagnostic_enums(self):
+        for stage in ('m05_roles_after_proxy', 'm05_roles_after_pull'):
+            with self.subTest(stage=stage):
+                result, private_log = self.run_failed_step(stage, [
+                    'private role inspection detail',
+                ], [
+                    'M05_DOCKER_LIVE_RESTORE disabled',
+                    'M05_ROLE_DIAG role=web reason=missing',
+                    'M05_ROLE_DIAG role=web reason=private_secret',
+                    'private Docker inspection detail',
+                ])
+                self.assertEqual(result.returncode, 1)
+                self.assertIn('M05_DOCKER_LIVE_RESTORE disabled', result.stderr)
+                self.assertIn('M05_ROLE_DIAG role=web reason=missing', result.stderr)
+                self.assertIn(f'{stage} (source_roles_unverified, exit 1)', result.stderr)
+                self.assertNotIn('private_secret', result.stderr)
+                self.assertNotIn('private Docker inspection detail', result.stderr)
+                self.assertNotIn('private role inspection detail', result.stderr)
+                self.assertIn('private role inspection detail', private_log)
 
 
 if __name__ == '__main__':

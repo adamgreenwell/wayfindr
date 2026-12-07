@@ -142,7 +142,7 @@ PY
             category=plan_http_refused
         fi
     fi
-    if [[ "$name" == m05_roles_after_proxy ]]; then
+    if [[ "$name" == m05_roles_after_proxy || "$name" == m05_roles_after_pull ]]; then
         # The strict role assertion still fails. A read-only guest probe emits
         # only fixed role and Docker live-restore states for the next replay.
         local role_diagnostics
