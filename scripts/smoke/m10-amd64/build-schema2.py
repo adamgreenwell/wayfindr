@@ -91,10 +91,12 @@ assert pre['oneoff']['running'] is False and pre['oneoff']['exit_code'] == 0
 assert pre['oneoff']['restart_count'] == 0 and pre['oneoff_identity_preserved'] is True
 assert set(cleanup) == {'schema', 'operation_id', 'oneoff_id', 'oneoff_image_id',
                         'backup_oneoff_name', 'backup_oneoff_id',
-                        'backup_oneoff_image_id', 'archive_sha256',
+                        'backup_oneoff_image_id', 'backup_oneoff_running',
+                        'backup_oneoff_exit_code', 'backup_oneoff_restart_count',
+                        'archive_sha256',
                         'early_receipt_sha256', 'source_role_ids',
                         'exact_exited_oneoff_removed', 'five_source_roles_preserved',
-                        'backup_oneoff_retained', 'archive_custody_preserved',
+                        'exact_exited_backup_oneoff_removed', 'archive_custody_preserved',
                         'no_unrecognized_source_role_oneoffs', 'operation_unchanged',
                         'early_receipts_unchanged'}
 assert cleanup['schema'] == 1 and cleanup['operation_id'] == pre['operation_id']
@@ -104,12 +106,15 @@ assert cleanup['backup_oneoff_name'] == 'wayfindr-updater-backup-' + pre['operat
 assert cleanup['backup_oneoff_id'] != cleanup['oneoff_id']
 assert re.fullmatch(r'[0-9a-f]{64}', cleanup['backup_oneoff_id'])
 assert cleanup['backup_oneoff_image_id'] == source_image['local_image_id']
+assert cleanup['backup_oneoff_running'] is False
+assert type(cleanup['backup_oneoff_exit_code']) is int and cleanup['backup_oneoff_exit_code'] == 0
+assert type(cleanup['backup_oneoff_restart_count']) is int and cleanup['backup_oneoff_restart_count'] == 0
 assert cleanup['archive_sha256'] == pre['archive_sha256']
 assert cleanup['early_receipt_sha256'] == sha_many('m10-pre-migration.json')
 assert cleanup['source_role_ids'] == projected['source_role_ids']
 assert all(cleanup[key] is True for key in (
     'exact_exited_oneoff_removed', 'five_source_roles_preserved',
-    'backup_oneoff_retained', 'archive_custody_preserved',
+    'exact_exited_backup_oneoff_removed', 'archive_custody_preserved',
     'no_unrecognized_source_role_oneoffs', 'operation_unchanged',
     'early_receipts_unchanged'))
 assert migration['phase_terminal'] == 'succeeded' and migration['checkpoint_terminal'] == 'serving_verified'

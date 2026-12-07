@@ -502,7 +502,7 @@ def source_role_ids(image, expected_oneoffs=None, call=command, read_comm=None):
 def cleanup_early_oneoff(proof=PROOF, call=command, role_probe=source_role_ids,
                          oneoff_probe=oneoff, get_status=status, verify_source=safe_source,
                          verify_archive=archive_preserved):
-    """Remove only the captured exited assessment one-off before a new Plan."""
+    """Remove only the two bound exited one-offs before a new Plan."""
     preparation_path = proof / 'm10-preparation.json'
     early_path = proof / 'm10-pre-migration.json'
     output = proof / 'm10-oneoff-cleanup.json'
@@ -543,8 +543,10 @@ def cleanup_early_oneoff(proof=PROOF, call=command, role_probe=source_role_ids,
         require(backup is not None and backup['name'] == 'wayfindr-updater-backup-' + operation
                 and HEX.fullmatch(backup['id'])
                 and backup['image_id'] == source['local_image_id']
-                and backup['running'] is False and backup['exit_code'] == 0
-                and backup['restart_count'] == 0 and backup['id'] != expected['id'],
+                and backup['running'] is False
+                and type(backup['exit_code']) is int and backup['exit_code'] == 0
+                and type(backup['restart_count']) is int and backup['restart_count'] == 0
+                and backup['id'] != expected['id'],
                 'backup_oneoff_unverified')
         try:
             verify_archive(operation, early['archive_sha256'])
@@ -555,8 +557,11 @@ def cleanup_early_oneoff(proof=PROOF, call=command, role_probe=source_role_ids,
                                    backup['id']: backup['image_id']}, call)
         require(call(['docker', 'inspect', '--format', '{{.State.Status}}', expected['id']],
                      timeout=20).stdout.strip() == 'exited', 'oneoff_unverified')
+        require(call(['docker', 'inspect', '--format', '{{.State.Status}}', backup['id']],
+                     timeout=20).stdout.strip() == 'exited', 'backup_oneoff_unverified')
         require(oneoff_probe('apply-assess', operation) == expected,
                 'oneoff_unverified')
+        require(oneoff_probe('backup', operation) == backup, 'backup_oneoff_unverified')
     except (KeyError, TypeError, ValueError) as failure:
         raise RuntimeError('oneoff_unverified') from failure
     try:
@@ -565,8 +570,27 @@ def cleanup_early_oneoff(proof=PROOF, call=command, role_probe=source_role_ids,
         raise RuntimeError('remove_unverified') from failure
     require(oneoff_probe('apply-assess', operation) is None, 'remove_unverified')
     require(oneoff_probe('backup', operation) == backup, 'backup_oneoff_unverified')
-    after_roles = role_probe(source['local_image_id'],
-                             {backup['id']: backup['image_id']}, call)
+    interim_roles = role_probe(source['local_image_id'],
+                               {backup['id']: backup['image_id']}, call)
+    require(before_roles == interim_roles, 'source_roles_unverified')
+    # The protective archive belongs to the helper, not the Compose one-off.
+    # Prove it survives the first removal before retiring the bound backup.
+    try:
+        verify_archive(operation, early['archive_sha256'])
+    except Exception as failure:
+        raise RuntimeError('archive_custody_unverified') from failure
+    interim_status = get_status(operation)
+    require(interim_status['operation'] == before_status['operation']
+            and interim_status['active_operation'] is None, 'operation_changed')
+    require(call(['docker', 'inspect', '--format', '{{.State.Status}}', backup['id']],
+                 timeout=20).stdout.strip() == 'exited', 'backup_oneoff_unverified')
+    require(oneoff_probe('backup', operation) == backup, 'backup_oneoff_unverified')
+    try:
+        call(['docker', 'rm', backup['id']], timeout=20)
+    except Exception as failure:
+        raise RuntimeError('remove_unverified') from failure
+    require(oneoff_probe('backup', operation) is None, 'remove_unverified')
+    after_roles = role_probe(source['local_image_id'], {}, call)
     require(before_roles == after_roles, 'source_roles_unverified')
     try:
         verify_archive(operation, early['archive_sha256'])
@@ -584,10 +608,13 @@ def cleanup_early_oneoff(proof=PROOF, call=command, role_probe=source_role_ids,
                'oneoff_id': expected['id'], 'oneoff_image_id': expected['image_id'],
                'backup_oneoff_name': backup['name'], 'backup_oneoff_id': backup['id'],
                'backup_oneoff_image_id': backup['image_id'],
+               'backup_oneoff_running': backup['running'],
+               'backup_oneoff_exit_code': backup['exit_code'],
+               'backup_oneoff_restart_count': backup['restart_count'],
                'archive_sha256': early['archive_sha256'],
                'early_receipt_sha256': custody[1], 'source_role_ids': before_roles,
                'exact_exited_oneoff_removed': True, 'five_source_roles_preserved': True,
-               'backup_oneoff_retained': True, 'archive_custody_preserved': True,
+               'exact_exited_backup_oneoff_removed': True, 'archive_custody_preserved': True,
                'no_unrecognized_source_role_oneoffs': True, 'operation_unchanged': True,
                'early_receipts_unchanged': True}
     with output.open('x') as destination:

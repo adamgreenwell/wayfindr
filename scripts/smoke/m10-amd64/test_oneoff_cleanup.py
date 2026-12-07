@@ -1,4 +1,4 @@
-"""The captured M10 assessment one-off is the only removable container."""
+"""Remove only the two captured M10 one-offs after checking archive custody."""
 
 import importlib.util
 import json
@@ -72,12 +72,12 @@ class OneoffCleanupTest(unittest.TestCase):
                                    'M10_PLAN_HTTP submit/429/metadata_rate_limited'])
         self.assertNotIn('private', '\n'.join(markers))
 
-    def test_removes_only_captured_exited_oneoff_then_preserves_five_roles(self):
+    def test_removes_both_bound_exited_oneoffs_then_preserves_five_roles(self):
         with tempfile.TemporaryDirectory() as directory:
             proof = Path(directory)
             fixture(proof)
             events = []
-            assessment = iter((EXPECTED, EXPECTED, None))
+            removed = set()
             status = {'operation': {'phase': 'failed_safe',
                                     'checkpoint': 'previous_serving_verified',
                                     'revision': 5}, 'active_operation': None}
@@ -85,13 +85,14 @@ class OneoffCleanupTest(unittest.TestCase):
             def oneoff(name, operation):
                 self.assertEqual(operation, OPERATION)
                 events.append(('oneoff', name))
-                return next(assessment) if name == 'apply-assess' else BACKUP_EXPECTED
+                selected = EXPECTED if name == 'apply-assess' else BACKUP_EXPECTED
+                return None if selected['id'] in removed else selected
 
             def roles(image, expected_oneoffs, _call):
                 self.assertEqual(image, SOURCE)
                 self.assertEqual(expected_oneoffs,
-                                 {ONEOFF: TARGET, BACKUP: SOURCE} if 'roles' not in events
-                                 else {BACKUP: SOURCE})
+                                 {cid: digest for cid, digest in
+                                  ((ONEOFF, TARGET), (BACKUP, SOURCE)) if cid not in removed})
                 events.append('roles')
                 return ROLES
 
@@ -99,10 +100,12 @@ class OneoffCleanupTest(unittest.TestCase):
                 self.assertEqual(timeout, 20)
                 events.append(tuple(args))
                 if args[:3] == ['docker', 'inspect', '--format']:
-                    self.assertEqual(args[-1], ONEOFF)
+                    self.assertIn(args[-1], {ONEOFF, BACKUP} - removed)
                     return SimpleNamespace(stdout='exited\n')
-                self.assertEqual(args, ['docker', 'rm', ONEOFF])
-                return SimpleNamespace(stdout=ONEOFF + '\n')
+                self.assertEqual(args[:2], ['docker', 'rm'])
+                self.assertIn(args[-1], {ONEOFF, BACKUP} - removed)
+                removed.add(args[-1])
+                return SimpleNamespace(stdout=args[-1] + '\n')
 
             def verify_archive(operation, digest):
                 self.assertEqual((operation, digest), (OPERATION, ARCHIVE))
@@ -115,17 +118,27 @@ class OneoffCleanupTest(unittest.TestCase):
             self.assertEqual(receipt['backup_oneoff_id'], BACKUP)
             self.assertEqual(receipt['backup_oneoff_name'], BACKUP_EXPECTED['name'])
             self.assertEqual(receipt['backup_oneoff_image_id'], SOURCE)
+            self.assertIs(receipt['backup_oneoff_running'], False)
+            self.assertEqual(receipt['backup_oneoff_exit_code'], 0)
+            self.assertEqual(receipt['backup_oneoff_restart_count'], 0)
             self.assertEqual(receipt['archive_sha256'], ARCHIVE)
             self.assertEqual(receipt['source_role_ids'], ROLES)
             self.assertTrue(receipt['five_source_roles_preserved'])
-            self.assertTrue(receipt['backup_oneoff_retained'])
+            self.assertTrue(receipt['exact_exited_backup_oneoff_removed'])
             self.assertTrue(receipt['no_unrecognized_source_role_oneoffs'])
-            self.assertEqual(events.count('archive_verified'), 2)
+            self.assertEqual(events.count('archive_verified'), 3)
+            self.assertEqual(events.count('roles'), 3)
             self.assertEqual(events.count(('docker', 'rm', ONEOFF)), 1)
-            self.assertNotIn(('docker', 'rm', BACKUP), events)
+            self.assertEqual(events.count(('docker', 'rm', BACKUP)), 1)
+            self.assertLess(events.index(('docker', 'rm', ONEOFF)),
+                            events.index(('docker', 'rm', BACKUP)))
             self.assertLess(events.index(('docker', 'inspect', '--format',
                                           '{{.State.Status}}', ONEOFF)),
                             events.index(('docker', 'rm', ONEOFF)))
+            self.assertLess(events.index(('docker', 'inspect', '--format',
+                                          '{{.State.Status}}', BACKUP)),
+                            events.index(('docker', 'rm', BACKUP)))
+            self.assertEqual(removed, {ONEOFF, BACKUP})
             output = proof / 'm10-oneoff-cleanup.json'
             self.assertEqual(json.loads(output.read_text()), receipt)
             self.assertEqual(output.stat().st_mode & 0o777, 0o600)
@@ -161,6 +174,7 @@ class OneoffCleanupTest(unittest.TestCase):
                 self.fail('no Docker removal or role probe may happen')
 
             for invalid_backup in ({**BACKUP_EXPECTED, 'image_id': TARGET},
+                                   {**BACKUP_EXPECTED, 'exit_code': False},
                                    {**BACKUP_EXPECTED,
                                     'name': 'wayfindr-updater-backup-' +
                                             'ffffffff-ffff-4fff-8fff-ffffffffffff'}):
@@ -187,6 +201,47 @@ class OneoffCleanupTest(unittest.TestCase):
                     correct_oneoff, lambda _operation: state, lambda: None,
                     changed_archive)
             self.assertEqual(calls, [])
+            self.assertFalse((proof / 'm10-oneoff-cleanup.json').exists())
+
+    def test_changed_backup_after_assessment_removal_refuses_backup_removal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            proof = Path(directory)
+            fixture(proof)
+            removed = set()
+            backup_reads = 0
+            removals = []
+            state = {'operation': {'phase': 'failed_safe',
+                                   'checkpoint': 'previous_serving_verified'},
+                     'active_operation': None}
+
+            def oneoff(name, _operation):
+                nonlocal backup_reads
+                if name == 'apply-assess':
+                    return None if ONEOFF in removed else EXPECTED
+                backup_reads += 1
+                return ({**BACKUP_EXPECTED, 'running': True} if backup_reads == 4
+                        else BACKUP_EXPECTED)
+
+            def roles(_image, expected_oneoffs, _call):
+                self.assertEqual(expected_oneoffs,
+                                 {cid: digest for cid, digest in
+                                  ((ONEOFF, TARGET), (BACKUP, SOURCE)) if cid not in removed})
+                return ROLES
+
+            def command(args, *, timeout):
+                self.assertEqual(timeout, 20)
+                if args[:3] == ['docker', 'inspect', '--format']:
+                    return SimpleNamespace(stdout='exited\n')
+                removals.append(args)
+                self.assertEqual(args, ['docker', 'rm', ONEOFF])
+                removed.add(ONEOFF)
+                return SimpleNamespace(stdout=ONEOFF + '\n')
+
+            with self.assertRaisesRegex(RuntimeError, 'backup_oneoff_unverified'):
+                restarts.cleanup_early_oneoff(
+                    proof, command, roles, oneoff, lambda _operation: state,
+                    lambda: None, lambda *_args: None)
+            self.assertEqual(removals, [['docker', 'rm', ONEOFF]])
             self.assertFalse((proof / 'm10-oneoff-cleanup.json').exists())
 
     def test_role_probe_accepts_only_bound_backup_and_assessment_oneoffs(self):
@@ -234,6 +289,12 @@ class OneoffCleanupTest(unittest.TestCase):
         web_oneoffs.remove(ONEOFF)
         self.assertEqual(restarts.source_role_ids(
             SOURCE, {BACKUP: SOURCE}, command, processes.__getitem__), ROLES)
+        with self.assertRaisesRegex(RuntimeError, 'other_oneoff_present'):
+            restarts.source_role_ids(SOURCE, {}, command, processes.__getitem__)
+        web_oneoffs.remove(BACKUP)
+        self.assertEqual(restarts.source_role_ids(
+            SOURCE, {}, command, processes.__getitem__), ROLES)
+        web_oneoffs.append(BACKUP)
         web_oneoffs.append(ONEOFF)
         extra = '9' * 64
         records[extra] = {**records[BACKUP], 'Id': extra}
