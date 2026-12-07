@@ -43,6 +43,17 @@ Plan diagnostic in [PR #1389](https://github.com/adamgreenwell/wayfindr/pull/138
 passes its separate main CI, dispatch `containerd` and independently review
 its new artifact.
 
+The next containerd-only [run](https://github.com/adamgreenwell/wayfindr/actions/runs/47792890357)
+passed the old published Plan, helper upgrade, journal preservation, observer
+adoption, and helper provenance, then the newer operator Plan settled at
+`blocked/prepare_started/prepare_failed` before Start. It produced no public
+artifact or countable cell. On that exact unstarted failure, the containerd
+guest now checks the new operation, v1.6.0 source roles, configuration, and
+the old Plan journal before and after one separate read-only published CLI
+observation. Only a fixed `M15_PLAN_PROBE` code leaves the guest. The original
+operator Plan and Start are never resubmitted; a fresh run is needed to learn
+the reason or collect an accepted receipt.
+
 `new_app_old_helper` remains blocked. Every published app with a managed
 updater contract through v1.7.2 requires protocol 1 and helper 0.4.0 or newer;
 0.4.0 is the first published helper. A synthetic 0.3.0 helper, hand-replaced

@@ -144,6 +144,11 @@ PY
             printf '%s\n' "$plan_http" >&2
             category=plan_http_refused
         fi
+        if [[ "$name" == operator_plan && ${release_span:-} == m15 &&
+              $(cat /root/m01-amd64/store) == containerd ]]; then
+            # Keep the newer Plan and old journal private; export one fixed code.
+            python3 /root/m15-amd64/plan_failure.py filter "$log" 2>/dev/null || true
+        fi
         if [[ "$name" == operator_plan &&
               ( ${release_span:-} == stale || ${release_span:-} == origin ||
                 ${release_span:-} == realtime ) ]]; then
