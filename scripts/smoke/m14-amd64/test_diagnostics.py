@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 from urllib.error import URLError
@@ -14,7 +15,7 @@ from urllib.error import URLError
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from diagnostics import marker  # noqa: E402
+from diagnostics import csrf_setup_marker, marker  # noqa: E402
 
 
 class DiagnosticTest(unittest.TestCase):
@@ -39,6 +40,17 @@ class DiagnosticTest(unittest.TestCase):
         self.assertIsNotNone(re.fullmatch(pattern, safe))
         self.assertIsNone(re.fullmatch(pattern, safe + ' secret=raw-cookie'))
         self.assertIsNone(re.fullmatch(pattern, 'M14_HTTP_DIAG case=raw-secret'))
+
+        setup_line = next(line for line in source.splitlines()
+                          if "grep -E '^M14_CSRF_SETUP " in line)
+        setup_pattern = setup_line.split("grep -E '", 1)[1].split("'", 1)[0]
+        safe_setup = csrf_setup_marker('cookie_save', PermissionError('raw-cookie'))
+        self.assertIsNotNone(re.fullmatch(setup_pattern, safe_setup))
+        self.assertIsNone(re.fullmatch(setup_pattern, safe_setup + ' cookie=raw-cookie'))
+        self.assertEqual(csrf_setup_marker('raw-cookie', RuntimeError('secret')),
+                         'M14_CSRF_SETUP phase=other exception=RuntimeError')
+        self.assertEqual(csrf_setup_marker('read', Exception('secret')),
+                         'M14_CSRF_SETUP phase=read exception=Other')
 
     def test_refusal_failure_keeps_original_assertion_and_emits_no_body(self):
         spec = importlib.util.spec_from_file_location('m14_probe_diagnostic', HERE / 'operator-probe.py')
@@ -94,6 +106,70 @@ class DiagnosticTest(unittest.TestCase):
                          'M14_HTTP_DIAG case=csrf check=transport expected=200 actual=none')
         self.assertTrue(client.diagnostic_emitted)
         self.assertNotIn('private transport detail', transport_output.getvalue())
+
+    def test_csrf_setup_classifies_body_limit_and_cookie_save_without_body(self):
+        spec = importlib.util.spec_from_file_location('m14_probe_setup_diagnostic', HERE / 'operator-probe.py')
+        module = importlib.util.module_from_spec(spec)
+        with patch.object(Path, 'read_text', return_value=json.dumps({'identity': {}})):
+            spec.loader.exec_module(module)
+
+        class Response:
+            status = 200
+            headers = {}
+
+            def __init__(self, body):
+                self.body = body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return self.body
+
+        class Opener:
+            def __init__(self, body):
+                self.body = body
+
+            def open(self, _request, *, timeout):
+                assert timeout == 25
+                return Response(self.body)
+
+        class Cookies:
+            def __init__(self, failure=None):
+                self.failure = failure
+
+            def save(self, **_kwargs):
+                if self.failure:
+                    raise self.failure
+
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            (work / 'cookies.txt').write_text('private-cookie')
+            with patch.object(module, 'WORK', work):
+                for body, cookie_failure, expected in (
+                    (b'private-cookie' + b'x' * 65_536, None,
+                     'M14_CSRF_SETUP phase=body_limit exception=AssertionError'),
+                    (b'<html>private-cookie</html>', PermissionError('private-cookie'),
+                     'M14_CSRF_SETUP phase=cookie_save exception=PermissionError'),
+                ):
+                    with self.subTest(expected=expected):
+                        client = object.__new__(module.Client)
+                        client.base = 'https://example.test:8443'
+                        client.opener = Opener(body)
+                        client.cookies = Cookies(cookie_failure)
+                        client.diagnostic_emitted = False
+                        output = StringIO()
+                        with redirect_stderr(output), self.assertRaises(
+                                AssertionError if cookie_failure is None else PermissionError):
+                            client.csrf()
+                        self.assertEqual(output.getvalue().splitlines(), [
+                            'M14_HTTP_DIAG case=csrf check=setup expected=200 actual=none',
+                            expected])
+                        self.assertNotIn('private-cookie', output.getvalue())
+                        self.assertTrue(client.diagnostic_emitted)
 
 
 if __name__ == '__main__':

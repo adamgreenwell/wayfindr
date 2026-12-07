@@ -197,8 +197,10 @@ PY
     fi
     if [[ "$name" == m14_http_pre_plan ]]; then
         # The failed HTTP body and traceback stay guest-local. Export one
-        # strictly bounded case, check, and status category.
+        # strictly bounded case, check, status category, and setup class.
         grep -E '^M14_HTTP_DIAG case=(source_state|csrf|guest_status|no_reauthentication|missing_csrf|wrong_password|forbidden_plan_field|forbidden_actor|final_state|receipt) check=(setup|transport|status|body|reason|redirect|redaction|cache) expected=(none|200|401|419|422|428) actual=(none|other|[1-5][0-9]{2})$' \
+            "$log" | tail -1 >&2 || true
+        grep -E '^M14_CSRF_SETUP phase=(request|open|read|cookie_save|cookie_mode|body_limit|token_parse|other) exception=(AssertionError|AttributeError|FileNotFoundError|OSError|PermissionError|RuntimeError|TypeError|ValueError|Other)$' \
             "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m08_timeout_held ]]; then

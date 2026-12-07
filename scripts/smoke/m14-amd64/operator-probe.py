@@ -20,7 +20,7 @@ from urllib.request import (build_opener, HTTPCookieProcessor, HTTPRedirectHandl
 from uuid import uuid4
 
 from response_audit import audit_body
-from diagnostics import EXPECTED, marker
+from diagnostics import EXPECTED, marker, csrf_setup_marker
 
 
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
@@ -83,6 +83,7 @@ class Client:
                             HTTPSHandler(context=self.context), NoRedirect())
 
     def call(self, path, body=None, csrf=None, *, guest=False):
+        self.call_phase = 'request'
         assert path.startswith('/operator/updates') or path == '/broadcasting/auth'
         headers = {'Accept': 'application/json'}
         data = None
@@ -93,36 +94,54 @@ class Client:
             headers['X-CSRF-TOKEN'] = csrf
         request = Request(self.base + path, data=data, headers=headers)
         opener = self.make_opener(http.cookiejar.CookieJar()) if guest else self.opener
+        self.call_phase = 'open'
         try:
             with opener.open(request, timeout=25) as response:
+                self.call_phase = 'read'
                 status, response_headers, raw = response.status, response.headers, response.read()
         except HTTPError as error:
+            self.call_phase = 'read'
             status, response_headers, raw = error.code, error.headers, error.read()
         if not guest:
+            self.call_phase = 'cookie_save'
             self.cookies.save(ignore_discard=True, ignore_expires=True)
+            self.call_phase = 'cookie_mode'
             (WORK / 'cookies.txt').chmod(0o600)
+        self.call_phase = 'body_limit'
         assert len(raw) <= 65_536
         return status, response_headers, raw
 
     def csrf(self):
+        self.call_phase = 'request'
         try:
             status, _, raw = self.call('/operator/updates/console')
         except (URLError, TimeoutError, ConnectionError, ssl.SSLError, HTTPException):
             print(marker('csrf', 'transport'), file=sys.stderr)
             self.diagnostic_emitted = True
             raise
+        except Exception as failure:
+            print(marker('csrf', 'setup'), file=sys.stderr)
+            print(csrf_setup_marker(self.call_phase, failure), file=sys.stderr)
+            self.diagnostic_emitted = True
+            raise
         if status != 200:
             print(marker('csrf', 'status', status), file=sys.stderr)
             self.diagnostic_emitted = True
             raise AssertionError('operator console status')
-        fields = Fields()
+        self.call_phase = 'token_parse'
         try:
+            fields = Fields()
             fields.feed(raw.decode())
             assert isinstance(fields.csrf, str) and len(fields.csrf) >= 20
         except (UnicodeError, ValueError, AssertionError):
             # A 200 response without the expected token is still only a
             # bounded status observation; its body stays in the guest log.
             print(marker('csrf', 'status', status), file=sys.stderr)
+            self.diagnostic_emitted = True
+            raise
+        except Exception as failure:
+            print(marker('csrf', 'setup'), file=sys.stderr)
+            print(csrf_setup_marker(self.call_phase, failure), file=sys.stderr)
             self.diagnostic_emitted = True
             raise
         return fields.csrf
