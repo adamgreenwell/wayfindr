@@ -247,6 +247,7 @@ PY
         grep -E '^M05_CAPTURE_STAGE (inputs|source_snapshot|source_roles|operation_status|operation_identity|archive_absent|metadata_denial|start_receipt|pull_denial|pull_operation|protection|apply|receipt_write) exception=(AssertionError|AttributeError|CalledProcessError|FileNotFoundError|JSONDecodeError|KeyError|OSError|PermissionError|TimeoutExpired|TypeError|ValueError|Other)$' \
             "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m10_metadata_budget ]]; then category=budget_unverified; fi
     printf 'M01 source stage failed: %s (%s, exit %s).\n' "$name" "$category" "$code" >&2
     return "$code"
 }
@@ -331,6 +332,9 @@ if [[ $release_span == m15 ]]; then
     run_step m15_helper_provenance python3 /root/m15-amd64/helper-proof.py
 fi
 if [[ $release_span == restart ]]; then
+    # Adoption removes the scoped token. Probe anonymous GitHub core quota
+    # from the web container before the first of M10's three Plans.
+    run_step m10_metadata_budget python3 /root/m10-amd64/metadata-budget.py
     run_step m10_early_restarts python3 /root/m10-amd64/run-restarts.py early
     run_step m10_oneoff_cleanup python3 /root/m10-amd64/run-restarts.py cleanup
 fi
