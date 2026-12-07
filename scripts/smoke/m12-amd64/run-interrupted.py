@@ -478,10 +478,14 @@ def main():
         installation = Path('/opt/wayfindr/.updater-enrolled').read_text().strip()
         require(valid_uuid(installation), 'installation_identity')
         at('helper_interrupt')
+        # systemctl can report a nonzero status after it kills the enrolled
+        # cgroup. The durable intent and the post-interrupt generation,
+        # journal, one-off, and archive checks below determine whether the
+        # interruption actually took effect.
         command(['python3', str(OBSERVER), 'interrupt-helper',
                  '--installation-id', installation, '--operation', operation,
                  '--checkpoint', 'migration_intent', '--timeout', '90',
-                 '--output', str(observer_receipt)], timeout=135)
+                 '--output', str(observer_receipt)], timeout=135, check=False)
         require(observer_receipt.is_file(), 'published_interruption_not_observed')
         interruption = read(observer_receipt)
         before = interruption['before']['status']

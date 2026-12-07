@@ -123,30 +123,55 @@ def active_writer(branch):
 
 
 def held(operation):
-    value = wait_for(operation, 'recovery_required', 'drained', 165)
-    op = value['operation']
-    assert op['error'] == 'writer_unverified' and op['mutation_started'] is False
-    assert op['protection']['hold_owned'] is True
-    assert op['protection']['archive_sha256'] is None and op['protection']['custody_verified'] is False
-    assert op['apply']['migration_started'] is False and op['apply']['migration_verified'] is False
-    assert value['active_operation'] == operation
-    source_roles(stopped=True)
-    gate_marker(operation)
-    archive_absent(operation)
-    backup = json.loads(command('docker', 'inspect', 'wayfindr-updater-backup-' + operation))[0]
-    assert backup['State']['Running'] is False and backup['State']['ExitCode'] == 79
-    subprocess.run([sys.executable, '/root/m08-amd64/writer.py', 'active', 'timeout'], check=True)
-    writer = active_writer('timeout')
-    http = http_fence()
-    save('m08-timeout-held.json', {
-        'schema': 1, 'operation_id': operation, 'phase': op['phase'],
-        'checkpoint': op['checkpoint'], 'error': op['error'],
-        'revision': op['revision'], 'maintenance_owned': True,
-        'mutation_started': False, 'archive_absent': True,
-        'application_gate_marker_bound': True,
-        'migration_started': False, 'backup_exit_code': 79,
-        'source_roles_stopped_without_force_kill': True,
-        'http_after_drain': http, 'writer': writer, 'observed_at': now()})
+    # The traceback and source receipts stay in the private guest log. Only a
+    # fixed label is exported by run_step after this observer has failed.
+    stage = 'status_poll'
+    try:
+        value = wait_for(operation, 'recovery_required', 'drained', 165)
+        stage = 'operation_state'
+        op = value['operation']
+        assert op['error'] == 'writer_unverified' and op['mutation_started'] is False
+        stage = 'protection'
+        assert op['protection']['hold_owned'] is True
+        assert op['protection']['archive_sha256'] is None and op['protection']['custody_verified'] is False
+        stage = 'apply'
+        assert op['apply']['migration_started'] is False and op['apply']['migration_verified'] is False
+        stage = 'active_operation'
+        assert value['active_operation'] == operation
+        stage = 'source_roles'
+        source_roles(stopped=True)
+        stage = 'gate_marker'
+        gate_marker(operation)
+        stage = 'archive_absent'
+        archive_absent(operation)
+        stage = 'backup_state'
+        backup = json.loads(command('docker', 'inspect', 'wayfindr-updater-backup-' + operation))[0]
+        assert backup['State']['Running'] is False and backup['State']['ExitCode'] == 79
+        stage = 'writer_probe'
+        subprocess.run([sys.executable, '/root/m08-amd64/writer.py', 'active', 'timeout'], check=True)
+        stage = 'writer_active'
+        writer = active_writer('timeout')
+        stage = 'http_fence'
+        http = http_fence()
+        stage = 'receipt_write'
+        save('m08-timeout-held.json', {
+            'schema': 1, 'operation_id': operation, 'phase': op['phase'],
+            'checkpoint': op['checkpoint'], 'error': op['error'],
+            'revision': op['revision'], 'maintenance_owned': True,
+            'mutation_started': False, 'archive_absent': True,
+            'application_gate_marker_bound': True,
+            'migration_started': False, 'backup_exit_code': 79,
+            'source_roles_stopped_without_force_kill': True,
+            'http_after_drain': http, 'writer': writer, 'observed_at': now()})
+    except Exception as error:
+        if stage == 'status_poll' and isinstance(error, RuntimeError):
+            if str(error) == 'checkpoint_not_observed':
+                stage = 'checkpoint_timeout'
+            elif str(error) in {'unexpected_terminal_succeeded', 'unexpected_terminal_failed_safe',
+                                'unexpected_terminal_cancelled', 'unexpected_terminal_rejected'}:
+                stage = 'unexpected_terminal'
+        print('M08_HELD_REASON ' + stage, file=sys.stderr)
+        raise
 
 
 def drained(operation):
