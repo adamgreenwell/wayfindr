@@ -125,6 +125,11 @@ PY
         grep -aE '^M06_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
             "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m06_ordinary_backup_before || "$name" == m06_ordinary_backup_after_fault ]]; then
+        # The backup command and offsite details remain in the guest log.
+        grep -aE '^M06_ORDINARY_BACKUP_STAGE (inputs|backup_command|completion_marker|remote_key|archive_copy|archive_digest|offsite_probe|offsite_match|archive_manifest)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == m07_metadata_budget ]]; then
         grep -aE '^M07_METADATA_BUDGET budget_unverified$' "$log" | tail -1 >&2 || true
     fi

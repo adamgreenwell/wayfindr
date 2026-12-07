@@ -50,6 +50,17 @@ The probe never provides metadata to the published planner or retries an
 operation. Concurrent users can still consume the shared quota; a later
 planner refusal remains a failed qualification.
 
+The [classic/backup run](https://github.com/adamgreenwell/wayfindr/actions/runs/47865817527)
+on exact main `42862fe6660d3b28079713e56885622ce9a77983` passed observer
+adoption, the metadata-budget gate, and source-role capture, then stopped at
+`m06_ordinary_backup_before (unknown, exit 1)` before the fault Plan or Start.
+It uploaded no public artifact and adds no matrix cell. That marker cannot
+identify whether the published backup command, local archive copy, offsite
+readback, or manifest check failed. A future run emits only a fixed failing
+stage from those existing checks; backup output, keys, archive paths, and
+offsite details remain in the disposable guest. This diagnostic does not
+retroactively explain the failed run or change the backup and restore gates.
+
 The disk drill mounts a measured 16 MiB tmpfs only over helper protective
 custody after a reviewed Plan. The backup drill proves an ordinary offsite
 backup, stops only a separate backup S3 gateway for one Start, restores that
