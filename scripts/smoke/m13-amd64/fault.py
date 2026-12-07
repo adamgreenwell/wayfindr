@@ -22,6 +22,14 @@ ERRORS = {'stale': 'runtime_verification_failed',
           'origin': 'origin_verification_failed',
           'realtime': 'runtime_verification_failed'}
 HEX = re.compile(r'[0-9a-f]{64}\Z')
+held_stage = 'inputs'
+
+
+def failed_held(error_type, error, traceback):
+    # The private traceback stays on the disposable guest. The source runner
+    # exports only this fixed stage marker when a held assertion fails.
+    print(f'M13_HELD_STAGE {held_stage}', file=sys.stderr)
+    sys.__excepthook__(error_type, error, traceback)
 
 
 def now():
@@ -238,6 +246,8 @@ def watch(operation, kind):
 
 
 def held(operation, kind):
+    global held_stage
+    held_stage = 'status_poll'
     deadline = time.monotonic() + 900
     while time.monotonic() < deadline:
         value = status(operation)
@@ -249,16 +259,21 @@ def held(operation, kind):
         time.sleep(0.5)
     else:
         raise RuntimeError('held_operation_not_observed')
+    held_stage = 'operation_state'
     assert op['checkpoint'] == 'apply_release_intent' and op['error'] == ERRORS[kind]
     assert op['mutation_started'] is True and value['active_operation'] == operation
     assert op['apply']['phase'] == 'recovery_required' and op['apply']['error'] == ERRORS[kind]
+    held_stage = 'protection_custody'
     assert op['protection']['custody_verified'] is True
     assert op['protection']['hold_owned'] is True and op['apply']['hold_owned'] is True
+    held_stage = 'migration_state'
     assert op['apply']['migration_verified'] is True
     assert HEX.fullmatch(op['protection']['archive_sha256'])
     assert HEX.fullmatch(op['apply']['migration_receipt_sha256'])
     assert op['apply']['configuration_committed'] is False
+    held_stage = 'target_roles'
     roles = target_roles(operation)
+    held_stage = 'fault_state'
     if kind == 'stale':
         stopped = read('m13-queue-stopped.json')
         assert stopped['container_id'] == roles['queue']['container_id']
@@ -266,11 +281,13 @@ def held(operation, kind):
         assert all(roles[role]['running'] is True for role in ROLES if role != 'queue')
     else:
         assert all(role['running'] is True for role in roles.values())
+    held_stage = 'route_refusal'
     assert curl('/up')[0] == 503
     if kind == 'origin':
         assert curl('/up', challenge=True) == (200, False)
     if kind == 'realtime':
         assert curl('/app/__m13_probe')[0] == 503
+    held_stage = 'fixture'
     web = roles['web']['container_id']
     command('docker', 'cp', '/root/m01-amd64/m01-verify.php',
             web + ':/tmp/m01-verify.php')
@@ -292,6 +309,7 @@ def held(operation, kind):
     bounded['requested_tag'] = op['release_tag']
     bounded['apply'] = {key: op['apply'][key] for key in apply_keys}
     bounded['protection'] = {key: op['protection'][key] for key in protection_keys}
+    held_stage = 'receipt_write'
     save('m13-held.json', {'schema': 1, 'scenario': SCENARIOS[kind],
                            'operation': bounded, 'target_roles': roles,
                            'helper_generation': value['generation'],
@@ -381,6 +399,8 @@ def recovered(operation, kind):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == 'held':
+        sys.excepthook = failed_held
     assert os.geteuid() == 0 and len(sys.argv) == 4
     action, operation, kind = sys.argv[1:]
     assert action in {'arm', 'watch', 'held', 'repair', 'recovered'}
