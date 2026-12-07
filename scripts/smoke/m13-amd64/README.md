@@ -17,6 +17,16 @@ the held probe before public artifacts. The bounded held-stage diagnostic is
 now merged; a new `stale` dispatch will exercise it without repeating the
 four passing cases.
 
+The [fresh stale-only run](https://github.com/adamgreenwell/wayfindr/actions/runs/47752508714)
+on main `f24f9abf643e035037f1b61a4bf6b54b643cf60b` passed the arm stage
+in both stores, then failed at `m13_held` with the bounded
+`M13_HELD_STAGE status_poll` marker. Neither job uploaded a public case.
+The original held-probe marker cannot distinguish a status-read failure from
+an unexpected terminal operation. The next diagnostic exports only fixed
+reason, exception-class, and watcher-stage codes; its private status and
+traceback stay on the disposable guest. Do not retry either failed operation
+or count a stale-service cell from this run.
+
 The three faults have separate boundaries:
 
 - `stale`: stop only the newly created target queue container during runtime

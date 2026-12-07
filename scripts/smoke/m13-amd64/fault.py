@@ -23,12 +23,41 @@ ERRORS = {'stale': 'runtime_verification_failed',
           'realtime': 'runtime_verification_failed'}
 HEX = re.compile(r'[0-9a-f]{64}\Z')
 held_stage = 'inputs'
+held_reason = 'unexpected'
+
+HELD_REASON_CODES = frozenset({
+    'status_call_error', 'status_shape_error', 'terminal_succeeded',
+    'terminal_failed_safe', 'terminal_cancelled', 'terminal_rejected',
+    'held_timeout', 'unexpected',
+})
+HELD_EXCEPTION_CLASSES = frozenset({
+    'AssertionError', 'CalledProcessError', 'FileNotFoundError', 'JSONDecodeError',
+    'KeyError', 'OSError', 'RuntimeError', 'TimeoutExpired', 'TypeError',
+    'ValueError',
+})
+
+
+def held_watcher_stage(proof=None):
+    proof = PROOF if proof is None else proof
+    if (proof / 'm13-queue-stopped.json').is_file():
+        return 'stopped'
+    if (proof / 'm13-queue-stop-intent.json').is_file():
+        return 'intent'
+    if (proof / 'm13-watcher-ready').is_file():
+        return 'ready'
+    return 'absent'
 
 
 def failed_held(error_type, error, traceback):
     # The private traceback stays on the disposable guest. The source runner
     # exports only this fixed stage marker when a held assertion fails.
     print(f'M13_HELD_STAGE {held_stage}', file=sys.stderr)
+    if held_stage == 'status_poll':
+        reason = held_reason if held_reason in HELD_REASON_CODES else 'unexpected'
+        exception_class = (error_type.__name__ if error_type.__name__ in
+                           HELD_EXCEPTION_CLASSES else 'Other')
+        print(f'M13_HELD_DIAG reason={reason} class={exception_class} '
+              f'watcher={held_watcher_stage()}', file=sys.stderr)
     sys.__excepthook__(error_type, error, traceback)
 
 
@@ -246,18 +275,23 @@ def watch(operation, kind):
 
 
 def held(operation, kind):
-    global held_stage
+    global held_stage, held_reason
     held_stage = 'status_poll'
+    held_reason = 'status_call_error'
     deadline = time.monotonic() + 900
     while time.monotonic() < deadline:
         value = status(operation)
+        held_reason = 'status_shape_error'
         op = value['operation']
         if op['phase'] == 'recovery_required':
             break
         if op['phase'] in {'succeeded', 'failed_safe', 'cancelled', 'rejected'}:
+            held_reason = 'terminal_' + op['phase']
             raise RuntimeError('unexpected_terminal_' + op['phase'])
+        held_reason = 'status_call_error'
         time.sleep(0.5)
     else:
+        held_reason = 'held_timeout'
         raise RuntimeError('held_operation_not_observed')
     held_stage = 'operation_state'
     assert op['checkpoint'] == 'apply_release_intent' and op['error'] == ERRORS[kind]
