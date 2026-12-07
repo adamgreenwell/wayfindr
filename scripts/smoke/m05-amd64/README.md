@@ -102,9 +102,10 @@ removed scoped harness token. It rechecks custody during the gate.
 The metadata fault clearance compares the saved and restored hosts files
 byte for byte. After the two Docker restarts, the clean gate requires all live
 hosts bytes to match except the IPv4 field in the default container hostname
-record Docker manages. That address must match the running source web
-container on the default Compose network. The live file must be free of any
-`api.github.com` mapping and stays bound across the budget checks.
+record Docker manages. Even with identical hosts bytes, that address must
+match the running source web container on the default Compose network. The
+gate rechecks the live address, network ID, and file digest and rejects any
+`api.github.com` mapping.
 [Pinned Docker hosts-file generation](https://github.com/moby/moby/blob/docker-v29.1.3/daemon/libnetwork/sandbox_dns_unix.go#L107-L161)
 
 The probe uses M07's strict anonymous core header validation with a reserve

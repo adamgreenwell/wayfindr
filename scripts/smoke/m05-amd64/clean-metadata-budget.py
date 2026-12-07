@@ -64,24 +64,25 @@ def web_hosts_context(web, container):
     live = guard.read_output((*guard.DOCKER, 'exec', web, 'cat', '/etc/hosts'))
     verify_metadata_hosts(original)
     verify_metadata_hosts(live)
-    network_id = None
+    hostname = web[:12]
+    config = container['Config']
+    networks = container['NetworkSettings']['Networks']
+    if (config['Hostname'] != hostname or config['Domainname'] != ''
+            or set(networks) != {'wayfindr-self-hosting_default'}):
+        raise ValueError('web_hosts_changed')
+    network = networks['wayfindr-self-hosting_default']
+    network_id = network['NetworkID']
+    live_address, live_prefix, live_suffix = docker_hosts_address(live, hostname.encode('ascii'))
+    if str(live_address) != network['IPAddress'] or not guard.HEX.fullmatch(network_id):
+        raise ValueError('web_hosts_changed')
+
+    # Compare every byte except the IPv4 address field Docker regenerates
+    # for this container's default hostname on the one Compose network.
     if live != original:
-        # Compare every byte except the IPv4 address field Docker regenerates
-        # for this container's default hostname on the one Compose network.
-        hostname = web[:12]
-        config = container['Config']
-        networks = container['NetworkSettings']['Networks']
-        if (config['Hostname'] != hostname or config['Domainname'] != ''
-                or set(networks) != {'wayfindr-self-hosting_default'}):
-            raise ValueError('web_hosts_changed')
-        network = networks['wayfindr-self-hosting_default']
-        network_id = network['NetworkID']
         _, original_prefix, original_suffix = docker_hosts_address(original, hostname.encode('ascii'))
-        live_address, live_prefix, live_suffix = docker_hosts_address(live, hostname.encode('ascii'))
-        if (live_prefix != original_prefix or live_suffix != original_suffix
-                or str(live_address) != network['IPAddress'] or not guard.HEX.fullmatch(network_id)):
+        if live_prefix != original_prefix or live_suffix != original_suffix:
             raise ValueError('web_hosts_changed')
-    return hashlib.sha256(live).digest(), network_id
+    return network_id, live_address, hashlib.sha256(live).digest()
 
 
 def source_context():

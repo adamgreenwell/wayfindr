@@ -96,7 +96,7 @@ class CleanMetadataBudgetTest(unittest.TestCase):
         self.web_container['Config'].update(Hostname=self.web_hostname, Domainname='')
         self.web_network = {'IPAddress': '172.18.0.2', 'NetworkID': 'd' * 64}
         self.web_container['NetworkSettings'] = {'Networks': {'wayfindr-self-hosting_default': self.web_network}}
-        self.hosts = b'127.0.0.1 localhost\n172.18.0.2\t' + self.web_hostname.encode('ascii') + b'\n'
+        self.hosts = b'127.0.0.1\tlocalhost\n172.18.0.2\t' + self.web_hostname.encode('ascii') + b'\n'
         self.environment = b''
         (self.proof / 'm05-web-hosts-private').write_bytes(self.hosts)
         (self.proof / 'm05-web-hosts-restored-private').write_bytes(self.hosts)
@@ -165,6 +165,14 @@ class CleanMetadataBudgetTest(unittest.TestCase):
         with patch.dict(self.web_container['Config'], {'Hostname': 'unexpected-hostname'}):
             rejects()
 
+    def test_rejects_byte_exact_hosts_with_a_stale_web_address(self):
+        self.web_network['IPAddress'] = '172.18.0.3'
+        with patch.object(gate, 'fetch_headers') as fetch, redirect_stderr(StringIO()) as output:
+            self.assertEqual(gate.main(), 1)
+        fetch.assert_not_called()
+        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_CONTEXT initial web_hosts\n'
+                         'M05_CLEAN_METADATA_BUDGET context_unverified\n')
+
     def test_requires_exact_byte_restoration_at_fault_clearance(self):
         (self.proof / 'm05-web-hosts-restored-private').write_bytes(self.hosts + b'\n')
         with patch.object(gate, 'fetch_headers') as fetch, redirect_stderr(StringIO()) as output:
@@ -179,6 +187,21 @@ class CleanMetadataBudgetTest(unittest.TestCase):
         def response(_web):
             self.hosts = self.hosts.replace(b'172.18.0.2', b'172.18.0.3')
             self.web_network['IPAddress'] = '172.18.0.3'
+            return headers()
+
+        with patch.object(budget, 'verify', side_effect=lambda fetch: real_verify(fetch=fetch, clock=lambda: NOW)), \
+                patch.object(gate, 'fetch_headers', side_effect=response) as fetch, \
+                redirect_stderr(StringIO()) as output:
+            self.assertEqual(gate.main(), 1)
+        fetch.assert_called_once_with(self.roles['web'])
+        self.assertEqual(output.getvalue(), 'M05_CLEAN_METADATA_CONTEXT after_probe context_changed\n'
+                         'M05_CLEAN_METADATA_BUDGET context_unverified\n')
+
+    def test_network_change_during_probe_fails_even_with_identical_hosts(self):
+        real_verify = budget.verify
+
+        def response(_web):
+            self.web_network['NetworkID'] = 'e' * 64
             return headers()
 
         with patch.object(budget, 'verify', side_effect=lambda fetch: real_verify(fetch=fetch, clock=lambda: NOW)), \
