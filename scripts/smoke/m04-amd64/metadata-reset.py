@@ -17,7 +17,8 @@ import time
 URL = 'https://api.github.com/repos/adamgreenwell/wayfindr/releases/tags/v1.7.2'
 WEB = 'wayfindr-self-hosting-web-1'
 MAX_WAIT = 65 * 60
-STATUS = re.compile(r'HTTP/(?:1\.[01]|2|3) ([0-9]{3})(?: [ -~]{1,80})?\Z')
+# Curl synthesizes an HTTP/2 status line with a separator and no reason phrase.
+STATUS = re.compile(r'HTTP/(?:1\.[01]|2|3) ([0-9]{3})(?: [ -~]{0,80})?\Z')
 
 
 class Unverified(Exception):
