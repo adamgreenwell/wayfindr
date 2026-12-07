@@ -10,7 +10,7 @@ separately. Bounded cases alone do not complete the matrix.
 
 ## Current accepted checkpoint — December 7, 2026 UTC
 
-The accepted bounded matrix is **65/100** distinct scenario/platform/store
+The accepted bounded matrix is **66/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -22,6 +22,10 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1380](https://github.com/adamgreenwell/wayfindr/pull/1380) | M13 `broken_realtime` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47740291071) | **61/100** |
 | [#1387](https://github.com/adamgreenwell/wayfindr/pull/1387) | M07 `duplicate_requests` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47741643113) | **63/100** |
 | [#1381](https://github.com/adamgreenwell/wayfindr/pull/1381) | M13 `broken_origin` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47743212868) | **65/100** |
+| [#1406](https://github.com/adamgreenwell/wayfindr/pull/1406) | M10 `helper_restart` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47779663917) | **66/100** |
+
+The #1406 acceptance is bound to its exact merged-main commit
+`412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
 
 The generated reports retain their captured `evidence_review_pending: true`,
 `managed_update_cases_added: 0`, and `full_matrix_complete: false` fields;
@@ -33,7 +37,7 @@ enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
-## December 7 AMD64/containerd M10 helper restart — proposed, count unchanged
+## Historical 65-cell proposal — December 7 AMD64/containerd M10 helper restart
 
 The [native run](https://github.com/adamgreenwell/wayfindr/actions/runs/47772821555)
 on exact main `385646ad22881df6eec075d0b0097c64041454f2` passed only the
@@ -58,9 +62,13 @@ leaf, and nine invariants. The generated report records zero local case issues,
 but preserves `evidence_review_pending: true`, `managed_update_cases_added: 0`,
 and `full_matrix_complete: false`. The target had no pending DDL; browser
 session broadcast authorization and independent non-author acceptance remain
-open. Independent review and five green checks on the evidence PR's exact
-merged-main commit are still required. The accepted matrix remains **65/100**
-and managed updates remain **unqualified for production**.
+open. At this proposal checkpoint, independent review and five green checks on
+the evidence PR's exact merged-main commit were still required, and the accepted
+matrix was **65/100**. Those gates passed for [#1406](https://github.com/adamgreenwell/wayfindr/pull/1406)
+and its [merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47779663917),
+so this containerd cell is included in the **66/100** current checkpoint above.
+The classic M10 cell remains absent; managed updates remain **unqualified for
+production**.
 
 ## Previous 54-cell checkpoint
 
