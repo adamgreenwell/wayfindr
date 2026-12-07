@@ -34,6 +34,25 @@ REASONS = frozenset({
     'command_failed_systemctl', 'command_failed_docker', 'command_failed_bash',
 })
 LINE = re.compile(r'M10_EARLY_DIAG stage=([a-z_]+) reason=([a-z_0-9-]+)\Z')
+PLAN_FIELDS = {
+    'STEP': r'(workdir|csrf|reauthenticate|capabilities|submit|settle|review)',
+    'HTTP': (r'(console|reauthenticate|capabilities|submit|status|review)/'
+             r'(400|401|403|404|409|419|422|429|500|502|503|504|other)/'
+             r'(installation_ineligible|managed_update_busy|metadata_rate_limited|'
+             r'metadata_unavailable|operation_already_active|reauthentication_required|'
+             r'plan_not_ready|identity_unverified|configuration_changed|'
+             r'execution_not_available|other)'),
+    'STATE': (r'(accepted|preparing|blocked|reconciliation_required|unknown)/'
+              r'(accepted|prepare_started|plan_reported|unknown)/'
+              r'(prepare_failed|prepare_timeout|prepare_unavailable|'
+              r'prepare_output_invalid|prerequisites_unmet|identity_unverified|'
+              r'no_update_required|configuration_changed|execution_not_available|'
+              r'reconciliation_required|interrupted_prepare|other)'),
+}
+PLAN_INPUT = {kind: re.compile(r'M01_PLAN_' + kind + r' ' + field + r'\Z')
+              for kind, field in PLAN_FIELDS.items()}
+PLAN_OUTPUT = {kind: re.compile(r'M10_PLAN_' + kind + r' ' + field + r'\Z')
+               for kind, field in PLAN_FIELDS.items()}
 
 
 def marker(stage: str, error: BaseException) -> str:
@@ -50,12 +69,37 @@ def marker(stage: str, error: BaseException) -> str:
     return f'M10_EARLY_DIAG stage={bounded_stage} reason={bounded_reason}'
 
 
-def filter_log(path: Path) -> str | None:
+def _tail_lines(path: Path) -> list[str]:
     with path.open('rb') as source:
         source.seek(0, 2)
         source.seek(max(0, source.tell() - 8192))
-        lines = source.read().decode('utf-8', errors='replace').splitlines()
-    for line in reversed(lines):
+        return source.read().decode('utf-8', errors='replace').splitlines()
+
+
+def nested_plan_markers(stdout: str, stderr: str) -> list[str]:
+    """Project only the operator's fixed Plan markers from private output."""
+    observed = {}
+    for line in (stdout + '\n' + stderr).splitlines():
+        for kind, pattern in PLAN_INPUT.items():
+            match = pattern.fullmatch(line)
+            if match:
+                observed[kind] = ('M10_PLAN_' + kind + ' '
+                                  + line.removeprefix('M01_PLAN_' + kind + ' '))
+    return [observed[kind] for kind in PLAN_FIELDS if kind in observed]
+
+
+def filter_nested_plan(path: Path) -> list[str]:
+    """The source runner may print only allowlisted Plan fields."""
+    observed = {}
+    for line in _tail_lines(path):
+        for kind, pattern in PLAN_OUTPUT.items():
+            if pattern.fullmatch(line):
+                observed[kind] = line
+    return [observed[kind] for kind in PLAN_FIELDS if kind in observed]
+
+
+def filter_log(path: Path) -> str | None:
+    for line in reversed(_tail_lines(path)):
         matched = LINE.fullmatch(line)
         if matched and matched[1] in STAGES and matched[2] in REASONS:
             return line
@@ -66,6 +110,9 @@ if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == 'filter':
         result = filter_log(Path(sys.argv[2]))
         if result is not None:
+            print(result)
+    elif len(sys.argv) == 3 and sys.argv[1] == 'filter-plan':
+        for result in filter_nested_plan(Path(sys.argv[2])):
             print(result)
     else:
         raise SystemExit(2)

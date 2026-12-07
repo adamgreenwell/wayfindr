@@ -21,7 +21,8 @@ import traceback
 from uuid import UUID
 
 from authorization import MARKER, handoff as handoff_authorization
-from diagnostics import STAGES as EARLY_STAGES, marker as early_failure_marker
+from diagnostics import (STAGES as EARLY_STAGES, marker as early_failure_marker,
+                         nested_plan_markers)
 
 PROOF = Path('/var/tmp/wayfindr-m01-proof')
 OPERATOR = Path('/root/m01-amd64/m01-patch-operator.py')
@@ -42,6 +43,7 @@ SOURCE_PROCESSES = {'web': 'frankenphp', 'queue': 'php', 'backup-queue': 'php',
 UUID_PATTERN = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z')
 HEX = re.compile(r'[0-9a-f]{64}\Z')
 EARLY_STAGE = 'setup'
+NESTED_PLAN_MARKERS = []
 
 
 def early_stage(name):
@@ -116,7 +118,11 @@ def operator_dir(name):
 
 def operator(action, work, *, check=True):
     result = command(['python3', str(OPERATOR), action, '--base', ORIGIN, '--work', str(work)],
-                     timeout=360, check=check)
+                     timeout=360, check=False)
+    if check and result.returncode != 0:
+        if action == 'plan' and EARLY_STAGE == 'pre_migration_plan':
+            NESTED_PLAN_MARKERS[:] = nested_plan_markers(result.stdout, result.stderr)
+        raise RuntimeError('command_failed_python3')
     if result.returncode == 0 and work != PROOF / 'operator':
         handoff_authorization(work, PROOF / 'operator')
     return result
@@ -441,16 +447,20 @@ def safe_source():
             and all(verified['checks'].values()), 'source_data_unverified')
 
 
-def source_role_ids(image, expected_oneoff=None, call=command, read_comm=None):
-    """Require exactly five running source roles and the one known stopped one-off."""
+def source_role_ids(image, expected_oneoffs=None, call=command, read_comm=None):
+    """Require five running source roles and only the bound stopped web one-offs."""
     if read_comm is None:
         read_comm = lambda pid: Path(f'/proc/{pid}/comm').read_text().strip()
+    expected_oneoffs = {} if expected_oneoffs is None else expected_oneoffs
+    require(isinstance(expected_oneoffs, dict) and len(expected_oneoffs) <= 2
+            and all(HEX.fullmatch(cid) and re.fullmatch(r'sha256:[0-9a-f]{64}', digest)
+                    for cid, digest in expected_oneoffs.items()), 'oneoff_unverified')
     roles = {}
     observed = set()
     for role, process in SOURCE_PROCESSES.items():
         raw = call([*COMPOSE, 'ps', '--all', '--quiet', '--no-trunc', role], timeout=20).stdout
         ids = raw.splitlines()
-        require(1 <= len(ids) <= 2 and len(set(ids)) == len(ids)
+        require(1 <= len(ids) <= 8 and len(set(ids)) == len(ids)
                 and all(HEX.fullmatch(cid) for cid in ids), 'source_roles_unverified')
         regular, oneoffs = [], []
         for cid in ids:
@@ -461,6 +471,13 @@ def source_role_ids(image, expected_oneoff=None, call=command, read_comm=None):
                     and labels['com.docker.compose.service'] == role,
                     'source_roles_unverified')
             if labels['com.docker.compose.oneoff'].lower() == 'true':
+                require(role == 'web' and cid in expected_oneoffs
+                        and value['Image'] == expected_oneoffs[cid]
+                        and state['Running'] is False and state['Status'] == 'exited'
+                        and state['ExitCode'] == 0 and value['RestartCount'] == 0
+                        and all(state[key] is False for key in
+                                ('Paused', 'Restarting', 'Dead', 'OOMKilled'))
+                        and state['Error'] == '', 'other_oneoff_present')
                 oneoffs.append(cid)
             else:
                 require(labels['com.docker.compose.oneoff'].lower() == 'false'
@@ -475,14 +492,16 @@ def source_role_ids(image, expected_oneoff=None, call=command, read_comm=None):
                 'source_roles_unverified')
         observed.add(regular[0])
         roles[role] = regular[0]
-        require(oneoffs == ([expected_oneoff] if role == 'web' and expected_oneoff else []),
+        require(set(oneoffs) == (set(expected_oneoffs) if role == 'web' else set()),
                 'other_oneoff_present')
-    require(len(observed) == 5 and expected_oneoff not in observed, 'source_roles_unverified')
+    require(len(observed) == 5 and not set(expected_oneoffs) & observed,
+            'source_roles_unverified')
     return roles
 
 
 def cleanup_early_oneoff(proof=PROOF, call=command, role_probe=source_role_ids,
-                         oneoff_probe=oneoff, get_status=status, verify_source=safe_source):
+                         oneoff_probe=oneoff, get_status=status, verify_source=safe_source,
+                         verify_archive=archive_preserved):
     """Remove only the captured exited assessment one-off before a new Plan."""
     preparation_path = proof / 'm10-preparation.json'
     early_path = proof / 'm10-pre-migration.json'
@@ -500,7 +519,11 @@ def cleanup_early_oneoff(proof=PROOF, call=command, role_probe=source_role_ids,
             and early['checkpoint_terminal'] == 'previous_serving_verified'
             and early['oneoff_identity_preserved'] is True
             and early['archive_preserved'] is True
+            and early['custody_verified'] is True
+            and early['protection_hold_owned'] is True
             and early['source_data_verified'] is early['source_support_verified'] is True
+            and isinstance(early['archive_sha256'], str)
+            and HEX.fullmatch(early['archive_sha256'])
             and valid_uuid(operation) and expected['name'] ==
                 'wayfindr-updater-apply-assess-' + operation
             and HEX.fullmatch(expected['id']) and expected['image_id'] == target['local_image_id']
@@ -516,7 +539,20 @@ def cleanup_early_oneoff(proof=PROOF, call=command, role_probe=source_role_ids,
     try:
         require(oneoff_probe('apply-assess', operation) == expected,
                 'oneoff_unverified')
-        before_roles = role_probe(source['local_image_id'], expected['id'], call)
+        backup = oneoff_probe('backup', operation)
+        require(backup is not None and backup['name'] == 'wayfindr-updater-backup-' + operation
+                and HEX.fullmatch(backup['id'])
+                and backup['image_id'] == source['local_image_id']
+                and backup['running'] is False and backup['exit_code'] == 0
+                and backup['restart_count'] == 0 and backup['id'] != expected['id'],
+                'backup_oneoff_unverified')
+        try:
+            verify_archive(operation, early['archive_sha256'])
+        except Exception as failure:
+            raise RuntimeError('archive_custody_unverified') from failure
+        before_roles = role_probe(source['local_image_id'],
+                                  {expected['id']: expected['image_id'],
+                                   backup['id']: backup['image_id']}, call)
         require(call(['docker', 'inspect', '--format', '{{.State.Status}}', expected['id']],
                      timeout=20).stdout.strip() == 'exited', 'oneoff_unverified')
         require(oneoff_probe('apply-assess', operation) == expected,
@@ -528,8 +564,14 @@ def cleanup_early_oneoff(proof=PROOF, call=command, role_probe=source_role_ids,
     except Exception as failure:
         raise RuntimeError('remove_unverified') from failure
     require(oneoff_probe('apply-assess', operation) is None, 'remove_unverified')
-    after_roles = role_probe(source['local_image_id'], None, call)
+    require(oneoff_probe('backup', operation) == backup, 'backup_oneoff_unverified')
+    after_roles = role_probe(source['local_image_id'],
+                             {backup['id']: backup['image_id']}, call)
     require(before_roles == after_roles, 'source_roles_unverified')
+    try:
+        verify_archive(operation, early['archive_sha256'])
+    except Exception as failure:
+        raise RuntimeError('archive_custody_unverified') from failure
     try:
         verify_source()
     except Exception as failure:
@@ -540,9 +582,13 @@ def cleanup_early_oneoff(proof=PROOF, call=command, role_probe=source_role_ids,
     require((sha(preparation_path), sha(early_path)) == custody, 'early_receipt_changed')
     receipt = {'schema': 1, 'operation_id': operation,
                'oneoff_id': expected['id'], 'oneoff_image_id': expected['image_id'],
+               'backup_oneoff_name': backup['name'], 'backup_oneoff_id': backup['id'],
+               'backup_oneoff_image_id': backup['image_id'],
+               'archive_sha256': early['archive_sha256'],
                'early_receipt_sha256': custody[1], 'source_role_ids': before_roles,
                'exact_exited_oneoff_removed': True, 'five_source_roles_preserved': True,
-               'no_other_oneoffs': True, 'operation_unchanged': True,
+               'backup_oneoff_retained': True, 'archive_custody_preserved': True,
+               'no_unrecognized_source_role_oneoffs': True, 'operation_unchanged': True,
                'early_receipts_unchanged': True}
     with output.open('x') as destination:
         json.dump(receipt, destination, sort_keys=True, indent=2)
@@ -783,6 +829,8 @@ if __name__ == '__main__':
             early()
         except Exception as failure:
             traceback.print_exc(file=sys.stderr)
+            for plan_marker in NESTED_PLAN_MARKERS:
+                print(plan_marker, file=sys.stderr, flush=True)
             print(early_failure_marker(EARLY_STAGE, failure), file=sys.stderr, flush=True)
             raise SystemExit(1)
     elif sys.argv[1] == 'cleanup':
@@ -790,6 +838,7 @@ if __name__ == '__main__':
             cleanup_early_oneoff()
         except Exception as failure:
             allowed = {'proof_unavailable', 'operation_changed', 'oneoff_unverified',
+                       'backup_oneoff_unverified', 'archive_custody_unverified',
                        'source_roles_unverified', 'other_oneoff_present',
                        'remove_unverified', 'source_data_unverified', 'early_receipt_changed'}
             reason = str(failure) if str(failure) in allowed else 'unexpected'
