@@ -161,6 +161,9 @@ copy_harness() {
   guest_copy -r "$workdir/harness/m01-arm64" "$instance:/tmp/"
   guest_copy -r "$workdir/harness/m15-arm64" "$instance:/tmp/"
   guest_ssh 'sudo install -d -m 0700 /root/m01-arm64 /root/m15-arm64 && sudo cp -a /tmp/m01-arm64/. /root/m01-arm64/ && sudo cp -a /tmp/m15-arm64/. /root/m15-arm64/ && sudo chown -R root:root /root/m01-arm64 /root/m15-arm64 && sudo chmod -R go-rwx /root/m01-arm64 /root/m15-arm64'
+  # Docker copies these checked-in PHP scripts with their mode intact. The
+  # unprivileged app user needs read access to the copies inside the container.
+  guest_ssh 'sudo chmod 0644 /root/m01-arm64/m01-{fixture,verify,erase,snapshot,seed-restore-s3}.php'
   guest_ssh "sudo sh -c 'printf %s $store > /root/m01-arm64/store; printf %s m15 > /root/m01-arm64/span'"
 }
 public_receipt() {
