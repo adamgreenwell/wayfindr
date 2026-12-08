@@ -5,6 +5,8 @@ Docker image store. It uses two fresh, distinct Ubuntu 24.04 Lima/VZ guests on
 Apple Silicon. The runner fails closed if the VZ guest, Lima,
 Docker 29.1.3 store, published release binding, or independent restore is not
 available. It never falls back to an emulated AMD64 workload or a reused guest.
+The boot check accepts the pinned Ubuntu guest's two known Lima cloud-config
+field deprecations after cloud-init reports a completed NoCloud boot.
 
 The M15 AMD64 predecessor ([PR #1350](https://github.com/adamgreenwell/wayfindr/pull/1350))
 must first merge into main. `materialize.py` checks that its published helper,

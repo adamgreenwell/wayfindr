@@ -73,6 +73,14 @@ trap cleanup EXIT
 run_suffix=$(python3 -c 'import secrets; print(secrets.token_hex(5))')
 guest_ssh() { limactl shell --tty=false --workdir=/tmp "$instance" bash -c "$1"; }
 guest_copy() { limactl copy --backend=scp "$@"; }
+check_cloud_init() {
+  local status=0 record
+  record=$(guest_ssh 'cloud-init status --wait --format json') || status=$?
+  if ! python3 scripts/smoke/m15-arm64/cloud_init_status.py "$status" <<<"$record"; then
+    echo 'ARM64 guest cloud-init did not finish cleanly.' >&2
+    return 1
+  fi
+}
 start_guest() {
   local role=$1
   [[ -z $instance ]]
@@ -80,7 +88,8 @@ start_guest() {
   limactl start --tty=false --timeout=10m --name="$instance" --arch=aarch64 \
     --vm-type=vz --cpus=2 --memory=4 --disk=25 --mount-none --containerd=none \
     scripts/smoke/m15-arm64/lima.yaml >/dev/null
-  guest_ssh 'cloud-init status --wait >/dev/null && test -s /etc/machine-id'
+  check_cloud_init
+  guest_ssh 'test -s /etc/machine-id'
 }
 stop_guest() {
   [[ -n $instance ]]
@@ -213,9 +222,9 @@ reboot_requested_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 guest_ssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
 rebooted=false
 for _ in {1..180}; do
-  if boot_now=$(guest_ssh 'cloud-init status --wait >/dev/null && cat /proc/sys/kernel/random/boot_id' 2>/dev/null); then
+  if boot_now=$(guest_ssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null); then
     if [[ $boot_now =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ &&
-          $boot_now != "$restore_boot_before" ]]; then
+          $boot_now != "$restore_boot_before" ]] && check_cloud_init 2>/dev/null; then
       reboot_observed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
       rebooted=true
       break
