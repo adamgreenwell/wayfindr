@@ -40,7 +40,7 @@ VM's own WSS check remains separate.
 
 The GitHub Actions workflow dispatches from main. For a local run, use a
 fresh, clean checkout of the current upstream main commit on an Apple Silicon
-Mac with Lima installed. Choose one store per run.
+Mac with Lima and Bash 4 or newer on your PATH. Choose one store per run.
 
 ```sh
 export WAYFINDR_M15_ARM64_DIR="$(mktemp -d)"

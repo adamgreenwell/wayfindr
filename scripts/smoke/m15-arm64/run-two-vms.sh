@@ -4,6 +4,11 @@
 set -euo pipefail
 umask 077
 
+if (( BASH_VERSINFO[0] < 4 )); then
+  echo 'ARM64 M15 qualification requires Bash 4 or newer.' >&2
+  exit 1
+fi
+
 case "$#:${1:-}" in
   0:) execution_source=github_actions ;;
   1:--local) execution_source=local ;;
