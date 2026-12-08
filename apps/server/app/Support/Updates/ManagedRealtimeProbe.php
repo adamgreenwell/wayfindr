@@ -8,11 +8,11 @@ use App\Support\WidgetRealtimeConfig;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\CurlHandler;
 use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Message;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Uri;
 use Pusher\Pusher;
-use Ratchet\RFC6455\Handshake\ClientNegotiator;
+use Ratchet\RFC6455\Handshake\ResponseVerifier;
 use Ratchet\RFC6455\Messaging\CloseFrameChecker;
 use Ratchet\RFC6455\Messaging\Frame;
 use Ratchet\RFC6455\Messaging\MessageBuffer;
@@ -64,10 +64,15 @@ class ManagedRealtimeProbe
             $scheme = $public['scheme'] === 'https' ? 'wss' : 'ws';
             $authority = $public['host'].':'.$public['port'];
             $uri = new Uri($scheme.'://'.$authority.'/app/'.rawurlencode($public['app_key']).'?protocol=7&client=wayfindr-updater&version=1');
-            $negotiator = new ClientNegotiator(new HttpFactory);
-            $request = $negotiator->generateRequest($uri)
-                ->withHeader('Sec-WebSocket-Key', base64_encode(random_bytes(16)))
-                ->withHeader('Origin', $this->origin());
+            $verifier = new ResponseVerifier;
+            $request = new Request('GET', $uri, [
+                'Connection' => 'Upgrade',
+                'Upgrade' => 'websocket',
+                'Sec-WebSocket-Version' => '13',
+                'Sec-WebSocket-Key' => base64_encode(random_bytes(16)),
+                'Origin' => $this->origin(),
+                'User-Agent' => 'Ratchet',
+            ]);
             $channel = 'private-wayfindr-update-'.bin2hex(random_bytes(24));
             $event = 'wayfindr.update.probe';
             $nonce = bin2hex(random_bytes(32));
@@ -76,7 +81,7 @@ class ManagedRealtimeProbe
                 'tls' => ['verify_peer' => true, 'verify_peer_name' => true, 'allow_self_signed' => false, 'peer_name' => trim($public['host'], '[]')],
             ];
             $pending = $this->connect(($scheme === 'wss' ? 'tls' : 'tcp').'://'.$authority, $options, $loop);
-            $pending->then(function (ConnectionInterface $stream) use (&$connection, $request, $negotiator, $channel, $event, $nonce, $publisher, $deadline, $finish): void {
+            $pending->then(function (ConnectionInterface $stream) use (&$connection, $request, $verifier, $channel, $event, $nonce, $publisher, $deadline, $finish): void {
                 $connection = $stream;
                 $headers = '';
                 $upgraded = false;
@@ -136,7 +141,7 @@ class ManagedRealtimeProbe
                         $finish(false);
                     }
                 }, false, null, self::MESSAGE_LIMIT, self::MESSAGE_LIMIT, fn (string $bytes) => $stream->write($bytes));
-                $stream->on('data', function (string $bytes) use (&$headers, &$upgraded, &$total, $request, $negotiator, $buffer, $deadline, $finish): void {
+                $stream->on('data', function (string $bytes) use (&$headers, &$upgraded, &$total, $request, $verifier, $buffer, $deadline, $finish): void {
                     try {
                         $this->remaining($deadline);
                         $total += strlen($bytes);
@@ -153,7 +158,7 @@ class ManagedRealtimeProbe
                                 return;
                             }
                             $response = Message::parseResponse(substr($headers, 0, $end + 4));
-                            if (! $negotiator->validateResponse($request, $response) || $response->getStatusCode() !== 101
+                            if (! $verifier->verifyAll($request, $response) || $response->getStatusCode() !== 101
                                 || count($response->getHeader('Sec-WebSocket-Accept')) !== 1 || $response->hasHeader('Sec-WebSocket-Extensions')) {
                                 throw new RuntimeException;
                             }

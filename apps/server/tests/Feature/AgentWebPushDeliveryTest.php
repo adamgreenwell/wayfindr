@@ -229,8 +229,7 @@ test('the Web Push transport pins public DNS and refuses private destinations', 
     expect($options)->toBeArray()
         ->and($options['allow_redirects'])->toBeFalse()
         ->and($options['proxy'])->toBe('')
-        ->and($options['curl'][CURLOPT_NOPROXY])->toBe('*')
-        ->and($options['curl'][CURLOPT_PROTOCOLS])->toBe(CURLPROTO_HTTPS)
+        ->and($options['protocols'])->toBe(['https'])
         ->and($options['curl'][CURLOPT_RESOLVE])->toBe(['push.example.test:8443:8.8.8.8']);
 
     $reachedNetwork = false;

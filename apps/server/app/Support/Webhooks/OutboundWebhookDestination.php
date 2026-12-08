@@ -98,7 +98,7 @@ final class OutboundWebhookDestination
         }
 
         sort($ips, SORT_STRING);
-        $curl = [CURLOPT_NOPROXY => '*'];
+        $curl = [];
 
         // IP literals already name their destination. Hostnames are pinned to
         // every verified answer while retaining their hostname for TLS SNI

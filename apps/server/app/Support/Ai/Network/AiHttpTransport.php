@@ -78,6 +78,7 @@ final readonly class AiHttpTransport
             $scheme = $request->getUri()->getScheme();
             $options = [
                 'allow_redirects' => false,
+                'protocols' => [$scheme],
                 'proxy' => '',
                 'verify' => true,
                 'http_errors' => false,
@@ -90,13 +91,6 @@ final readonly class AiHttpTransport
                     $this->checkResponse($response, $deadline, allowInterim: true);
                 },
                 'curl' => array_replace($destination['curl'], [
-                    CURLOPT_PROTOCOLS => $scheme === 'https' ? CURLPROTO_HTTPS : CURLPROTO_HTTP,
-                    CURLOPT_REDIR_PROTOCOLS => 0,
-                    CURLOPT_FOLLOWLOCATION => false,
-                    CURLOPT_NOPROXY => '*',
-                    CURLOPT_PROXY => '',
-                    CURLOPT_SSL_VERIFYPEER => true,
-                    CURLOPT_SSL_VERIFYHOST => 2,
                     CURLOPT_FRESH_CONNECT => true,
                     CURLOPT_FORBID_REUSE => true,
                 ]),

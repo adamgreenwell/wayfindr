@@ -465,7 +465,7 @@ test('the OIDC HTTP client rejects private endpoints and pins every public reque
     expect($options['allow_redirects'])->toBeFalse()
         ->and($options['proxy'])->toBe('')
         ->and($options['curl'][CURLOPT_RESOLVE])->toBe(['id.example.com:443:8.8.8.8'])
-        ->and($options['curl'][CURLOPT_PROTOCOLS])->toBe(CURLPROTO_HTTPS);
+        ->and($options['protocols'])->toBe(['https']);
 });
 
 test('the production client completes a state nonce PKCE and signed ID token flow', function (): void {

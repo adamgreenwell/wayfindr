@@ -10,9 +10,10 @@ use App\Support\Ai\Network\AiOutboundAdmission;
 use App\Support\Ai\Network\BoundedAiCurlFactory;
 use App\Support\Ai\Network\UnavailableAiOutboundAdmission;
 use App\Support\Ai\ResolvedAgentCopilotConnection;
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\ResponseException;
 use GuzzleHttp\Handler\CurlFactory;
 use GuzzleHttp\Handler\EasyHandle;
+use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Request;
@@ -204,17 +205,12 @@ test('AI transport pins an admitted request and owns every transport option', fu
         ->and($options['timeout'])->toBe(13.0)
         ->and($options['connect_timeout'])->toBe(5.0)
         ->and($options['allow_redirects'])->toBeFalse()
+        ->and($options['protocols'])->toBe(['https'])
         ->and($options['proxy'])->toBe('')
         ->and($options['verify'])->toBeTrue()
         ->and($options['stream'])->toBeFalse()
         ->and($options['decode_content'])->toBeFalse()
         ->and($options['curl'][CURLOPT_RESOLVE])->toBe(['models.example.test:443:8.8.8.8'])
-        ->and($options['curl'][CURLOPT_PROTOCOLS])->toBe(CURLPROTO_HTTPS)
-        ->and($options['curl'][CURLOPT_FOLLOWLOCATION])->toBeFalse()
-        ->and($options['curl'][CURLOPT_NOPROXY])->toBe('*')
-        ->and($options['curl'][CURLOPT_PROXY])->toBe('')
-        ->and($options['curl'][CURLOPT_SSL_VERIFYPEER])->toBeTrue()
-        ->and($options['curl'][CURLOPT_SSL_VERIFYHOST])->toBe(2)
         ->and($options['curl'][CURLOPT_FRESH_CONNECT])->toBeTrue()
         ->and($options['curl'][CURLOPT_FORBID_REUSE])->toBeTrue();
 });
@@ -558,7 +554,7 @@ test('AI transport deadline also covers consuming a handler returned body', func
 
 test('AI transport sanitizes wrapped handler failures without retaining request body or credentials', function (): void {
     $transport = new AiHttpTransport(aiTransportPolicy(), aiTransportAdmission(), function (RequestInterface $request) {
-        throw new RequestException('private-key-a customer transcript private endpoint', $request, new Response(500, [], 'customer transcript'));
+        throw new ResponseException('private-key-a customer transcript private endpoint', $request, new Response(500, [], 'customer transcript'));
     });
 
     $old = ini_set('zend.exception_ignore_args', '0');
@@ -571,15 +567,8 @@ test('AI transport sanitizes wrapped handler failures without retaining request 
 });
 
 test('AI transport preserves its safe reason when Guzzle wraps a header rejection', function (): void {
-    $transport = new AiHttpTransport(aiTransportPolicy(), aiTransportAdmission(), function (RequestInterface $request, array $options) {
-        try {
-            ($options['on_headers'])(new Response(200, ['Content-Encoding' => 'gzip']));
-        } catch (AiNetworkException $exception) {
-            throw new RequestException('Raw provider response with private-key-a', $request, null, $exception);
-        }
-
-        return Create::promiseFor(new Response(200));
-    });
+    $handler = new MockHandler([new Response(200, ['Content-Encoding' => 'gzip'])]);
+    $transport = new AiHttpTransport(aiTransportPolicy(), aiTransportAdmission(), $handler(...));
 
     aiTransportFailure(fn () => $transport->send(aiTransportConnection(), 'probe', 'attempt-1', 'GET', 'https://models.example.test/v1/models'), 'response_encoding');
 });

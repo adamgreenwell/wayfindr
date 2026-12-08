@@ -169,6 +169,7 @@ class DeliverOutboundWebhook implements ShouldBeUnique, ShouldQueue
 
                     $response = Http::withOptions([
                         'allow_redirects' => false,
+                        'protocols' => ['https'],
                         // A host-level proxy must not get a fresh opportunity
                         // to resolve this name after the public-address check.
                         'proxy' => '',
