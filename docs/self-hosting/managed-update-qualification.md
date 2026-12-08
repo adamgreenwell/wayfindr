@@ -58,6 +58,27 @@ non-author U9 enrollment, reconnect, and recovery acceptance remain open. Manage
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
+## Proposal — December 8 AMD64/containerd M05 metadata and pull failures
+
+The successful [hosted M05 job](https://github.com/adamgreenwell/wayfindr/actions/runs/47945205960/job/147072593730)
+on exact harness `1159a1e840fe398bff356485a25ac566247ae0fb`
+produced the `metadata_failure` and `pull_failure` refusal cases. Each left the
+original serving source with zero mutations. A separate clean operation
+succeeded, and its retained source archive restored on a distinct empty VM;
+the restore passed original certificate, proxy, role, data, and service checks
+after a cold boot with a changed boot ID. The [schema-2 case](evidence/managed-update/2026-12-08-m05-metadata-and-pull-failure-amd64-containerd-schema2.json)
+and [bounded report](evidence/managed-update/2026-12-08-m05-metadata-and-pull-failure-amd64-containerd-run-detail.json)
+are unchanged files from [hosted artifact 16118793164](https://github.com/adamgreenwell/wayfindr/actions/runs/47945205960/artifacts/16118793164).
+The [evidence provenance](evidence/managed-update/README.md#proposal--december-8-2026-amd64containerd-m05-metadata-and-pull-failures)
+records the ZIP and file hashes, pinned versions, reconstruction, and
+validator's four expected global limitations.
+
+The report proposes two cells but retains `evidence_review_pending: true`,
+`managed_update_cases_added: 0`, and `full_matrix_complete: false`. The
+accepted matrix remains **84/100** pending independent evidence review and
+five green checks on the exact merged-main evidence commit. Managed updates
+remain unqualified for production.
+
 ## Historical six-cell proposal — December 7 AMD64 M06, M14, and M15
 
 M06 containerd preserved the source after a custody-space refusal and

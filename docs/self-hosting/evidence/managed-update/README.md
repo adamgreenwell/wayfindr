@@ -62,6 +62,57 @@ non-author U9 enrollment, reconnect, and recovery acceptance remain open. Manage
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
 
+## Proposal — December 8, 2026 AMD64/containerd M05 metadata and pull failures
+
+The hosted KVM workflow on exact harness commit
+`1159a1e840fe398bff356485a25ac566247ae0fb` completed the two refusal
+cases, a separate clean Plan and Start, and an independent ordinary restore.
+A cold boot changed the restore VM’s boot ID. Run `47945205960`, attempt `2`, job
+`147072593730` uploaded artifact `16118793164` with 31 bounded JSON receipts.
+The public ZIP SHA-256 is
+`c1f5b913e05f66dac7a4e36d8f7c9c01c7c73b76e0806d4c7afd2a7c8caba282`.
+The two files below match that hosted upload byte for byte.
+[Workflow job](https://github.com/adamgreenwell/wayfindr/actions/runs/47945205960/job/147072593730) ·
+[Bounded artifact](https://github.com/adamgreenwell/wayfindr/actions/runs/47945205960/artifacts/16118793164)
+
+| Hosted file | SHA-256 |
+| --- | --- |
+| [Schema-2 case](2026-12-08-m05-metadata-and-pull-failure-amd64-containerd-schema2.json) | `3abf1f191ea58cac1630ad3fd9aff9274d08b3d1bf0ae51404cdaffb957ed04c` |
+| [Bounded run report](2026-12-08-m05-metadata-and-pull-failure-amd64-containerd-run-detail.json) | `cfc6218a6fa8eaa12a81b5932aebf236ac5eda3c97aa5ab5ee70f28aaed2683f` |
+
+Both fresh Ubuntu 24.04 AMD64 guests used Docker's containerd image store. The
+case binds the published v1.7.0 source
+(`4b9c621da22c8528173fb585d324ba4afd958f19`) and v1.7.1 target
+(`c47a3d6f342d4ba98c11b1e7353942320b45f0ec`) through their OCI indexes
+and AMD64 platform manifests, with helper 0.11.0. The metadata transport fault
+left Plan `blocked / prepare_started` with `prepare_failed`. The separately
+armed pull refusal left the one Start `failed_safe /
+previous_serving_verified` with `artifact_verification_failed`. Each operation
+recorded zero mutations. The metadata refusal stopped before Start, and the
+pull refusal kept its target uncached after the one Start. Checks verified
+the five original source roles, data invariants, signed HTTPS, private WSS,
+and support after the refusals. Both refusals completed without creating a
+protective archive.
+
+After the faults cleared, a separate clean operation reached `succeeded /
+serving_verified`. Its retained source archive was restored through the
+ordinary path on a distinct empty VM. The restore verified archive and
+installation custody, the erasure ledger, original TLS certificate and proxy,
+source roles, data invariants, private WSS, and support. Cold boot changed the
+restore VM's boot ID, and postboot checks passed for the five roles, Caddy,
+HTTPS, and S3 readiness. The report binds the private handoff by digest; the
+pinned builder reproduced the hosted schema-2 case byte for byte after using
+its captured assembly timestamp.
+
+The local validator recognized `metadata_failure` and `pull_failure` and exited
+`2` with only `image_store_matrix_unverified`, `qualification_limited`,
+`reboot_unverified`, and `scenario_missing`. The immutable report retains
+`evidence_review_pending: true`, `managed_update_cases_added: 0`, and
+`full_matrix_complete: false`, while proposing two distinct cells. The
+accepted checkpoint remains **84/100** pending independent evidence review
+and five green checks on the exact merged-main evidence commit. Managed
+updates remain unqualified for production.
+
 ## Proposal — December 7, 2026 AMD64/classic M06 backup failure
 
 The hosted KVM job on exact main `2cbf1a40bb70c26b04362963bd400f294362e080`
