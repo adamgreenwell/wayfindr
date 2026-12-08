@@ -8,11 +8,14 @@ use App\Support\Ai\Network\AiNetworkException;
 use App\Support\Ai\Network\AiProviderRoutes;
 use App\Support\Ai\ResolvedAgentCopilotConnection;
 use SensitiveParameter;
+use stdClass;
 use Throwable;
 
 /** Validates the final SDK JSON, after all provider options have been merged. */
 final class AiRequestProtocol
 {
+    private const MAX_JSON_BYTES = 65_536;
+
     private const ROUTES = [
         'openai' => 'responses', 'gemini' => 'interactions', 'anthropic' => 'messages',
         'ollama' => 'api/chat', 'openai-compatible' => 'chat/completions', 'openrouter' => 'chat/completions',
@@ -58,13 +61,18 @@ final class AiRequestProtocol
         #[SensitiveParameter] string $method,
         #[SensitiveParameter] string $url,
         #[SensitiveParameter] array $options,
+        #[SensitiveParameter] ?string $sdkChatJson = null,
     ): array {
         self::require($method === 'POST' && isset(self::ROUTES[$connection->provider]) && $url === self::ROUTES[$connection->provider]);
+        if ($sdkChatJson !== null) {
+            self::require($options === ['body' => []] && in_array($connection->provider, ['openai-compatible', 'openrouter'], true));
+            $options = ['json' => self::decodeSdkChatJson($sdkChatJson)];
+        }
         self::require(array_keys($options) === ['json'] && is_array($options['json']));
         try {
             // Validate what will actually cross the wire, including schema objects.
             $json = json_encode($options['json'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES, 64);
-            self::require(strlen($json) <= 65_536);
+            self::require(strlen($json) <= self::MAX_JSON_BYTES);
             $body = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
         } catch (Throwable) {
             throw new AiNetworkException('invalid_request');
@@ -81,6 +89,22 @@ final class AiRequestProtocol
         };
 
         return ['url' => AiProviderRoutes::baseUrl($connection).'/'.$url, 'json' => $json];
+    }
+
+    private static function decodeSdkChatJson(#[SensitiveParameter] string $json): array
+    {
+        // The SDK can use three times the UTF-8 byte count to escape a Unicode code point.
+        // request() still applies the exact wire limit after it encodes the decoded values.
+        self::require(strlen($json) <= self::MAX_JSON_BYTES * 3);
+        try {
+            $body = json_decode($json, false, 64, JSON_THROW_ON_ERROR);
+            // The SDK uses these encoding flags. A round trip also rejects duplicate keys.
+            self::require($body instanceof stdClass && json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES, 64) === $json);
+        } catch (Throwable) {
+            throw new AiNetworkException('invalid_request');
+        }
+
+        return get_object_vars($body);
     }
 
     private static function openAi(#[SensitiveParameter] array $body, int $cap): void

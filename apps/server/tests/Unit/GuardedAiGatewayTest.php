@@ -253,6 +253,64 @@ test('guarded pending requests refuse foreign routes options oversized bodies an
     expect($session->calls)->toBe([]);
 })->with(['method', 'url', 'options', 'size', 'previous', 'store', 'tool', 'remote']);
 
+test('serialized SDK chat JSON still uses the guarded request and one dispatch', function (string $driver): void {
+    $session = new GuardedGatewaySessionFixture(guardedGatewayConnection($driver));
+    $client = new GuardedAiPendingRequest($session, 'https://models.example.test/v1', ['Authorization' => 'Bearer private-key']);
+    $body = [
+        'model' => 'synthetic-model',
+        'messages' => [['role' => 'user', 'content' => 'Café / test']],
+        'max_tokens' => 40,
+        'response_format' => ['json_schema' => ['properties' => new stdClass]],
+    ];
+    if ($driver === 'openrouter') {
+        $body += guardedGatewayRouter();
+    }
+    $sdkJson = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+
+    $client->withBody($sdkJson)->post('chat/completions');
+
+    expect($session->calls)->toHaveCount(1)
+        ->and($session->calls[0]['json'])->toBe(json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    guardedGatewayRefusal(fn () => $client->post('chat/completions'), 'usage_attempt_dispatched');
+})->with(['openai-compatible', 'openrouter']);
+
+test('escaped SDK text is bounded by the normalized wire size', function (): void {
+    $session = new GuardedGatewaySessionFixture(guardedGatewayConnection('openai-compatible'));
+    $client = new GuardedAiPendingRequest($session, 'https://models.example.test/v1', ['Authorization' => 'Bearer private-key']);
+    $body = ['model' => 'synthetic-model', 'messages' => [['role' => 'user', 'content' => str_repeat('é', 12_000)]], 'max_tokens' => 40];
+    $sdkJson = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+    expect(strlen($sdkJson))->toBeGreaterThan(65_536);
+
+    $client->withBody($sdkJson)->post('chat/completions');
+
+    expect($session->calls)->toHaveCount(1)->and(strlen($session->calls[0]['json']))->toBeLessThan(65_536);
+});
+
+test('raw chat JSON cannot bypass protocol validation or the request option boundary', function (string $case): void {
+    $driver = $case === 'other provider' ? 'openai' : 'openai-compatible';
+    $session = new GuardedGatewaySessionFixture(guardedGatewayConnection($driver));
+    $client = new GuardedAiPendingRequest($session, 'https://models.example.test/v1', ['Authorization' => 'Bearer private-key']);
+    $body = ['model' => 'synthetic-model', 'messages' => [['role' => 'user', 'content' => 'Synthetic input.']], 'max_tokens' => 40];
+    $body = match ($case) {
+        'cap' => [...$body, 'max_tokens' => 41],
+        'stream' => [...$body, 'stream' => true],
+        'size' => [...$body, 'messages' => [['role' => 'user', 'content' => str_repeat('x', 65_536)]]],
+        default => $body,
+    };
+    $sdkJson = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+    $sdkJson = match ($case) {
+        'syntax' => '{',
+        'duplicate' => '{"model":"unapproved",'.substr($sdkJson, 1),
+        default => $sdkJson,
+    };
+    $route = $driver === 'openai' ? 'responses' : 'chat/completions';
+
+    guardedGatewayRefusal(fn () => $case === 'direct options'
+        ? $client->send('POST', $route, ['body' => $sdkJson])
+        : $client->withBody($sdkJson)->post($route));
+    expect($session->calls)->toBe([]);
+})->with(['direct options', 'other provider', 'cap', 'stream', 'size', 'syntax', 'duplicate']);
+
 test('one guarded pending request can never retry and its credentials cannot be serialized or dumped', function (): void {
     $session = new GuardedGatewaySessionFixture(guardedGatewayConnection());
     $client = new GuardedAiPendingRequest($session, 'https://models.example.test/v1', ['Authorization' => 'Bearer private-key']);

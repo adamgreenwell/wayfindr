@@ -38,7 +38,11 @@ final class GuardedAiPendingRequest extends PendingRequest
             // Consume even a refused request; a shim must never become a retry client.
             $this->sent = true;
             $connection = $this->session->connection();
-            $request = AiRequestProtocol::request($connection, $this->session->maxOutputTokens(), $method, $url, $options);
+            // PendingRequest::post() passes an empty body option for withBody() calls.
+            $sdkChatJson = $this->bodyFormat === 'body' && $options === ['body' => []] && is_string($this->pendingBody)
+                ? $this->pendingBody
+                : null;
+            $request = AiRequestProtocol::request($connection, $this->session->maxOutputTokens(), $method, $url, $options, $sdkChatJson);
             $receipt = $this->session->dispatch($request['url'], $this->guardedHeaders, $request['json']);
             $response = new Response($receipt->response);
             $data = $response->json();
