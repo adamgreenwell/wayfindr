@@ -23,6 +23,9 @@ assert span in {'patch', 'minor', 'skipped', 'identity', 'failures', 'disk', 'ba
 pair_name = ('patch' if span in {'failures', 'disk', 'backup', 'network', 'duplicate', 'conflict'}
              else 'identity' if span in {'restart', 'long', 'reboot', 'migration', 'm14', 'stale', 'origin', 'realtime'} else 'minor' if span == 'm15' else span)
 pair = json.loads(Path('/root/m01-amd64/release-pairs.json').read_text())[pair_name]
+if span == 'failures' and Path('/root/m01-amd64/store').read_text().strip() == 'containerd':
+    sys.path.insert(0, '/root/m05-amd64')
+    from plan_failure import diagnose as diagnose_m05_pull_plan_failure
 if span == 'restart':
     sys.path.insert(0, '/root/m10-amd64')
     from authorization import ensure_recent as ensure_m10_authorization
@@ -30,7 +33,7 @@ if span == 'restart':
 if span in {'stale', 'origin', 'realtime'}:
     sys.path.insert(0, '/root/m13-amd64')
     from plan_failure import diagnose as diagnose_m13_plan_failure
-if span == 'm14' and Path('/root/m01-amd64/store').read_text().strip() == 'classic':
+if span == 'm14':
     # The M14 guest stages the same guarded classifier beside this client.
     from plan_failure import diagnose as diagnose_m14_plan_failure
 if span == 'duplicate':
@@ -39,6 +42,7 @@ if span == 'duplicate':
 if span == 'm15' and Path('/root/m01-amd64/store').read_text().strip() == 'containerd':
     sys.path.insert(0, '/root/m15-amd64')
     from plan_failure import diagnose as diagnose_m15_plan_failure
+    from plan_failure import diagnose_old as diagnose_m15_old_plan_failure
 
 
 class Fields(HTMLParser):
@@ -275,6 +279,12 @@ elif args.action in {"plan", "metadata"}:
         if (operation["checkpoint"] != "plan_reported" or operation["phase"] != "blocked"
                 or operation["error"] != "execution_not_available"):
             emit_plan_state(operation)
+            if (span == 'failures' and args.action == 'plan'
+                    and Path('/root/m01-amd64/store').read_text().strip() == 'containerd'
+                    and work == Path('/var/tmp/wayfindr-m01-proof/operator-pull')):
+                marker = diagnose_m05_pull_plan_failure(operation, pair['target_tag'], pair['source_index'])
+                if marker is not None:
+                    print(f"M05_PULL_PLAN_PROBE {marker}", flush=True)
             if span == 'restart' and work == Path('/var/tmp/wayfindr-m01-proof/operator/pre_migration'):
                 marker = diagnose_m10_plan_failure(operation, pair['target_tag'], pair['source_amd64_config'])
                 if marker is not None:
@@ -284,14 +294,22 @@ elif args.action in {"plan", "metadata"}:
                 marker = diagnose_m15_plan_failure(operation, pair['target_tag'], pair['source_index'])
                 if marker is not None:
                     print(f"M01_PLAN_PROBE {marker}", flush=True)
+            if (span == 'm15' and os.environ.get('WAYFINDR_M15_OLD_PLAN_DIAGNOSTIC') == '1'
+                    and Path('/root/m01-amd64/store').read_text().strip() == 'containerd'
+                    and work == Path('/var/tmp/wayfindr-m01-proof/operator-old')):
+                marker = diagnose_m15_old_plan_failure(operation, pair['target_tag'], pair['source_index'])
+                if marker is not None:
+                    print(f"M01_OLD_PLAN_PROBE {marker}", flush=True)
             if (span in {'stale', 'origin', 'realtime'}
                     and work == Path('/var/tmp/wayfindr-m01-proof/operator')):
                 marker = diagnose_m13_plan_failure(operation, pair['target_tag'], pair['source_amd64_config'])
                 if marker is not None:
                     print(f"M01_PLAN_PROBE {marker}", flush=True)
-            if (span == 'm14' and Path('/root/m01-amd64/store').read_text().strip() == 'classic'
-                    and work == Path('/var/tmp/wayfindr-m01-proof/operator')):
-                marker = diagnose_m14_plan_failure(operation, pair['target_tag'], pair['source_amd64_config'])
+            if span == 'm14' and work == Path('/var/tmp/wayfindr-m01-proof/operator'):
+                store = Path('/root/m01-amd64/store').read_text().strip()
+                image_key = 'source_index' if store == 'containerd' else 'source_amd64_config'
+                marker = diagnose_m14_plan_failure(
+                    operation, pair['target_tag'], pair[image_key], expected_store=store)
                 if marker is not None:
                     print(f"M01_PLAN_PROBE {marker}", flush=True)
             raise RuntimeError("Plan settled in an unexpected state")

@@ -289,16 +289,24 @@ check_guest() {
 
 copy_harness() {
   scp "${scp_options[@]}" -r scripts/smoke/m01-amd64 evidence@127.0.0.1:m01-amd64
-  if [[ $span == m14 && $store == classic ]]; then
-    # Reuse the exact M13 custody fence; stage it only for this classic span.
+  if [[ $span == m14 ]]; then
+    # Stage the same custody fence beside the M14 operator for either store.
     scp "${scp_options[@]}" scripts/smoke/m13-amd64/plan_failure.py evidence@127.0.0.1:m01-amd64/plan_failure.py
   fi
   if [[ $span == identity ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m03-amd64 evidence@127.0.0.1:m03-amd64
   elif [[ $span == failures ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m05-amd64 evidence@127.0.0.1:m05-amd64
+    if [[ $store == containerd ]]; then
+      scp "${scp_options[@]}" scripts/smoke/m13-amd64/plan_failure.py evidence@127.0.0.1:m05-amd64/plan_failure_custody.py
+      scp "${scp_options[@]}" scripts/smoke/m07-amd64/metadata-budget.py evidence@127.0.0.1:m05-amd64/metadata_budget_core.py
+    fi
   elif [[ $span == disk || $span == backup ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m06-amd64 evidence@127.0.0.1:m06-amd64
+    if [[ $span == backup ]]; then
+      # Stage the already-tested Laravel disk stream probe beside M06's wrapper.
+      scp "${scp_options[@]}" scripts/smoke/m03-amd64/probe-backup-s3-lib.php evidence@127.0.0.1:m06-amd64/probe-backup-s3-lib.php
+    fi
   elif [[ $span == network ]]; then
     scp "${scp_options[@]}" -r scripts/smoke/m09-amd64 evidence@127.0.0.1:m09-amd64
   elif [[ $span == restart ]]; then
@@ -388,7 +396,11 @@ copy_harness
 cat "$token_file" | guest_ssh 'sudo bash -c "set -C; umask 077; cat > /root/m01-amd64/github-api-token"'
 rm -f -- "$token_file"
 guest_ssh 'sudo test -s /root/m01-amd64/github-api-token'
-guest_ssh 'sudo bash /root/m01-amd64/run-source.sh'
+if [[ $span == m15 && $store == containerd ]]; then
+  guest_ssh 'sudo env WAYFINDR_M15_OLD_PLAN_DIAGNOSTIC=1 bash /root/m01-amd64/run-source.sh'
+else
+  guest_ssh 'sudo bash /root/m01-amd64/run-source.sh'
+fi
 if [[ $span == reboot ]]; then
   public_receipt m11-before-reboot.json
   source_boot_before=$(guest_ssh 'cat /proc/sys/kernel/random/boot_id')
@@ -702,6 +714,9 @@ scope=('m13_'+{'stale':'stale_services','origin':'broken_origin','realtime':'bro
        'm05_metadata_and_pull_failure' if sys.argv[10]=='failures' else
        'm03_legacy_identity' if sys.argv[10]=='identity' else
        'm02_skipped_span' if sys.argv[10]=='skipped' else 'm01_stable_'+sys.argv[10])
+span=sys.argv[10]
+review_pending=span in ('failures','disk','backup','network','restart','long','duplicate',
+                        'conflict','reboot','migration','m14','m15','stale','origin','realtime')
 result={'schema':1,'scope':scope+'_amd64_'+sys.argv[9],
         'source_machine_id':sys.argv[3], 'restore_machine_id':sys.argv[4],
         'private_handoff_sha256':sys.argv[5],
@@ -709,12 +724,12 @@ result={'schema':1,'scope':scope+'_amd64_'+sys.argv[9],
         'source_docker':source,'restore_docker':restore,
         'independent_cold_boot':True,'local_case_issues':[],
         'full_matrix_complete':False,
-        'managed_update_cases_added':0 if sys.argv[10] in ('disk','backup','network','restart','long','duplicate','conflict','reboot','migration','m14','m15','stale','origin','realtime') else 2 if sys.argv[10]=='failures' else 1}
-if sys.argv[10] in ('disk','backup','network','restart','long','duplicate','conflict','reboot','migration','m14','m15','stale','origin','realtime'):
-    result['proposed_matrix_cases']=2 if sys.argv[10]=='m14' else 1
+        'managed_update_cases_added':0 if review_pending else 1}
+if review_pending:
+    result['proposed_matrix_cases']=2 if span in ('failures','m14') else 1
     result['evidence_review_pending']=True
 report.write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
-if sys.argv[10] in ('disk','backup','network','restart','long','duplicate','conflict','reboot','migration','m14','m15','stale','origin','realtime'):
+if review_pending:
     print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; evidence review pending.')
 else:
     print('Published AMD64/'+sys.argv[9]+' '+scope+' and independent restore passed; bounded cases qualified.')

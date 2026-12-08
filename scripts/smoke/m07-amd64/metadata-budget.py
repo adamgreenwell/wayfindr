@@ -29,18 +29,26 @@ NAME = re.compile(r'[A-Za-z0-9-]+\Z')
 NUMBER = re.compile(r'(?:0|[1-9][0-9]{0,10})\Z')
 DOCKER = ('/usr/bin/docker', '--host', 'unix:///var/run/docker.sock',
           '--config', '/etc/wayfindr-updater/docker')
-CURL = (*DOCKER, 'exec', '-w', '/app/apps/server', WEB,
-        'curl', '--disable', '--proto', '=https',
-        '--tlsv1.2', '--silent', '--show-error', '--connect-timeout', '5',
-        '--max-time', '20', '--max-redirs', '0', '--max-filesize', '2000000',
-        '--header', 'Accept: application/json',
-        '--header', 'User-Agent: Wayfindr release planner',
-        '--dump-header', '-', '--output', '/dev/null', URL)
+WEB_CURL = ('curl', '--disable', '--proto', '=https',
+            '--tlsv1.2', '--silent', '--show-error', '--connect-timeout', '5',
+            '--max-time', '20', '--max-redirs', '0', '--max-filesize', '2000000',
+            '--header', 'Accept: application/json',
+            '--header', 'User-Agent: Wayfindr release planner',
+            '--dump-header', '-', '--output', '/dev/null')
+CURL = (*DOCKER, 'exec', '-w', '/app/apps/server', WEB, *WEB_CURL, URL)
 ENV = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'}
 
 
 class BudgetUnverified(Exception):
-    pass
+    def __init__(self, reason=None):
+        super().__init__()
+        self.reason = reason
+
+
+PUBLIC_FAILURES = frozenset({
+    'first_probe_invalid', 'reset_wait_failed',
+    'first_low_second_invalid', 'first_low_second_low',
+})
 
 
 def context_verified():
@@ -123,9 +131,9 @@ def decision(raw, now):
     return seconds
 
 
-def fetch_headers(run=subprocess.run):
+def fetch_headers(run=subprocess.run, *, command=CURL):
     try:
-        result = run(CURL, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        result = run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                      stderr=subprocess.DEVNULL, env=ENV, timeout=25, check=False)
     except (OSError, subprocess.TimeoutExpired):
         raise BudgetUnverified() from None
@@ -135,20 +143,37 @@ def fetch_headers(run=subprocess.run):
 
 
 def verify(fetch=fetch_headers, clock=time.time, sleep=time.sleep):
-    first = decision(fetch(), clock())
+    try:
+        first = decision(fetch(), clock())
+    except Exception:
+        raise BudgetUnverified('first_probe_invalid') from None
     if first == 0:
         return
-    sleep(first)
-    if decision(fetch(), clock()) != 0:
-        raise BudgetUnverified()
+    try:
+        sleep(first)
+    except Exception:
+        raise BudgetUnverified('reset_wait_failed') from None
+    try:
+        second = decision(fetch(), clock())
+    except Exception:
+        raise BudgetUnverified('first_low_second_invalid') from None
+    if second != 0:
+        raise BudgetUnverified('first_low_second_low')
 
 
 def main():
     try:
         context_verified()
-        verify()
     except Exception:
-        print('M07_METADATA_BUDGET budget_unverified', file=sys.stderr)
+        print('M07_METADATA_BUDGET context_unverified', file=sys.stderr)
+        return 1
+    try:
+        verify()
+    except Exception as error:
+        reason = error.reason if isinstance(error, BudgetUnverified) else None
+        if type(reason) is not str or reason not in PUBLIC_FAILURES:
+            reason = 'budget_unverified'
+        print(f'M07_METADATA_BUDGET {reason}', file=sys.stderr)
         return 1
     print('M07_METADATA_BUDGET budget_verified')
     return 0

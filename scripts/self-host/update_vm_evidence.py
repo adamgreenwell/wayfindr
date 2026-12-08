@@ -562,9 +562,11 @@ def qualified_m04(item, artifacts, environments, issues):
                 or not identity["identity_verified"]):
             issues.add("identity_mismatch")
         plan = entry["plan"]
-        status, exit_code = {"external-docker": ("update_available", 0), "deployment-platform": ("update_available", 0),
-                             "source-build": ("identity_unknown", 78), "host-php": ("blocked", 78)}[name]
-        if (plan["status"] != status or plan["planner_exit"] != exit_code or plan["reported_owner"] != name
+        allowed_plans = {"external-docker": (("update_available", 0),),
+                         "deployment-platform": (("update_available", 0),),
+                         "source-build": (("identity_unknown", 78),),
+                         "host-php": (("blocked", 78), ("update_available", 0))}
+        if ((plan["status"], plan["planner_exit"]) not in allowed_plans[name] or plan["reported_owner"] != name
                 or plan["helper_enrolled"] or plan["managed_eligible"] or plan["managed_execution_available"]
                 or not all(plan[key] for key in ("ownership_blocker_present", "manual_guidance_verified",
                     "before_after_host_snapshot_equal", "updater_paths_absent", "authenticated_host_snapshot_equal"))

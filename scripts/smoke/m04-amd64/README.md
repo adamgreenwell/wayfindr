@@ -19,8 +19,9 @@ directory and uploads only `public/*.json`. Guest logs, passwords, cookies,
 the backup archive, application keys, Portainer credentials, and remote S3
 objects stay in the disposable run. The builder requires every owner receipt,
 distinct VM identities, changed restore boot IDs, the exact published
-v1.7.1/v1.7.2 AMD64 OCI chain, immutable Plan refusals, ordinary backup and
-restore, and four-stage run-keyed fixture invariants. It then invokes the
+v1.7.1/v1.7.2 AMD64 OCI chain, read-only Plans and authenticated operator
+refusals, ordinary backup and restore, and four-stage run-keyed fixture
+invariants. It then invokes the
 schema-2 validator. Its only expected issues are the still-open full-matrix
 limitations, so these outputs are **local M04 cases**, not a release-wide
 qualification.
@@ -77,8 +78,21 @@ on main `376d2c5ffbb4e8098d7147b4684194aac8128423` stopped at `plan_cli`
 before source evidence or restore. It emitted neither the recognized quota
 outcome nor a budget probe marker. The earlier run reached restore with the
 same host PHP Plan assertion, and the new failure does not show which CLI or
-receipt check failed. The Plan still requires exit 78 and the full blocked
-owner receipt. On failure, diagnostics now report fixed exit, status and
-reason categories and identify a command exit, receipt shape, or blocked
-contract failure. They read the existing private CLI result without making
-any additional requests or retries.
+receipt check failed. At that commit, the host Plan gate required exit 78 and
+the full blocked owner receipt. On failure, diagnostics report fixed exit,
+status and reason categories. They read the existing private CLI result
+without making any additional requests or retries.
+
+The [host-only diagnostic run](https://github.com/adamgreenwell/wayfindr/actions/runs/47851810000/job/146742188279)
+on exact main `b964b8e647ac3ef52208aeeae642da48a3f69cda` reported
+`M04_HOST_PLAN_DIAG stage=command_exit exit=0 status=update_available reason=none`.
+It stopped before the authenticated operator refusal, ordinary backup, restore
+and cold boot, and uploaded no bounded pair. Published v1.7.1 reports Plan
+status separately from managed execution eligibility. The host gate now
+accepts only the observed `blocked`/78 and `update_available`/0 pairs, while
+requiring the exact source and target, host ownership, disabled managed
+execution, owner blockers, and manual guidance. The source receipt, private
+handoff and case carry the actual CLI status and exit; the authenticated
+503 `installation_ineligible` refusal and every restore check still have to
+pass. Other owner Plan contracts are unchanged. This correction produces no
+accepted case or matrix count by itself.
