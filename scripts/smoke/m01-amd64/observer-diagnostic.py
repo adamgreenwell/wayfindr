@@ -31,7 +31,7 @@ def main():
         # The published assessor accepts a fetch callback. The checked-out fetch
         # implementation supports API-only auth and retains the same URL, redirect,
         # timeout and body bounds. Remove the guest credential before Plan.
-        token = TOKEN_PATH.read_text(encoding='ascii')
+        token = TOKEN_PATH.read_text(encoding='ascii') or None
         TOKEN_PATH.unlink()
         fetch_spec = importlib.util.spec_from_file_location('m01_scoped_public_fetch', FETCH_MODULE)
         fetch_module = importlib.util.module_from_spec(fetch_spec)
