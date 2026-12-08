@@ -8,9 +8,9 @@ remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Bounded cases alone do not complete the matrix.
 
-## Current accepted checkpoint — December 7, 2026 UTC
+## Current accepted checkpoint — December 8, 2026 UTC
 
-The accepted bounded matrix is **84/100** distinct scenario/platform/store
+The accepted bounded matrix is **86/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -29,6 +29,7 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1453](https://github.com/adamgreenwell/wayfindr/pull/1453) | M06 `disk_failure` / containerd, M14 `authorization` and `protocol_boundary` / classic and containerd, M15 `old_app_new_helper` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47879222637) | **78/100** |
 | [#1454](https://github.com/adamgreenwell/wayfindr/pull/1454) | M05 `metadata_failure` and `pull_failure` / classic, M06 `backup_failure` / classic, M07 `conflicting_operations` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47904464880) | **83/100** |
 | [#1458](https://github.com/adamgreenwell/wayfindr/pull/1458) | M06 `backup_failure` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47911866843) | **84/100** |
+| [#1465](https://github.com/adamgreenwell/wayfindr/pull/1465) | M05 `metadata_failure` and `pull_failure` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47959361923) | **86/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
@@ -44,14 +45,19 @@ The #1454 acceptance is bound to its exact merged-main commit
 `400ab6b1321e75371f6eea8ea5ad7cb0bd130364` and the separate push CI above.
 The #1458 acceptance is bound to its exact merged-main commit
 `567e4403df78563591b0ee8ff44127ee0afdbe7d` and the separate push CI above.
+The #1465 acceptance is bound to its exact merged-main commit
+`0734c6c56aaf779d5cf15155d68e17899571974f` and the separate push CI above.
 
-The M06 and M07 reports in #1454 and the containerd report in #1458 retain
+The M06 and M07 reports in #1454 and the containerd reports in #1458 and
+#1465 retain
 `evidence_review_pending: true` and `managed_update_cases_added: 0`. The
 older M05 report contains `managed_update_cases_added: 2` and omits
-`evidence_review_pending`. All five immutable reports retain
+`evidence_review_pending`. All six immutable reports retain
 `full_matrix_complete: false`.
 
-The twelve cells that require published artifacts remain blocked. They cover
+The two outstanding M15 `old_app_new_helper` cells are ARM64/classic and
+ARM64/containerd. The twelve cells that require published artifacts remain
+blocked. They cover
 M02 `major_actions` and `below_floor` and M15 `new_app_old_helper` across
 the four native platform/store combinations. The rest of U8 and independent
 non-author U9 enrollment, reconnect, and recovery acceptance remain open. Managed updates
@@ -74,10 +80,10 @@ records the ZIP and file hashes, pinned versions, reconstruction, and
 validator's four expected global limitations.
 
 The report proposes two cells but retains `evidence_review_pending: true`,
-`managed_update_cases_added: 0`, and `full_matrix_complete: false`. The
-accepted matrix remains **84/100** pending independent evidence review and
-five green checks on the exact merged-main evidence commit. Managed updates
-remain unqualified for production.
+`managed_update_cases_added: 0`, and `full_matrix_complete: false`.
+The capture-time checkpoint was **84/100**. The acceptance row above records
+the subsequent review and merged-main CI. Managed updates remain unqualified
+for production.
 
 ## Historical six-cell proposal — December 7 AMD64 M06, M14, and M15
 
