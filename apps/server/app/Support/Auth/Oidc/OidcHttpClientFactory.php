@@ -32,11 +32,11 @@ final readonly class OidcHttpClientFactory
                 $inspected = $this->destination->inspect((string) $request->getUri());
 
                 $options['allow_redirects'] = false;
+                $options['protocols'] = ['https'];
                 $options['proxy'] = '';
                 $options['curl'] = array_replace(
                     $options['curl'] ?? [],
                     $inspected['curl'],
-                    [CURLOPT_PROTOCOLS => CURLPROTO_HTTPS],
                 );
 
                 return $handler($request, $options);

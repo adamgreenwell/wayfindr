@@ -9,6 +9,7 @@ use GuzzleHttp\Handler\CurlFactory;
 use GuzzleHttp\Handler\CurlFactoryInterface;
 use GuzzleHttp\Handler\EasyHandle;
 use GuzzleHttp\Handler\HeaderProcessor;
+use GuzzleHttp\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
 use SensitiveParameter;
 use Throwable;
@@ -16,13 +17,9 @@ use Throwable;
 /**
  * One transfer, with bounded headers before Guzzle retains or parses them.
  *
- * Built on Guzzle 7 internals: it replaces Guzzle's own header callback and
- * drives `EasyHandle` and `HeaderProcessor` directly. That is why
- * `apps/server/composer.json` holds `guzzlehttp/guzzle` at `^7`. Guzzle 8
- * changed those internals, and under it this class misclassified oversized
- * headers and refused responses exactly at the ceilings (#1208). Moving to the
- * next major means porting this class on purpose, with `AiHttpTransportTest`
- * as the contract, not letting a framework bump carry it along.
+ * Replaces the Guzzle 8 cURL callback and drives `EasyHandle` and
+ * `HeaderProcessor` directly. Run `AiHttpTransportTest` when updating Guzzle
+ * to verify that these limits and the one-transfer policy still hold.
  */
 final class BoundedAiCurlFactory implements CurlFactoryInterface
 {
@@ -90,7 +87,17 @@ final class BoundedAiCurlFactory implements CurlFactoryInterface
                         $startingResponse = true;
                         $easy->createResponse();
                         if (isset($easy->options['on_headers'])) {
-                            ($easy->options['on_headers'])($easy->response);
+                            $response = $easy->response;
+                            if ($response === null) {
+                                // Guzzle skips informational responses. Give the policy
+                                // the capped header block without making it the final response.
+                                [$version, $status, $reason, $headers] = HeaderProcessor::parseHeaders($easy->headers);
+                                $response = new Response($status, $headers, null, $version, $reason);
+                            }
+                            ($easy->options['on_headers'])($response, $easy->request);
+                        }
+                        if ($easy->responseHeaderException !== null) {
+                            return 0;
                         }
                     }
                 } elseif ($startingResponse || $collectingTrailers) {

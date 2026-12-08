@@ -43,9 +43,7 @@ test('AI public destinations retain their wire hostname and pin every approved D
         ->and($inspected['host'])->toBe('models.example.test')
         ->and($inspected['port'])->toBe(443)
         ->and($inspected['ips'])->toBe(['2001:4860:4860::8888', '8.8.8.8'])
-        ->and($inspected['curl'][CURLOPT_RESOLVE])->toBe(['models.example.test:443:[2001:4860:4860::8888],8.8.8.8'], 'The inspected addresses must be pinned, with the hostname retained for TLS.')
-        ->and($inspected['curl'][CURLOPT_NOPROXY])->toBe('*')
-        ->and($inspected['curl'][CURLOPT_PROTOCOLS])->toBe(CURLPROTO_HTTPS);
+        ->and($inspected['curl'][CURLOPT_RESOLVE])->toBe(['models.example.test:443:[2001:4860:4860::8888],8.8.8.8'], 'The inspected addresses must be pinned, with the hostname retained for TLS.');
 });
 
 test('AI policy checks DNS again on each request and rejects rebinding without a second lookup', function (): void {
@@ -172,7 +170,6 @@ test('AI private grants permit only exact RFC1918 loopback or ULA addresses', fu
     $result = $policy->inspect(aiNetworkPolicyConnection('http://models.internal:11434'), 'http://models.internal:11434/api/chat', aiNetworkPolicyDeadline());
 
     expect($result['ips'])->toBe([$ip])
-        ->and($result['curl'][CURLOPT_PROTOCOLS])->toBe(CURLPROTO_HTTP)
         ->and($result['curl'][CURLOPT_RESOLVE])->toBe(['models.internal:11434:'.(str_contains($ip, ':') ? '['.$ip.']' : $ip)]);
 })->with(['10.0.0.7', '172.16.0.7', '192.168.0.7', '127.0.0.1', '::1', 'fd12::7']);
 

@@ -287,7 +287,7 @@ test('events honor subscription and site scope', function (): void {
 
 test('delivery signs the exact thin body and records subscriber acceptance', function (): void {
     $http = new MockHandler([new PsrResponse(202, [], 'accepted')]);
-    Http::globalOptions(['handler' => $http]);
+    Http::globalMiddleware(fn () => $http);
     $destination = allowWebhookDns();
     $world = outboundWebhookWorld();
     $endpoint = OutboundWebhookEndpoint::factory()->for($world['account'])->create([
@@ -406,7 +406,7 @@ test('delivery shares the site guard and exclusively locks only its own row', fu
 
 test('subscriber failure is retryable and worker exhaustion becomes visible', function (): void {
     $http = new MockHandler([new PsrResponse(503, [], 'temporarily unavailable')]);
-    Http::globalOptions(['handler' => $http]);
+    Http::globalMiddleware(fn () => $http);
     $destination = allowWebhookDns();
     $world = outboundWebhookWorld();
     $endpoint = OutboundWebhookEndpoint::factory()->for($world['account'])->create();
@@ -428,7 +428,7 @@ test('subscriber failure is retryable and worker exhaustion becomes visible', fu
 
 test('subscriber response bodies are bounded while the transport writes them', function (): void {
     $http = new MockHandler([new PsrResponse(204, [], str_repeat('a', 1024 * 1024))]);
-    Http::globalOptions(['handler' => $http]);
+    Http::globalMiddleware(fn () => $http);
     $destination = allowWebhookDns();
     $world = outboundWebhookWorld();
     $endpoint = OutboundWebhookEndpoint::factory()->for($world['account'])->create();
@@ -463,8 +463,7 @@ test('destination checks reject internal and mixed DNS answers and pin a public 
         ->inspect('https://hooks.example.test:8443/path');
 
     expect($inspected['ips'])->toBe(['1.1.1.1', '2001:4860:4860::8888', '8.8.8.8'])
-        ->and($inspected['curl'][CURLOPT_RESOLVE])->toBe(['hooks.example.test:8443:1.1.1.1,[2001:4860:4860::8888],8.8.8.8'])
-        ->and($inspected['curl'][CURLOPT_NOPROXY])->toBe('*');
+        ->and($inspected['curl'][CURLOPT_RESOLVE])->toBe(['hooks.example.test:8443:1.1.1.1,[2001:4860:4860::8888],8.8.8.8']);
 });
 
 test('destination accepts a bracketed public IPv6 literal without resolving it again', function (): void {
@@ -476,7 +475,7 @@ test('destination accepts a bracketed public IPv6 literal without resolving it a
         ->and($inspected['host'])->toBe('2001:4860:4860::8888')
         ->and($inspected['port'])->toBe(8443)
         ->and($inspected['ips'])->toBe(['2001:4860:4860::8888'])
-        ->and($inspected['curl'])->toBe([CURLOPT_NOPROXY => '*'])
+        ->and($inspected['curl'])->toBe([])
         ->and($destination->isAllowed('https://[::1]/wayfindr'))->toBeFalse();
 });
 

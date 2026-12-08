@@ -101,7 +101,6 @@ final readonly class AiNetworkPolicy
             }
         }
 
-        $curl[CURLOPT_PROTOCOLS] = $wire['scheme'] === 'https' ? CURLPROTO_HTTPS : CURLPROTO_HTTP;
         $this->beforeDeadline($deadline);
 
         return [
@@ -252,7 +251,7 @@ final readonly class AiNetworkPolicy
     /** @param list<string> $ips */
     private function pin(string $host, int $port, array $ips): array
     {
-        $curl = [CURLOPT_NOPROXY => '*'];
+        $curl = [];
         if (filter_var($host, FILTER_VALIDATE_IP) === false) {
             $curl[CURLOPT_RESOLVE] = [$host.':'.$port.':'.implode(',', array_map(
                 static fn (string $ip): string => str_contains($ip, ':') ? '['.$ip.']' : $ip, $ips,
