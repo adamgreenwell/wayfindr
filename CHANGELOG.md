@@ -30,6 +30,20 @@ missed while skimming.
 
 ## [Unreleased]
 
+**No operator action required.**
+
+### Changed
+
+- Updated Guzzle to 8.6.2 and adapted the HTTP transport for outbound webhooks,
+  agent Web Push, OpenID Connect sign-in, AI requests, and the managed-update
+  realtime check.
+- Updated the web widget's JavaScript minifier, Terser, to 5.51.4.
+
+### Fixed
+
+- Updated Laravel AI to 1.5.0 and adapted chat requests to its new interface
+  while preserving Wayfindr's outbound request checks.
+
 ## [1.7.3] - 2026-12-07
 
 **No operator action required.**
