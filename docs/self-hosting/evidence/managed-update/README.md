@@ -2,11 +2,11 @@
 
 ## Current accepted checkpoint — December 8, 2026 UTC
 
-The accepted bounded matrix is **86/100** distinct scenario/platform/store
+The accepted bounded matrix is **88/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
-| Evidence PR | Newly accepted AMD64 cells | Merged-main CI | Running total |
+| Evidence PR | Newly accepted cells | Merged-main CI | Running total |
 | --- | --- | --- | --- |
 | [#1373](https://github.com/adamgreenwell/wayfindr/pull/1373) | M08 `long_jobs` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47732070789) | **55/100** |
 | [#1378](https://github.com/adamgreenwell/wayfindr/pull/1378) | M08 `long_jobs` / containerd; M15 `old_app_new_helper` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47738662803) | **57/100** |
@@ -22,6 +22,7 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1454](https://github.com/adamgreenwell/wayfindr/pull/1454) | M05 `metadata_failure` and `pull_failure` / classic, M06 `backup_failure` / classic, M07 `conflicting_operations` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47904464880) | **83/100** |
 | [#1458](https://github.com/adamgreenwell/wayfindr/pull/1458) | M06 `backup_failure` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47911866843) | **84/100** |
 | [#1465](https://github.com/adamgreenwell/wayfindr/pull/1465) | M05 `metadata_failure` and `pull_failure` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47959361923) | **86/100** |
+| [#1475](https://github.com/adamgreenwell/wayfindr/pull/1475) | M15 `old_app_new_helper` on ARM64/classic and ARM64/containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/48117027099) | **88/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
@@ -39,6 +40,8 @@ The #1458 acceptance is bound to its exact merged-main commit
 `567e4403df78563591b0ee8ff44127ee0afdbe7d` and the separate push CI above.
 The #1465 acceptance is bound to its exact merged-main commit
 `0734c6c56aaf779d5cf15155d68e17899571974f` and the separate push CI above.
+The #1475 acceptance is bound to its exact merged-main commit
+`fce21c0b91c3a5779260952e1b463028ce297fb2` and the separate push CI above.
 
 An earlier [M06 AMD64/classic disk-failure run](https://github.com/adamgreenwell/wayfindr/actions/runs/47803756299)
 on exact main `2237e8cd92bbaa4916ee0edc50e78bc142f780fa` passed observer
@@ -59,14 +62,12 @@ older M05 report contains `managed_update_cases_added: 2` and omits
 `evidence_review_pending`. All six immutable reports retain
 `full_matrix_complete: false`.
 
-The ARM64/classic and ARM64/containerd M15 `old_app_new_helper` runs passed
-and their evidence is pending review. The twelve cells that require
-published artifacts remain blocked. They cover
+The twelve remaining U8 cells require published artifacts. They cover
 M02 `major_actions` and `below_floor` and M15 `new_app_old_helper` across
-the four native platform/store combinations. The rest of U8 and independent
-non-author U9 enrollment, reconnect, and recovery acceptance remain open. Managed updates
-remain **unqualified for production**. The sections below retain their dated
-proposal states and historical totals.
+the four native platform/store combinations. Independent non-author U9
+enrollment, reconnect, and recovery acceptance also remain open. Managed
+updates remain **unqualified for production**. The sections below retain
+their dated proposal states and historical totals.
 
 ## Proposal — December 8, 2026 ARM64 M15 old app with new helper
 
@@ -107,8 +108,9 @@ managed-update reboot coverage unchanged.
 
 The captured reports each propose one cell and retain
 `evidence_review_pending: true`, `managed_update_cases_added: 0`, and
-`full_matrix_complete: false`. The accepted count remains **86/100** pending
-independent evidence review and exact merged-main CI.
+`full_matrix_complete: false`. The capture-time accepted count was
+**86/100**. The checkpoint above records the subsequent independent review
+and merged-main CI that accepted both cells.
 
 ## Proposal — December 8, 2026 AMD64/containerd M05 metadata and pull failures
 
