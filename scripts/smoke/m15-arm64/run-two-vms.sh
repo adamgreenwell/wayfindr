@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # Native Apple Silicon M15 qualification: one disposable source VM and one
-# distinct, empty restore VM. This is only dispatched from merged main.
+# distinct, empty restore VM. GitHub Actions and local runs use merged main.
 set -euo pipefail
 umask 077
+
+case "$#:${1:-}" in
+  0:) execution_source=github_actions ;;
+  1:--local) execution_source=local ;;
+  *) echo 'Usage: run-two-vms.sh [--local]' >&2; exit 2 ;;
+esac
 
 store=${WAYFINDR_M15_ARM64_STORE:?select classic or containerd}
 [[ $store == classic || $store == containerd ]]
@@ -10,7 +16,27 @@ store=${WAYFINDR_M15_ARM64_STORE:?select classic or containerd}
 command -v limactl >/dev/null
 command -v python3 >/dev/null
 command -v shasum >/dev/null
-[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_OS:-} == macOS && ${RUNNER_ARCH:-} == ARM64 ]]
+harness_commit=$(git rev-parse --verify HEAD)
+if [[ $execution_source == local ]]; then
+  [[ ${GITHUB_ACTIONS:-} != true ]]
+  unset WAYFINDR_M01_GITHUB_API_TOKEN
+  changes=$(git status --porcelain=v1 --untracked-files=all --ignored=matching)
+  if [[ -n $changes ]]; then
+    echo 'Local qualification requires a clean checkout.' >&2
+    exit 1
+  fi
+  official_main=$(git ls-remote --exit-code https://github.com/adamgreenwell/wayfindr.git refs/heads/main)
+  if [[ $official_main != "$harness_commit"$'\trefs/heads/main' ]]; then
+    echo 'Local qualification requires the current published main commit.' >&2
+    exit 1
+  fi
+else
+  [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_OS:-} == macOS && ${RUNNER_ARCH:-} == ARM64 ]]
+  if [[ -z ${WAYFINDR_M01_GITHUB_API_TOKEN:-} || ${#WAYFINDR_M01_GITHUB_API_TOKEN} -gt 1024 ]]; then
+    echo 'Scoped GitHub API token unavailable.' >&2
+    exit 1
+  fi
+fi
 
 workdir=${WAYFINDR_M15_ARM64_DIR:-$(mktemp -d)}
 mkdir -p -m 0700 "$workdir/public"
@@ -19,12 +45,8 @@ python3 scripts/smoke/m15-arm64/materialize.py --source-root "$PWD" --output "$w
 cp scripts/smoke/support-loop.sh "$workdir/harness/m01-arm64/support-loop.sh"
 cp scripts/self-host/update_vm_preflight.py "$workdir/harness/m01-arm64/scoped-public-fetch.py"
 
-if [[ -z ${WAYFINDR_M01_GITHUB_API_TOKEN:-} || ${#WAYFINDR_M01_GITHUB_API_TOKEN} -gt 1024 ]]; then
-  echo 'Scoped GitHub API token unavailable.' >&2
-  exit 1
-fi
 token_file="$workdir/github-api-token"
-(set -C; printf '%s' "$WAYFINDR_M01_GITHUB_API_TOKEN" >"$token_file")
+(set -C; printf '%s' "${WAYFINDR_M01_GITHUB_API_TOKEN:-}" >"$token_file")
 unset WAYFINDR_M01_GITHUB_API_TOKEN
 
 instance=''
@@ -146,8 +168,8 @@ start_guest source
 source_id=$(check_guest)
 source_docker=$(check_docker_guest | tail -1)
 copy_harness
-# The API credential stays in a root-only guest file, never in command argv,
-# Lima metadata, the private handoff, or a public receipt.
+# Actions pass a short-lived API credential in a root-only file. The empty
+# file in local mode tells the same observer to fetch public data anonymously.
 guest_ssh 'sudo bash -c "set -C; umask 077; cat > /root/m01-arm64/github-api-token"' <"$token_file"
 rm -f -- "$token_file"
 guest_ssh 'sudo bash /root/m01-arm64/run-source.sh'
@@ -233,7 +255,7 @@ then
   echo 'M15 ARM64 local evidence validation failed.' >&2
   exit 1
 fi
-python3 - "$workdir/public/report.json" "$case_file" "$source_id" "$restore_id" "$handoff_sha" "$source_docker" "$restore_docker" "$store" <<'PY'
+python3 - "$workdir/public/report.json" "$case_file" "$source_id" "$restore_id" "$handoff_sha" "$source_docker" "$restore_docker" "$store" "$execution_source" "$harness_commit" <<'PY'
 import hashlib,json,sys
 from pathlib import Path
 report=Path(sys.argv[1]); case=Path(sys.argv[2])
@@ -242,6 +264,7 @@ store="classic overlay2" if sys.argv[8]=="classic" else "containerd"
 assert all(guest["engine"]=="29.1.3" and guest["store"]==store and guest["empty"]
            for guest in (source,restore))
 result={"schema":1,"scope":"m15_old_app_new_helper_arm64_"+sys.argv[8],
+        "execution_source":sys.argv[9],"harness_commit":sys.argv[10],
         "source_machine_id":sys.argv[3],"restore_machine_id":sys.argv[4],
         "private_handoff_sha256":sys.argv[5],
         "schema2_sha256":hashlib.sha256(case.read_bytes()).hexdigest(),

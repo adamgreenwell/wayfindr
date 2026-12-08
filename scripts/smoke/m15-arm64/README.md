@@ -1,8 +1,8 @@
-# Draft native ARM64 M15 compatibility qualification
+# Native ARM64 M15 compatibility qualification
 
-This main-only workflow proposes one `old_app_new_helper` cell for each native
-ARM64 Docker image store. It uses two fresh, distinct Ubuntu 24.04 Lima/VZ
-guests on an Apple Silicon runner. The runner fails closed if the VZ guest, Lima,
+This harness proposes one `old_app_new_helper` cell for each native ARM64
+Docker image store. It uses two fresh, distinct Ubuntu 24.04 Lima/VZ guests on
+Apple Silicon. The runner fails closed if the VZ guest, Lima,
 Docker 29.1.3 store, published release binding, or independent restore is not
 available. It never falls back to an emulated AMD64 workload or a reused guest.
 
@@ -38,11 +38,22 @@ runner exports that bounded receipt; the projected schema-2 builder validates
 it and hashes its exact bytes into the target-serving evidence. The restore
 VM's own WSS check remains separate.
 
-The workflow is not dispatched by this PR and can dispatch only from main. A
-successful job would still be proposed evidence: local validator exit 2 with
-zero issues for this cell, independent review, evidence PR, and green merged-main
-CI are separate acceptance gates. `new_app_old_helper` remains blocked by the
-absence of a published pre-0.4.0 helper artifact.
+The GitHub Actions workflow dispatches from main. For a local run, use a
+fresh, clean checkout of the current upstream main commit on an Apple Silicon
+Mac with Lima installed. Choose one store per run.
 
-Native Lima/VZ execution has not yet been observed for this harness. The
-workflow's real VM run will establish or refute that capability.
+```sh
+export WAYFINDR_M15_ARM64_DIR="$(mktemp -d)"
+WAYFINDR_M15_ARM64_STORE=classic bash scripts/smoke/m15-arm64/run-two-vms.sh --local
+```
+
+Use `containerd` and a fresh output directory for the second run. Local runs
+use anonymous public release metadata and can fail when GitHub's API quota
+is exhausted. The bounded report records the execution source and harness
+commit. Public receipts are written under the output directory's `public/`
+directory.
+
+A successful run proposes evidence. The cell must still pass local validator
+exit 2 with zero issues for that cell, independent review, an evidence PR, and
+green merged-main CI. `new_app_old_helper` remains blocked by the absence of
+a published pre-0.4.0 helper artifact.
