@@ -59,14 +59,56 @@ older M05 report contains `managed_update_cases_added: 2` and omits
 `evidence_review_pending`. All six immutable reports retain
 `full_matrix_complete: false`.
 
-The two outstanding M15 `old_app_new_helper` cells are ARM64/classic and
-ARM64/containerd. The twelve cells that require published artifacts remain
-blocked. They cover
+The ARM64/classic and ARM64/containerd M15 `old_app_new_helper` runs passed
+and their evidence is pending review. The twelve cells that require
+published artifacts remain blocked. They cover
 M02 `major_actions` and `below_floor` and M15 `new_app_old_helper` across
 the four native platform/store combinations. The rest of U8 and independent
 non-author U9 enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
+
+## Proposal — December 8, 2026 ARM64 M15 old app with new helper
+
+Two local, native Apple Silicon Lima/VZ runs used fresh Ubuntu 24.04 source
+and restore guests with Docker 29.1.3 and Compose 5.8.1. One pair used classic
+`overlay2` and the other used the containerd image store. Both ran the same
+[published main harness commit](https://github.com/adamgreenwell/wayfindr/commit/83164a78a13b5a81cbae394b86716852db46ef35).
+
+Published v1.6.0 with helper 0.11.0 recorded an authenticated Plan for v1.7.0
+before Start. The published v1.7.2 helper distribution upgraded the helper to
+0.11.1 while v1.6.0 stayed installed. Authenticated status and helper
+history read back the same old journal record. A new Plan and a single
+authenticated Start then brought v1.7.0 to `succeeded / serving_verified`.
+The target passed signed HTTPS, private WSS, the support loop, and the nine
+populated fixture checks on both stores.
+
+Each distinct empty restore guest verified the handoff hash, restored the
+retained source archive without force, and replayed the post-archive
+erasure. Both attachment stores, all nine post-erasure checks, five source
+roles, signed HTTPS, private WSS, and the support loop passed. Each restore
+guest then cold-booted with a changed boot ID and passed the post-boot
+service, TLS, S3 readiness, and fixture checks.
+
+| Captured file | SHA-256 |
+| --- | --- |
+| [Classic schema-2 case](2026-12-08-m15-old-app-new-helper-arm64-classic-schema2.json) | `e2374fc7634bfb5de39d7ea0271eb88120081397ccd14f52bc71417c4ccb2a90` |
+| [Classic run report](2026-12-08-m15-old-app-new-helper-arm64-classic-run-detail.json) | `14cdd5b0d3e4fed5d954c14b06d68dfdd9be10c11b02d53d709e35a8737af86b` |
+| [Containerd schema-2 case](2026-12-08-m15-old-app-new-helper-arm64-containerd-schema2.json) | `0aa74e583408ff4d6bad062ea4c229cad179849e2483e698b062f38eab907daa` |
+| [Containerd run report](2026-12-08-m15-old-app-new-helper-arm64-containerd-run-detail.json) | `bb005334ac1ecc0bd45358d3b193e5412713cd5315eb8661acfd394a5beb2f46` |
+
+Rebuilding from the pinned harness, bounded local receipts, and original
+finish timestamps reproduced both cases byte for byte. The validator
+returned exit 2 for the expected global limitations
+`image_store_matrix_unverified`, `qualification_limited`, `reboot_unverified`,
+and `scenario_missing`. Both `old_app_new_helper` cases have zero local
+issues. The cold boot belongs to the restore VM, so it leaves the
+managed-update reboot coverage unchanged.
+
+The captured reports each propose one cell and retain
+`evidence_review_pending: true`, `managed_update_cases_added: 0`, and
+`full_matrix_complete: false`. The accepted count remains **86/100** pending
+independent evidence review and exact merged-main CI.
 
 ## Proposal — December 8, 2026 AMD64/containerd M05 metadata and pull failures
 

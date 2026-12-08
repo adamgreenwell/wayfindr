@@ -55,14 +55,28 @@ older M05 report contains `managed_update_cases_added: 2` and omits
 `evidence_review_pending`. All six immutable reports retain
 `full_matrix_complete: false`.
 
-The two outstanding M15 `old_app_new_helper` cells are ARM64/classic and
-ARM64/containerd. The twelve cells that require published artifacts remain
-blocked. They cover
+The ARM64/classic and ARM64/containerd M15 `old_app_new_helper` runs passed
+and their evidence is pending review. The twelve cells that require
+published artifacts remain blocked. They cover
 M02 `major_actions` and `below_floor` and M15 `new_app_old_helper` across
 the four native platform/store combinations. The rest of U8 and independent
 non-author U9 enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
+
+## Proposal — December 8 ARM64 M15 old app with new helper
+
+Two local native ARM64 runs exercised `old_app_new_helper` on classic
+`overlay2` and containerd. Published v1.6.0 with helper 0.11.0 wrote an old
+Plan journal, the published v1.7.2 helper upgrade installed 0.11.1 and kept
+that journal readable, and one new authenticated Plan and Start completed the
+published v1.7.0 app update. Each run also passed independent ordinary restore,
+erasure replay, and a restore cold boot with a changed boot ID. The
+[evidence index](evidence/managed-update/README.md#proposal--december-8-2026-arm64-m15-old-app-with-new-helper)
+records the exact harness, case hashes, and validator results.
+
+The captured reports propose two distinct cells for independent review and
+exact merged-main CI. The accepted count remains **86/100**.
 
 ## Proposal — December 8 AMD64/containerd M05 metadata and pull failures
 

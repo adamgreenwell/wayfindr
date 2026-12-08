@@ -1,0 +1,30 @@
+{
+  "evidence_review_pending": true,
+  "execution_source": "local",
+  "full_matrix_complete": false,
+  "harness_commit": "83164a78a13b5a81cbae394b86716852db46ef35",
+  "independent_cold_boot": true,
+  "local_case_issues": [],
+  "managed_update_cases_added": 0,
+  "private_handoff_sha256": "06b38ec92c2526ec0e7cc1f94ebe0e25aab14321b89a4c014a312e3418155637",
+  "proposed_matrix_cases": 1,
+  "restore_docker": {
+    "compose": "5.8.1",
+    "empty": true,
+    "engine": "29.1.3",
+    "free_bytes": 22333595648,
+    "store": "containerd"
+  },
+  "restore_machine_id": "0cfa853912b145b68ac93fecb51c46fc",
+  "schema": 1,
+  "schema2_sha256": "0aa74e583408ff4d6bad062ea4c229cad179849e2483e698b062f38eab907daa",
+  "scope": "m15_old_app_new_helper_arm64_containerd",
+  "source_docker": {
+    "compose": "5.8.1",
+    "empty": true,
+    "engine": "29.1.3",
+    "free_bytes": 22335393792,
+    "store": "containerd"
+  },
+  "source_machine_id": "8a6307758e774865a95f13a7d81e86b2"
+}
