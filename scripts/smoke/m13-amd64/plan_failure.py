@@ -1,4 +1,4 @@
-"""Classify one failed classic M13 or M14 Plan without replaying its operation.
+"""Classify one failed M13 or M14 Plan without replaying its operation.
 
 This intentionally mirrors the M10 custody fence. A diagnostic is only
 permitted for an unstarted, terminal preparation failure on the published
@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryFile
+from typing import Literal
 
 INSTALL = Path('/opt/wayfindr')
 STORE = Path('/root/m01-amd64/store')
@@ -103,11 +104,18 @@ def read_output(args, timeout=15):
     return raw
 
 
-def custody(operation, source_config):
+def custody(operation, source_image_id, *,
+            expected_helper_version: Literal['0.11.0', '0.11.1'] = '0.11.1'):
+    if expected_helper_version not in ('0.11.0', '0.11.1'):
+        raise ValueError('operation_custody_unverified')
     current = json.loads(read_output((UPDATER, 'status', '--operation', operation['operation_id'], '--json')))
     marker = (INSTALL / '.updater-enrolled').read_text().strip()
     binding = ('operation_id', 'request_id', 'release_tag', 'revision', 'executor_generation')
-    if (current['active_operation'] is not None or current['helper_version'] != '0.11.1'
+    if expected_helper_version == '0.11.0':
+        binding += ('executor_version',)
+        if operation.get('executor_version') != expected_helper_version:
+            raise ValueError('operation_custody_unverified')
+    if (current['active_operation'] is not None or current['helper_version'] != expected_helper_version
             or current['installation_id'] != marker or not UUID.fullmatch(marker)
             or current['generation'] != operation['executor_generation']
             or not failed_before_start(current['operation'])
@@ -124,7 +132,7 @@ def custody(operation, source_config):
         if (role not in APP_ROLES or role in roles or item['Id'] not in ids
                 or labels['com.docker.compose.project'] != 'wayfindr-self-hosting'
                 or labels['com.docker.compose.oneoff'].lower() != 'false'
-                or item['Image'] != source_config or state['Running'] is not True):
+                or item['Image'] != source_image_id or state['Running'] is not True):
             raise ValueError('serving_roles_unverified')
         roles[role] = (item['Id'], item['Image'], state['StartedAt'], item['RestartCount'])
     if set(roles) != set(APP_ROLES):
@@ -134,20 +142,21 @@ def custody(operation, source_config):
     return current['generation'], current['revision'], current['operation'], roles, files
 
 
-def diagnose(operation, target, source_config):
+def diagnose(operation, target, source_image_id, *, expected_store='classic'):
     """Classify a subsequent CLI observation without changing the failed Plan."""
     if not failed_before_start(operation) or os.geteuid() != 0:
         return None
     operation_id = operation.get('operation_id')
     if (target != 'v1.7.2' or operation.get('release_tag') != target
             or not isinstance(operation_id, str) or not UUID.fullmatch(operation_id)
-            or not isinstance(source_config, str) or not DIGEST.fullmatch(source_config)):
+            or not isinstance(source_image_id, str) or not DIGEST.fullmatch(source_image_id)
+            or expected_store not in {'classic', 'containerd'}):
         return None
     # Unknown custody never grants permission to run even this read-only command.
     try:
-        if STORE.read_text().strip() != 'classic':
+        if STORE.read_text().strip() != expected_store:
             return None
-        before = custody(operation, source_config)
+        before = custody(operation, source_image_id)
     except (KeyError, TypeError, ValueError, OSError, subprocess.TimeoutExpired):
         return 'skipped/unknown/unknown/custody_unverified'
 
@@ -162,7 +171,7 @@ def diagnose(operation, target, source_config):
         observed = 'other/unknown/unknown/other'
 
     try:
-        unchanged = custody(operation, source_config) == before
+        unchanged = custody(operation, source_image_id) == before
     except (KeyError, TypeError, ValueError, OSError, subprocess.TimeoutExpired):
         unchanged = False
     if not unchanged:

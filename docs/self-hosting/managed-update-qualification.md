@@ -8,9 +8,9 @@ remains **unqualified**. Individual failed or partial attempts retain their
 stated limits. Actual source and ordinary-recovery observations are recorded
 separately. Bounded cases alone do not complete the matrix.
 
-## Current accepted checkpoint — December 7, 2026 UTC
+## Current accepted checkpoint — December 8, 2026 UTC
 
-The accepted bounded matrix is **67/100** distinct scenario/platform/store
+The accepted bounded matrix is **86/100** distinct scenario/platform/store
 cells. Independent evidence review and five green checks on each evidence PR's
 exact merged-main commit accepted these additions after the 54-cell checkpoint:
 
@@ -24,21 +24,122 @@ exact merged-main commit accepted these additions after the 54-cell checkpoint:
 | [#1381](https://github.com/adamgreenwell/wayfindr/pull/1381) | M13 `broken_origin` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47743212868) | **65/100** |
 | [#1406](https://github.com/adamgreenwell/wayfindr/pull/1406) | M10 `helper_restart` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47779663917) | **66/100** |
 | [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422) | M10 `helper_restart` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607) | **67/100** |
+| [#1438](https://github.com/adamgreenwell/wayfindr/pull/1438) | M13 `stale_services` / classic | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939) | **68/100** |
+| [#1445](https://github.com/adamgreenwell/wayfindr/pull/1445) | M13 `stale_services` / containerd, M06 `disk_failure` / classic, M04 `unsupported_ownership` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47866647285) | **72/100** |
+| [#1453](https://github.com/adamgreenwell/wayfindr/pull/1453) | M06 `disk_failure` / containerd, M14 `authorization` and `protocol_boundary` / classic and containerd, M15 `old_app_new_helper` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47879222637) | **78/100** |
+| [#1454](https://github.com/adamgreenwell/wayfindr/pull/1454) | M05 `metadata_failure` and `pull_failure` / classic, M06 `backup_failure` / classic, M07 `conflicting_operations` / classic and containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47904464880) | **83/100** |
+| [#1458](https://github.com/adamgreenwell/wayfindr/pull/1458) | M06 `backup_failure` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47911866843) | **84/100** |
+| [#1465](https://github.com/adamgreenwell/wayfindr/pull/1465) | M05 `metadata_failure` and `pull_failure` / containerd | [Five green checks](https://github.com/adamgreenwell/wayfindr/actions/runs/47959361923) | **86/100** |
 
 The #1406 acceptance is bound to its exact merged-main commit
 `412f174af37a20a68fdd0bf842f7f30b2a988581` and the separate push CI above.
 The #1422 acceptance is bound to its exact merged-main commit
 `ab4de1e77b47b9be89f5b4f0ff43e469ff1f1c0c` and the separate push CI above.
+The #1438 acceptance is bound to its exact merged-main commit
+`9ae11bd38942b6d6d33e1002835dec9965c0d522` and the separate push CI above.
+The #1445 acceptance is bound to its exact merged-main commit
+`55e1b2a5a9cce39dd93db001757f58224b8cb43a` and the separate push CI above.
+The #1453 acceptance is bound to its exact merged-main commit
+`2da61faf73c5f5b7fbb20e33047dcebb5955c233` and the separate push CI above.
+The #1454 acceptance is bound to its exact merged-main commit
+`400ab6b1321e75371f6eea8ea5ad7cb0bd130364` and the separate push CI above.
+The #1458 acceptance is bound to its exact merged-main commit
+`567e4403df78563591b0ee8ff44127ee0afdbe7d` and the separate push CI above.
+The #1465 acceptance is bound to its exact merged-main commit
+`0734c6c56aaf779d5cf15155d68e17899571974f` and the separate push CI above.
 
-The generated reports retain their captured `evidence_review_pending: true`,
-`managed_update_cases_added: 0`, and `full_matrix_complete: false` fields;
-this later ledger acceptance does not rewrite those immutable receipts. Twelve
-cells remain blocked on published artifacts: M02 `major_actions` and
-`below_floor`, and M15 `new_app_old_helper`, each across four native
-platform/store combinations. The rest of U8 and independent non-author U9
-enrollment, reconnect, and recovery acceptance remain open. Managed updates
+The M06 and M07 reports in #1454 and the containerd reports in #1458 and
+#1465 retain
+`evidence_review_pending: true` and `managed_update_cases_added: 0`. The
+older M05 report contains `managed_update_cases_added: 2` and omits
+`evidence_review_pending`. All six immutable reports retain
+`full_matrix_complete: false`.
+
+The two outstanding M15 `old_app_new_helper` cells are ARM64/classic and
+ARM64/containerd. The twelve cells that require published artifacts remain
+blocked. They cover
+M02 `major_actions` and `below_floor` and M15 `new_app_old_helper` across
+the four native platform/store combinations. The rest of U8 and independent
+non-author U9 enrollment, reconnect, and recovery acceptance remain open. Managed updates
 remain **unqualified for production**. The sections below retain their dated
 proposal states and historical totals.
+
+## Proposal — December 8 AMD64/containerd M05 metadata and pull failures
+
+The successful [hosted M05 job](https://github.com/adamgreenwell/wayfindr/actions/runs/47945205960/job/147072593730)
+on exact harness `1159a1e840fe398bff356485a25ac566247ae0fb`
+produced the `metadata_failure` and `pull_failure` refusal cases. Each left the
+original serving source with zero mutations. A separate clean operation
+succeeded, and its retained source archive restored on a distinct empty VM;
+the restore passed original certificate, proxy, role, data, and service checks
+after a cold boot with a changed boot ID. The [schema-2 case](evidence/managed-update/2026-12-08-m05-metadata-and-pull-failure-amd64-containerd-schema2.json)
+and [bounded report](evidence/managed-update/2026-12-08-m05-metadata-and-pull-failure-amd64-containerd-run-detail.json)
+are unchanged files from [hosted artifact 16118793164](https://github.com/adamgreenwell/wayfindr/actions/runs/47945205960/artifacts/16118793164).
+The [evidence provenance](evidence/managed-update/README.md#proposal--december-8-2026-amd64containerd-m05-metadata-and-pull-failures)
+records the ZIP and file hashes, pinned versions, reconstruction, and
+validator's four expected global limitations.
+
+The report proposes two cells but retains `evidence_review_pending: true`,
+`managed_update_cases_added: 0`, and `full_matrix_complete: false`.
+The capture-time checkpoint was **84/100**. The acceptance row above records
+the subsequent review and merged-main CI. Managed updates remain unqualified
+for production.
+
+## Historical six-cell proposal — December 7 AMD64 M06, M14, and M15
+
+M06 containerd preserved the source after a custody-space refusal and
+completed a separate clean update. M14 verified operator authorization and
+helper protocol boundaries before one authenticated update on each store.
+M15 containerd verified that the old journal stayed readable after the
+published helper upgrade and completed the published app update. Each
+hosted run verified an independent ordinary restore and a changed boot ID.
+[M06 evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64containerd-m06-disk-failure) ·
+[M14 classic evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64classic-m14-authorization-and-protocol-boundary) ·
+[M14 containerd evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64containerd-m14-authorization-and-protocol-boundary) ·
+[M15 evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64containerd-m15-old-app-with-new-helper)
+
+The accepted ledger had reached **72/100** before #1453 merged. Independent
+review and five green checks on the exact evidence merge accepted six
+distinct cells, bringing the matrix to **78/100**.
+[Evidence PR #1453](https://github.com/adamgreenwell/wayfindr/pull/1453) ·
+[Merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47879222637)
+
+## Historical four-cell proposal — December 7 AMD64 M13, M06, and M04
+
+M13 containerd stopped the target queue and recovered the held operation. M06
+classic verified safe refusal under a custody-space constraint and completed a
+separate clean update.
+The two M04 cases used six complete Docker owner pairs and one shared
+Docker-free host-PHP pair, assembled locally from checksummed receipts from
+two runs. Each case includes independent ordinary restore and a cold boot
+with a changed boot ID.
+[M13 evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64containerd-m13-stale-services) ·
+[M06 evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64classic-m06-disk-failure) ·
+[M04 evidence](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64-m04-unsupported-ownership)
+
+The matrix was **68/100** when these cases were proposed. Independent review
+and five green checks on the exact evidence merge accepted four distinct
+cells, bringing the matrix to **72/100**.
+[Evidence PR #1445](https://github.com/adamgreenwell/wayfindr/pull/1445) ·
+[Merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47866647285)
+
+## Historical sixty-eighth-cell proposal — December 7 AMD64/classic M13 stale services
+
+The classic KVM job on `9a6cad6176d58c4610078e65e10c50c0a0a69655` held the
+update on a stale target queue and recovered the same operation. The exact
+source archive restored on a distinct empty VM, where the cold boot changed
+the boot ID and passed postboot verification. The final builder then raised
+`NameError: name 'HEX' is not defined`. The failed job preserved 24 bounded
+receipts in artifact `16067997985`. The schema-2 case and recovery detail were
+reconstructed offline with the #1436 matcher correction, and the validator
+recognized the single `stale_services` case with only matrix-wide issues.
+[Evidence provenance and hashes](evidence/managed-update/README.md#historical-proposal--december-7-2026-amd64classic-m13-stale-services)
+
+The matrix was **67/100** when this case was proposed. Independent review
+and five green checks on the exact evidence merge accepted one distinct cell,
+bringing the matrix to **68/100**.
+[Evidence PR #1438](https://github.com/adamgreenwell/wayfindr/pull/1438) ·
+[Merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47846441939)
 
 ## Historical sixty-seventh-cell proposal — December 7 AMD64/classic M10 helper restart
 
@@ -65,7 +166,7 @@ independent evidence review and five green checks on the evidence PR's exact
 merged-main commit were still required, and the accepted matrix was **66/100**.
 Those gates passed for [#1422](https://github.com/adamgreenwell/wayfindr/pull/1422)
 and its [merged-main CI](https://github.com/adamgreenwell/wayfindr/actions/runs/47799745607),
-so this classic cell is included in the **67/100** current checkpoint above.
+so this classic cell brought the accepted matrix to **67/100** at that time.
 Managed updates remain **unqualified for production**.
 
 ## Historical 65-cell proposal — December 7 AMD64/containerd M10 helper restart

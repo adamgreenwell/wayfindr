@@ -345,6 +345,32 @@ class EvidenceTests(unittest.TestCase):
         self.assert_refused("unsupported_ownership_unverified")
         self.assert_refused("vm_isolation_unverified")
 
+    def test_m04_host_plan_accepts_only_paired_status_and_exit(self):
+        case = self.case("unsupported_ownership")
+        host = next(item for item in case["owners"] if item["owner"] == "host-php")
+        for status, exit_code in (("blocked", 78), ("update_available", 0)):
+            with self.subTest(status=status, exit_code=exit_code):
+                host["plan"].update(status=status, planner_exit=exit_code)
+                self.assertNotIn("unsupported_ownership_unverified", self.validate()["issues"])
+        for status, exit_code, issue in (("blocked", 0, "unsupported_ownership_unverified"),
+                                         ("update_available", 78, "unsupported_ownership_unverified"),
+                                         ("update_available", False, "schema_invalid"),
+                                         ("update_available", 0.0, "schema_invalid")):
+            with self.subTest(status=status, exit_code=exit_code):
+                host["plan"].update(status=status, planner_exit=exit_code)
+                self.assert_refused(issue)
+        host["plan"].update(status="update_available", planner_exit=0,
+                            managed_execution_available=True)
+        self.assert_refused("unsupported_ownership_unverified")
+        host["plan"].update(managed_execution_available=False, managed_eligible=True)
+        self.assert_refused("unsupported_ownership_unverified")
+
+    def test_m04_other_owner_plan_pairs_remain_fixed(self):
+        case = self.case("unsupported_ownership")
+        external = next(item for item in case["owners"] if item["owner"] == "external-docker")
+        external["plan"].update(status="blocked", planner_exit=78)
+        self.assert_refused("unsupported_ownership_unverified")
+
     def test_m04_refusal_cannot_claim_a_helper_operation_or_host_mutation(self):
         case = self.case("unsupported_ownership")
         case["operation"] = {"phase": "blocked"}

@@ -5,6 +5,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -20,8 +21,10 @@ class MaterializeTest(unittest.TestCase):
     def fixture(self, root):
         m01 = root / "scripts/smoke/m01-amd64"
         m15 = root / "scripts/smoke/m15-amd64"
+        m13 = root / "scripts/smoke/m13-amd64"
         m01.mkdir(parents=True, exist_ok=True)
         m15.mkdir(parents=True, exist_ok=True)
+        m13.mkdir(parents=True, exist_ok=True)
         files = {
             m01 / "run-source.sh": (
                 "m15_old_journal_before m15_helper_provenance /root/m15-amd64/journal.py /root/m15-amd64/helper-proof.py\n"
@@ -45,6 +48,7 @@ class MaterializeTest(unittest.TestCase):
             m01 / "run-restore.sh": "x86_64 seaweedfs-4.55-linux-amd64.tar.gz\n",
             m15 / "journal.py": "old_journal_readable\n",
             m15 / "helper-proof.py": "published_helper_binding_verified\n",
+            m13 / "plan_failure.py": "STORE = '/root/m01-amd64/store'\n",
         }
         for path, value in files.items():
             path.write_text(value)
@@ -74,6 +78,24 @@ class MaterializeTest(unittest.TestCase):
                              (materialize.TARGET_INDEX, materialize.TARGET_MANIFEST,
                               materialize.TARGET_CONFIG))
 
+    def test_projected_containerd_operator_loads_its_diagnostic(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "guest"
+            materialize.materialize(REPO, output)
+            m01 = output / "m01-arm64"
+            m15 = output / "m15-arm64"
+            (m01 / "span").write_text("m15\n")
+            (m01 / "store").write_text("containerd\n")
+            operator = m01 / "m01-patch-operator.py"
+            operator.write_text(operator.read_text().replace(
+                "/root/m01-arm64", str(m01)).replace("/root/m15-arm64", str(m15)))
+            # The operator imports its M15 diagnostic before argparse exits
+            # for --help, without invoking any actual guest or operator action.
+            result = subprocess.run([sys.executable, "-I", "-S", str(operator), "--help"],
+                                    text=True, capture_output=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("usage:", result.stdout)
+
     def test_projection_is_arch_bound_and_does_not_rewrite_source(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -92,6 +114,8 @@ class MaterializeTest(unittest.TestCase):
                           (output / "m01-arm64/run-source.sh").read_text())
             self.assertIn("bind_m15_target_wss",
                           (output / "m01-arm64/build-schema2-patch.py").read_text())
+            self.assertIn("/root/m01-arm64/store",
+                          (output / "m15-arm64/plan_failure_custody.py").read_text())
             pair = json.loads((output / "m01-arm64/release-pairs.json").read_text())["minor"]
             self.assertEqual(pair["target_arm64_manifest"], materialize.TARGET_MANIFEST)
             self.assertEqual(pair["source_arm64_config"], materialize.SOURCE_CONFIG)

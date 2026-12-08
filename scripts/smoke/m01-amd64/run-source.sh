@@ -23,7 +23,8 @@ run_step() {
         local code=$?
     fi
     local category=unknown
-    if [[ "$name" == m06_metadata_budget || "$name" == m07_metadata_budget ]]; then category=budget_unverified
+    if [[ "$name" == m05_clean_metadata_budget || "$name" == m06_metadata_budget ||
+          "$name" == m07_metadata_budget ]]; then category=budget_unverified
     elif grep -Eiq 'no space left on device' "$log"; then category=disk_full
     elif grep -Eiq 'connection refused|timed out' "$log"; then category=transport
     elif grep -Eiq 'permission denied|operation not permitted' "$log"; then category=permission
@@ -119,14 +120,38 @@ PY
         grep -E '^M01_PREFLIGHT_STAGE (release_config|source_identity|host_tls|source_service_identity|source_php_tls|source_wss|target_cache_state|target_php_tls|final_receipt) exit=[1-9][0-9]{0,2}$' \
             "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m05_clean_metadata_budget ]]; then
+        grep -aE '^M05_CLEAN_METADATA_CONTEXT (initial|before_probe|after_probe) (lane|source_image|pull_receipts|helper_status|pull_custody|recorded_roles|running_roles|web_hosts|daemon_proxy|context_changed)$' \
+            "$log" | tail -1 >&2 || true
+        grep -aE '^M05_CLEAN_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == m06_metadata_budget ]]; then
         # Export only the fixed gate outcome. The probe never writes raw
         # headers or counters to this log and discards curl diagnostics.
         grep -aE '^M06_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
             "$log" | tail -1 >&2 || true
     fi
+    if [[ "$name" == m05_source_readiness_before_start ]]; then
+        # The helper's Docker observations stay private. A failed prerequisite
+        # exports only one fixed phase, without any container or config data.
+        grep -aE '^M05_SOURCE_READINESS (source_unverified|source_changed|fault_unverified|roles_unready|dependencies_unready|writers_unready|web_unready|observation_timeout|observation_unavailable)$' \
+            "$log" | tail -1 >&2 || true
+    fi
+    if [[ "$name" == m06_ordinary_backup_before || "$name" == m06_ordinary_backup_after_fault ]]; then
+        # The backup command and offsite details remain in the guest log.
+        grep -aE '^M06_ORDINARY_BACKUP_STAGE (inputs|backup_command|completion_marker|remote_key|archive_copy|archive_digest|offsite_probe|offsite_match|archive_manifest)$' \
+            "$log" | tail -1 >&2 || true
+        grep -aE '^M06_BACKUP_REASON (offsite_upload|managed_update_busy|database_dump|destination|archive|attachment|post_archive|backup_body_unclassified|backup_preflight|command_failure)$' \
+            "$log" | tail -1 >&2 || true
+    fi
+    if [[ "$name" == backup_s3_start && ${release_span:-} == backup ]]; then
+        grep -aE '^M06_BACKUP_S3_PREFLIGHT (config=(match|mismatch|unknown) prefix=(match|mismatch|unknown) write=(true|false|unknown) exists=(present|missing|unknown) read=(match|mismatch|skipped) cleanup=(removed|left|not_needed|unknown)|unavailable)$' \
+            "$log" | tail -1 >&2 || true
+    fi
     if [[ "$name" == m07_metadata_budget ]]; then
-        grep -aE '^M07_METADATA_BUDGET budget_unverified$' "$log" | tail -1 >&2 || true
+        grep -aE '^M07_METADATA_BUDGET (context_unverified|first_probe_invalid|reset_wait_failed|first_low_second_invalid|first_low_second_low|budget_unverified)$' \
+            "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == m13_arm ]]; then
         grep -E '^M13_ARM_STAGE (inputs|source_custody|queue_gate_inputs|queue_gate_mount|helper_preflight|route_fault|receipt_write)$' \
@@ -157,10 +182,17 @@ PY
             printf '%s\n' "$plan_http" >&2
             category=plan_http_refused
         fi
+        if [[ "$name" == m05_pull_plan && ${release_span:-} == failures &&
+              $(cat /root/m01-amd64/store) == containerd ]]; then
+            python3 /root/m05-amd64/plan_failure.py filter "$log" 2>/dev/null || true
+        fi
         if [[ "$name" == operator_plan && ${release_span:-} == m15 &&
               $(cat /root/m01-amd64/store) == containerd ]]; then
             # Keep the newer Plan and old journal private; export one fixed code.
             python3 /root/m15-amd64/plan_failure.py filter "$log" 2>/dev/null || true
+        fi
+        if [[ "$name" == m15_old_plan && ${WAYFINDR_M15_OLD_PLAN_DIAGNOSTIC:-} == 1 ]]; then
+            python3 /root/m15-amd64/plan_failure.py filter-old "$log" 2>/dev/null || true
         fi
         if [[ "$name" == operator_plan &&
               ( ${release_span:-} == stale || ${release_span:-} == origin ||
@@ -170,8 +202,7 @@ PY
             # read-only published CLI Plan; only its fixed code leaves here.
             python3 /root/m13-amd64/plan_failure.py filter "$log" 2>/dev/null || true
         fi
-        if [[ "$name" == operator_plan && ${release_span:-} == m14 &&
-              $(cat /root/m01-amd64/store) == classic ]]; then
+        if [[ "$name" == operator_plan && ${release_span:-} == m14 ]]; then
             # The same guarded read-only classifier emits an M14-only code.
             python3 /root/m01-amd64/plan_failure.py filter-m14 "$log" 2>/dev/null || true
         fi
@@ -237,6 +268,10 @@ PY
                 category=pull_gate_unheld
             fi
         fi
+    fi
+    if [[ "$name" == m07_final_requests ]]; then
+        grep -aE '^M07_FINAL_STAGE (inputs|initial_status|start_replay|terminal_status|terminal_proof|history|archive|receipt)$' \
+            "$log" | tail -1 >&2 || true
     fi
     if [[ "$name" == identity_guidance ]]; then
         grep -E '^M03_PLAN_DIAG (exit=[0-9]{1,3} status=(failed|identity_conflict|other|unreadable) reason=[a-z_]{1,60}|shape( status=(true|false) runtime=(true|false) recorded=(true|false) target=(true|false) managed=(true|false) blockers=(true|false) manual=(true|false)| unreadable))$' "$log" | tail -1 >&2 || true

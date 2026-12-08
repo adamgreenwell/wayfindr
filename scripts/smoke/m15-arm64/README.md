@@ -9,7 +9,9 @@ available. It never falls back to an emulated AMD64 workload or a reused guest.
 The M15 AMD64 predecessor ([PR #1350](https://github.com/adamgreenwell/wayfindr/pull/1350))
 must first merge into main. `materialize.py` checks that its published helper,
 old-journal, and schema-2 paths exist before any VM is started. It copies those
-scripts into a private ARM64-only harness. The source application remains
+scripts into a private ARM64-only harness. The projection also stages the
+shared Plan custody guard used by the containerd operator client and maps its
+guest paths to ARM64. The source application remains
 published `v1.6.0` with official helper 0.11.0, then its idle helper is replaced
 through the separately published `v1.7.2` 0.11.1 distribution. The complete
 authenticated old operation must remain readable after replacement. A new
