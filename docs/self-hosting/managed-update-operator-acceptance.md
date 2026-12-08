@@ -7,19 +7,23 @@ disposable supported VMs. Authors or automation may provision the starting VMs,
 but their own runs cannot be recorded as this human result. Keep the wider
 [U8 matrix](managed-update-qualification.md) and production gate separate.
 
-Use the published `v1.7.0` source and `v1.7.1` target for this handoff. Their
-release commits are `4b9c621da22c8528173fb585d324ba4afd958f19` and
-`c47a3d6f342d4ba98c11b1e7353942320b45f0ec`; their official OCI indexes
-are `sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840`
-and `sha256:7c9a2ded545981b0ec99377cb4ee24799212482c4f22045ccde4b539663643d1`.
-The source distribution contains helper `0.11.0`, protocol `1`. Review the
-[source release](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.0)
-and [target release](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.1)
-before acting. This exact ARM64/classic patch span has a bounded
-[VM update and restore result](evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json).
-The reversible host-trust refusal and same-operation recovery were separately
-[observed on these releases](https://github.com/adamgreenwell/wayfindr/issues/1153).
-Those automated and author-led observations do not stand in for the person here.
+Use the published [`v1.7.0` source](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.0)
+at commit `4b9c621da22c8528173fb585d324ba4afd958f19` with OCI index
+`sha256:d7e7903b0cbfcc6e7f5c29f72cd673e73baca136c4940c049083f7aa6e2c2840`.
+Its distribution contains helper `0.11.0`, protocol `1`.
+
+The browser offers the [latest stable release](https://github.com/adamgreenwell/wayfindr/releases/latest)
+for each new plan. Before handing over the VMs, verify that the latest stable
+release is a supported patch upgrade from `v1.7.0` with no required operator
+actions and is compatible with the installed helper. Give the operator the
+exact target tag, commit and OCI index. Use that reviewed target in all three
+exercises. If the browser offers a different tag, stop and have the coordinator
+verify and record the new target before proceeding.
+
+The earlier `v1.7.0` → `v1.7.1` ARM64/classic span has a bounded
+[VM update and restore result](evidence/managed-update/2026-12-04-m01-stable-patch-arm64-classic-schema2.json)
+and a separate [host-trust refusal and recovery result](https://github.com/adamgreenwell/wayfindr/issues/1153).
+Record the actual release pair exercised by the independent operator.
 
 ## Handoff prerequisites
 
@@ -105,17 +109,19 @@ Confirm host and authenticated application status agree on the installation
 identity, helper `0.11.0`, protocol `1`, and no active operation. An enrolled
 stack uses the managed updater; do not run the terminal upgrade on this VM.
 
-In **Operator → Updates**, review exact target `v1.7.1`, record the operation
-UUID and approved plan, and choose **Start update once**. After the Start is
-accepted, close or disconnect only the browser. Reconnect, sign in if needed,
+In **Operator → Updates**, verify the offered tag matches the handoff. Check
+the published release manifest and image digest for that tag against the
+handoff. Record the operation UUID and approved plan, and choose **Start
+update once**. After the Start is accepted, close or disconnect only the browser.
+Reconnect, sign in if needed,
 and reopen that same operation from history. Record the last confirmed stage
 seen before loss and the first stage seen after return. Do not send another
 Start because a response or progress view was uncertain. If the UI is down,
 use the runbook's read-only host status and logs with the same UUID.
 
 Require `succeeded / serving_verified`, no error, both holds released, and a
-serving **Operator → Overview → System identity** showing target `1.7.1` and
-its published commit. Record whether the five service roles, configured signed
+serving **Operator → Overview → System identity** showing the reviewed target
+version and commit. Record whether the five service roles, configured signed
 origin, private realtime path, support flow and synthetic data are usable. A
 green web health check by itself is not a target-verification result.
 
@@ -123,9 +129,9 @@ green web health check by itself is not a target-verification result.
 
 Use the second VM at the same published source, freshly enrolled by the human
 operator. First prove the configured origin passes normal host TLS trust and
-the source is serving. Prepare and review a new `v1.7.1` Plan while trust is
-intact; record its distinct operation UUID. Set these shell variables from the
-observed installation and Plan before running the commands below:
+the source is serving. Prepare and review a new plan for the same target while
+trust is intact. Record its distinct operation UUID. Set these shell variables
+from the observed installation and Plan before running the commands below:
 
 ```bash
 read -r -p 'Configured Wayfindr HTTPS origin: ' origin
@@ -222,9 +228,8 @@ not qualify an interrupted migration or a production restore.
 Keep the third disposable VM unenrolled. The human checks that the running
 source is the same official `v1.7.0` release and that no updater enrollment
 marker exists. Follow the [terminal installer route](install.md#choose-how-to-upgrade)
-with an exact `v1.7.1` target. This is a separate update, with its own backup,
-published-image checks and service outcome; do not treat an enrolled console
-success as evidence for it:
+with the exact target tag recorded in the handoff. Record the terminal update's
+own backup, published-image checks and service outcome:
 
 ```bash
 (
@@ -234,7 +239,12 @@ if sudo test -e /opt/wayfindr/.updater-enrolled || \
   printf 'This stack is enrolled; stop the terminal-path check.\n' >&2
   exit 1
 fi
-sudo bash /opt/wayfindr/install.sh --upgrade --dir /opt/wayfindr --ref v1.7.1
+read -r -p 'Reviewed target release tag: ' target_tag
+if [[ ! "$target_tag" =~ ^v1\.7\.[1-9][0-9]*$ ]]; then
+  printf 'Use the reviewed v1.7 patch release tag.\n' >&2
+  exit 1
+fi
+sudo bash /opt/wayfindr/install.sh --upgrade --dir /opt/wayfindr --ref "$target_tag"
 )
 ```
 
