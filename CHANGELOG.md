@@ -30,6 +30,13 @@ missed while skimming.
 
 ## [Unreleased]
 
+**No operator action required.**
+
+### Fixed
+
+- Fresh self-host installs check Docker Compose project ownership before
+  starting services and probe the configured local health port.
+
 ## [1.7.5] - 2026-12-10
 
 **No operator action required.**

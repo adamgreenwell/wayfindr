@@ -57,6 +57,15 @@ downloads the application image, so expect a couple of minutes. FrankenPHP
 obtains and renews the TLS certificate automatically. Re-running converges;
 secrets are preserved.
 
+The default Docker Compose project name, `wayfindr-self-hosting`, is shared
+across install directories. Use a separate Docker host or VM for each managed
+installation. To run a second standalone installation on the same Docker host,
+prepare it with `--no-start` and set a unique `COMPOSE_PROJECT_NAME` in its
+`.env`. Give it unused values for `WAYFINDR_PUBLIC_HTTP_BIND`,
+`WAYFINDR_PUBLIC_HTTPS_BIND`, and `WAYFINDR_LOCAL_BIND`, and keep the public
+binds consistent with its `APP_URL`. Then run the installer again for that
+directory. The installer checks project ownership before starting services.
+
 Without `--ref`, the installer asks GitHub for the latest stable release and
 pins both the stack files and official image to it. An unavailable, rate-limited,
 or unreadable GitHub API response makes the installer stop instead of guessing;

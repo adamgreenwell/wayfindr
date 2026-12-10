@@ -1939,9 +1939,59 @@ require_runnable_image() {
 }
 
 compose() {
-    # The compose file pins the project name (wayfindr-self-hosting), so
-    # repeated runs and upgrades always converge on the same stack.
+    # An explicit COMPOSE_PROJECT_NAME can override the stack's default.
     docker compose --project-directory "$TARGET_DIR" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
+}
+
+guard_install_project() {
+    local directory project containers container owner current_directory
+    local database_volume existing_volume owner_label project_volumes
+
+    directory="$(cd -- "$TARGET_DIR" && pwd -P)"
+    project="$(compose config | awk '/^name: [a-z0-9][a-z0-9_-]*$/ { print $2 }')" \
+        || die "Could not resolve the Docker Compose project."
+    [[ "$project" =~ ^[a-z0-9][a-z0-9_-]*$ ]] \
+        || die "Could not resolve the Docker Compose project."
+
+    local collision="Docker Compose project '$project' already has resources. Use its original install directory or choose a different COMPOSE_PROJECT_NAME and unused ports."
+    containers="$(docker container ls --all --quiet --filter "label=com.docker.compose.project=$project")" \
+        || die "Could not check the Docker Compose project '$project'."
+    for container in $containers; do
+        owner="$(docker container inspect --format '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' "$container")" \
+            || die "Could not check ownership of Docker Compose project '$project'."
+        [ -n "$owner" ] || die "$collision"
+        current_directory="$(cd -- "$owner" 2>/dev/null && pwd -P)" || die "$collision"
+        [ "$current_directory" = "$directory" ] || die "$collision"
+    done
+
+    database_volume="${project}_wayfindr-postgres"
+    existing_volume="$(docker volume ls --quiet --filter "name=^${database_volume}$")" \
+        || die "Could not check the database volume for Docker Compose project '$project'."
+    owner_label='{{ with index .Labels "io.wayfindr.install-directory" }}{{ . }}{{ end }}'
+    if [ -n "$existing_volume" ]; then
+        owner="$(docker volume inspect --format "$owner_label" "$database_volume")" \
+            || die "Could not check ownership of Docker Compose project '$project'."
+        [ -z "$owner" ] || [ "$owner" = "$directory" ] || die "$collision"
+        # Legacy volumes have no marker. Existing installs can resume them,
+        # while a pending install needs a matching marker or same-directory containers.
+        if [ -f "$INSTALL_PENDING" ] && [ -z "$containers" ]; then
+            [ "$owner" = "$directory" ] || die "$collision"
+        fi
+    elif [ -f "$INSTALL_PENDING" ]; then
+        project_volumes="$(docker volume ls --quiet --filter "label=com.docker.compose.project=$project")" \
+            || die "Could not check the retained volumes for Docker Compose project '$project'."
+        [ -z "$project_volumes" ] || die "$collision"
+        # The daemon creates a named volume once. Reading the label back also
+        # detects another fresh installer that claimed the project concurrently.
+        docker volume create \
+            --label "com.docker.compose.project=$project" \
+            --label com.docker.compose.volume=wayfindr-postgres \
+            --label "io.wayfindr.install-directory=$directory" "$database_volume" >/dev/null \
+            || die "Could not reserve Docker Compose project '$project'."
+        owner="$(docker volume inspect --format "$owner_label" "$database_volume")" \
+            || die "Could not check ownership of Docker Compose project '$project'."
+        [ "$owner" = "$directory" ] || die "$collision"
+    fi
 }
 
 fetch() {
@@ -2523,9 +2573,11 @@ fetch scripts/self-host/generate-env.sh "$TARGET_DIR/generate-env.sh"
 fetch scripts/self-host/install.sh "$TARGET_DIR/install.sh"
 chmod +x "$TARGET_DIR/generate-env.sh" "$TARGET_DIR/install.sh"
 
+INSTALL_PENDING="$TARGET_DIR/.wayfindr-install-pending"
 if [ -f "$ENV_FILE" ]; then
     say "Keeping the existing $ENV_FILE (secrets preserved)."
 else
+    touch "$INSTALL_PENDING"
     say "Generating $ENV_FILE with fresh secrets."
     generate_args=(--app-url "$APP_URL" --mail-from "$MAIL_FROM" --output "$ENV_FILE")
     [ "$BEHIND_PROXY" = "1" ] && generate_args+=(--behind-proxy)
@@ -2553,13 +2605,12 @@ if [ "$NO_START" = "1" ]; then
 fi
 
 require_runnable_image
+guard_install_project
 
 say "Starting the stack (first run downloads the application image)."
 compose up -d
 
-# sed exits 0 whether or not the key exists, unlike grep under pipefail —
-# a hand-written env without WAYFINDR_LOCAL_BIND must fall back, not abort.
-LOCAL_BIND="$(sed -n 's/^WAYFINDR_LOCAL_BIND=//p' "$ENV_FILE")"
+LOCAL_BIND="${WAYFINDR_LOCAL_BIND:-$(env_value WAYFINDR_LOCAL_BIND)}"
 LOCAL_URL="http://${LOCAL_BIND:-127.0.0.1:8000}"
 
 say "Waiting for the application to come up."
@@ -2572,6 +2623,7 @@ until curl -fs --max-time 2 "$LOCAL_URL/up" >/dev/null 2>&1; do
     }
     sleep 2
 done
+rm -f "$INSTALL_PENDING"
 
 cat <<DONE
 
