@@ -37,6 +37,11 @@ installer refuses the example rather than installing something that cannot
 serve: a reserved name gets no certificate, so a pasted-as-is run would report
 success over a stack that answers nothing.
 
+If Docker requires administrator privileges, check `sudo docker info` and
+`sudo docker compose version`, then use `| sudo bash -s --` in the installer
+command. This creates a root-owned `./wayfindr` directory. Use `sudo` for later
+installer and Docker Compose commands for that installation.
+
 For evaluation on a private network, name the address you will actually browse
 to. The certificate is issued locally during install, so no DNS record and no
 public port are required:
