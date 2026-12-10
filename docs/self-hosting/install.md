@@ -63,8 +63,9 @@ installation. To run a second standalone installation on the same Docker host,
 prepare it with `--no-start` and set a unique `COMPOSE_PROJECT_NAME` in its
 `.env`. Give it unused values for `WAYFINDR_PUBLIC_HTTP_BIND`,
 `WAYFINDR_PUBLIC_HTTPS_BIND`, and `WAYFINDR_LOCAL_BIND`, and keep the public
-binds consistent with its `APP_URL`. Then run the installer again for that
-directory. The installer checks project ownership before starting services.
+binds consistent with its `APP_URL`. Start it by rerunning the bootstrap command
+above with the same `--dir`. Omit `--no-start` on this run. The installer checks
+project ownership before starting services.
 
 Without `--ref`, the installer asks GitHub for the latest stable release and
 pins both the stack files and official image to it. An unavailable, rate-limited,
