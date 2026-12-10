@@ -9,11 +9,16 @@ pulling and restarting, a minor adds features and self-migrating schema, and a
 patch only fixes. The release notes and manifest remain the authoritative
 detail.
 
-## Current publication: v1.7.1 and helper 0.11.0
+## Latest stable release
 
-The latest stable release is [`v1.7.1`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.1)
-at `c47a3d6f342d4ba98c11b1e7353942320b45f0ec`, published December 3,
-2026. The [attached manifest](https://github.com/adamgreenwell/wayfindr/releases/download/v1.7.1/release-manifest.json)
+The [latest stable release](https://github.com/adamgreenwell/wayfindr/releases/latest)
+includes the release notes, manifest, and official image digest.
+
+## December 3 checkpoint: v1.7.1 and helper 0.11.0
+
+Wayfindr [`v1.7.1`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.1)
+was published December 3, 2026, from commit `c47a3d6f342d4ba98c11b1e7353942320b45f0ec`.
+The [attached manifest](https://github.com/adamgreenwell/wayfindr/releases/download/v1.7.1/release-manifest.json)
 and [image digest](https://github.com/adamgreenwell/wayfindr/releases/download/v1.7.1/release-image-digest.txt)
 identify the official artifacts. This patch tightens ClamAV attachment
 verdict handling and refreshes dependencies. It needs no operator action,
@@ -32,8 +37,9 @@ source-archive restore passed the
 A separate `v1.6.0` → `v1.7.0` ARM64/containerd minor update on a
 populated synthetic install and independent source-archive restore passed the
 [first schema-2 case](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json).
-The [full acceptance matrix](https://github.com/adamgreenwell/wayfindr/issues/1115)
-is **2/100**, and managed updates are **not qualified for production use**.
+Managed updates remain **unqualified for production use**. The
+[qualification ledger](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/managed-update-qualification.md)
+tracks the current acceptance matrix.
 The [operator runbook](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/managed-updater.md)
 covers enrollment and same-operation recovery.
 
