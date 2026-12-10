@@ -2255,6 +2255,21 @@ contract. There is therefore no published incompatible pair for
 `new_app_old_helper` yet. Keep that cell open; a fabricated `0.3.0` helper or
 manual helper-file replacement cannot qualify it.
 
+The read-only publication preflight can screen a proposed M15 pair for a
+higher minimum helper version:
+
+```sh
+python3 scripts/self-host/update_vm_preflight.py \
+  --source v1.6.0 --target v1.7.4 --m15-old-helper v1.7.2
+```
+
+This example is blocked because the published helper meets the target minimum.
+For a future candidate, the report binds the target's declared minimum to its
+published tag and source tree and hashes the selected published helper bundle.
+A ready result establishes only that the helper version falls below the
+declaration. Verify the baked target contract and the refusal on the VM before
+reviewing a qualification report.
+
 If no actual public span exercises a required floor/action/compatibility case,
 record it as blocked with the missing artifact prerequisite. Do not manufacture
 release metadata inside the independent artifact verifier and then call that a
