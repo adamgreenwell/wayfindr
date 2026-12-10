@@ -133,6 +133,9 @@ def complete_fixture():
             protected.update(phase="captured", hold_owned=True)
             operation.update(apply=apply, protection=protected, checkpoint="migration_intent")
         posture = serving(target) if succeeded else serving(source, "previous")
+        if name == "below_floor":
+            for observed in posture["services"].values():
+                observed["after_id"] = observed["before_id"]
         if phase == "recovery_required":
             posture.update(posture="maintenance", artifact_id=None, configured_origin_verified=False, support_loop_verified=False,
                            realtime_verified=False, maintenance_verified=True, writers_stopped_verified=True)
@@ -163,7 +166,8 @@ def complete_fixture():
                                     "helper_before": "0.11.1" if name == "old_app_new_helper" else "0.3.0" if name == "new_app_old_helper" else "0.4.0",
                                     "helper_after": "0.11.1" if name == "old_app_new_helper" else "0.5.0" if succeeded else "0.4.0",
                                     "app_protocol_before": 1, "app_protocol_after": 1, "helper_protocol": 1,
-                                    "checks": {key: True for key in ("injection_observed", "expectation_verified", "no_duplicate_mutation",
+                                    "checks": {key: name != "below_floor" or key != "injection_observed"
+                                               for key in ("injection_observed", "expectation_verified", "no_duplicate_mutation",
                                                                     "exclusive_operation", "redaction_verified", "prerequisites_verified", "data_verified")},
                                     "operation": operation, "serving": posture, "synthetic_before": hashes.copy(), "synthetic_after": hashes.copy(),
                                     "executor_generation_before": identifier("generation-before"), "executor_generation_after": identifier("generation-after"),
@@ -177,6 +181,13 @@ def complete_fixture():
                                                         "refusal_phase": "blocked", "refusal_error": "actions_required", "refusal_mutation_started": False,
                                                         "refusal_receipt_sha256": digest("refusal-receipt"), "fulfillment_receipt_sha256": digest("fulfillment-receipt"),
                                                         "fulfilled_verified": True} if name == "major_actions" else None,
+                                    **({"floor_evidence": {"minimum_upgrade_from": "1.1.2-rc.1",
+                                                           "recorded_version": case_source["tag"][1:],
+                                                           "manifest_sha256": target["manifest_sha256"],
+                                                           "plan_id": operation["plan_id"],
+                                                           "planner_receipt_sha256": digest("floor-planner-receipt"),
+                                                           "floor_refused": True, "migration_blocked": True}}
+                                       if name == "below_floor" else {}),
                                     **({"helper_compatibility": compatibility} if name == "old_app_new_helper" else {})})
     # Each store/platform must execute the complete matrix. These are still
     # invented consistency fixtures, not VM observations or release proof.
@@ -504,6 +515,8 @@ class EvidenceTests(unittest.TestCase):
         for item in self.report["environments"]:
             del item["image_store"]
         for item in self.report["scenarios"]:
+            item.pop("floor_evidence", None)
+            item["checks"]["injection_observed"] = True
             item["helper_after"] = "0.4.0"
             for observed in item["serving"]["services"].values():
                 del observed["platform_manifest_digest"]
@@ -793,6 +806,30 @@ class EvidenceTests(unittest.TestCase):
         case["operation"]["phase"] = "succeeded"
         action["refusal_target"]["tag"] = "v9.9.9"
         self.assert_refused("major_actions_unverified")
+
+    def test_below_floor_requires_a_floor_above_the_recorded_source_and_the_exact_plan(self):
+        self.assertNotIn("below_floor_unverified", self.validate()["issues"])
+        case = self.case("below_floor")
+        floor = case.pop("floor_evidence")
+        self.assert_refused("below_floor_unverified")
+
+        for key, value in (("minimum_upgrade_from", "1.1.1-rc.1"),
+                           ("minimum_upgrade_from", "1.1.3"),
+                           ("recorded_version", "0.1.0"),
+                           ("manifest_sha256", digest("another-manifest")),
+                           ("plan_id", digest("another-plan")),
+                           ("floor_refused", False),
+                           ("migration_blocked", False)):
+            with self.subTest(key=key, value=value):
+                case["floor_evidence"] = floor | {key: value}
+                self.assert_refused("below_floor_unverified")
+        case["floor_evidence"] = floor
+
+        case["operation"]["error"] = "actions_required"
+        self.assert_refused("below_floor_unverified")
+        case["operation"]["error"] = "prerequisites_unmet"
+        case["serving"]["services"]["web"]["after_id"] = digest("unexpected-replacement")
+        self.assert_refused("below_floor_unverified")
 
     def test_duplicate_and_conflicting_requests_cannot_duplicate_mutation(self):
         for name in ("duplicate_requests", "conflicting_operations"):

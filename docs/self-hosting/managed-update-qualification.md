@@ -2241,6 +2241,13 @@ The four-owner ARM64/containerd M04 case above brings it to **40/100** after
 | M15 | `old_app_new_helper`, `new_app_old_helper` | Use actual compatible/incompatible published app/helper combinations. Prove unsupported combinations refuse before service interruption, and that supported old journal versions remain readable. Replacing helper files by hand is not an implemented upgrade workflow and cannot establish supported helper replacement. |
 | M16 | All successful and recovered scenarios; independent restore | Repeat the logical-data and binary checks after every serving success or verified source recovery. On a second fresh disposable environment, restore the exact retained archive with privately retained effective keys and the latest erasure ledger, then independently verify every restored invariant. Backup byte verification and restore success are separate records. |
 
+For M02 `below_floor`, retain the Planner receipt and bind its plan ID and
+recorded source version to the helper's blocked operation. The schema-2
+evidence records the published target manifest hash, the minimum starting
+version, and the Planner's explicit floor refusal. Check the original service
+IDs and their health after Plan. No fault injection, protection hold, or apply
+operation is expected for this path.
+
 The published M15 inventory through `v1.7.2` supports a positive
 `old_app_new_helper` trial: a `v1.6.0` application can retain its identity
 through a separate, supported upgrade from helper `0.11.0` to the published
