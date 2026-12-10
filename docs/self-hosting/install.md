@@ -38,6 +38,18 @@ installer refuses the example rather than installing something that cannot
 serve: a reserved name gets no certificate, so a pasted-as-is run would report
 success over a stack that answers nothing.
 
+If `docker info` reports a permissions error, check that `sudo docker info`
+and `sudo docker compose version` work. Run the installer with the same
+privileges.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/adamgreenwell/wayfindr/main/scripts/self-host/install.sh \
+  | sudo bash -s -- --app-url https://support.example.com
+```
+
+This creates a root-owned `./wayfindr` directory. Use `sudo` for later installer
+and Docker Compose commands for that installation.
+
 The installer checks Docker, downloads the stack files into `./wayfindr`,
 mints application/database/Reverb secrets, starts the services, runs
 migrations, waits for health, and prints the `/setup` URL. The first run

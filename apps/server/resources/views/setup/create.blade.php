@@ -121,10 +121,10 @@
                         inputmode="url"
                         value="{{ old('site_domain') }}"
                         placeholder="docs.example.com"
-                        aria-describedby="@error('site_domain') site_domain-error @enderror"
+                        aria-describedby="site_domain-help @error('site_domain') site_domain-error @enderror"
                         @error('site_domain') aria-invalid="true" @enderror
                     >
-                    <p class="field-help">Optional. You can connect more sites later.</p>
+                    <p id="site_domain-help" class="field-help">Optional. Use the domain of the website where you’ll install the Wayfindr widget. You can add it later.</p>
                     @error('site_domain')
                         <p id="site_domain-error" class="field-error">{{ $message }}</p>
                     @enderror

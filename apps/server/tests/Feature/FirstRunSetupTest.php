@@ -19,7 +19,9 @@ test('first run setup page is available before bootstrap data exists', function 
         ->assertSee('Create the first account, owner, and install site.')
         ->assertSee('account_name', false)
         ->assertSee('agent_email', false)
-        ->assertSee('site_name', false);
+        ->assertSee('site_name', false)
+        ->assertSee('Use the domain of the website where you’ll install the Wayfindr widget.')
+        ->assertSee('aria-describedby="site_domain-help', false);
 });
 
 test('login redirects empty installs to first run setup', function (): void {

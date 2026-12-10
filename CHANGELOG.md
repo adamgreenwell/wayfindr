@@ -30,6 +30,13 @@ missed while skimming.
 
 ## [Unreleased]
 
+**No operator action required.**
+
+### Fixed
+
+- Clarified how to install Wayfindr when Docker requires `sudo` and which
+  website domain the first-run setup form expects.
+
 ## [1.7.4] - 2026-12-08
 
 **No operator action required.**
