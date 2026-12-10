@@ -42,6 +42,11 @@ DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 COMMIT = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 VERSION = re.compile(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\Z")
 TAG = re.compile(r"v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\Z")
+SEMVER = re.compile(
+    r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+    r"(?:-((?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?"
+    r"(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?\Z"
+)
 PHASES = {"rejected", "blocked", "succeeded", "failed_safe", "cancelled", "recovery_required", "reconciliation_required"}
 CHECKPOINTS = {
     "none", "accepted", "prepare_started", "plan_reported", "protection_started", "fenced", "drained",
@@ -617,13 +622,17 @@ def scenario(value, environments, artifacts, start, end, schema=1):
         for entry in value["owners"]:
             m04_owner(entry)
         return
-    m15_positive = schema == 2 and type(value) is dict and value.get("id") == "old_app_new_helper"
+    scenario_id = value.get("id") if type(value) is dict else None
+    m15_positive = schema == 2 and scenario_id == "old_app_new_helper"
+    has_floor_evidence = schema == 2 and scenario_id == "below_floor" and "floor_evidence" in value
     object_shape(value, {"id", "environment_id", "source_artifact_id", "target_artifact_id", "started_at", "finished_at",
                          "execution", "command_profile", "observer", "observer_receipt_sha256", "helper_before", "helper_after",
                          "app_protocol_before", "app_protocol_after", "helper_protocol", "checks", "operation", "serving",
                          "synthetic_before", "synthetic_after", "executor_generation_before", "executor_generation_after",
                          "mutation_count", "conflicting_mutation_count", "request_attempt_count", "journey_before",
-                         "skipped_artifact_ids", "action_evidence"} | ({"helper_compatibility"} if m15_positive else set()))
+                         "skipped_artifact_ids", "action_evidence"}
+                 | ({"helper_compatibility"} if m15_positive else set())
+                 | ({"floor_evidence"} if has_floor_evidence else set()))
     enum(value["id"], SCENARIOS)
     for key, collection in (("environment_id", environments), ("source_artifact_id", artifacts), ("target_artifact_id", artifacts)):
         if type(value[key]) is not str or value[key] not in collection:
@@ -673,6 +682,16 @@ def scenario(value, environments, artifacts, start, end, schema=1):
         enum(action["refusal_error"], {"actions_required", "prerequisites_unmet"})
         boolean(action["refusal_mutation_started"])
         boolean(action["fulfilled_verified"])
+    if has_floor_evidence:
+        floor = value["floor_evidence"]
+        object_shape(floor, {"manifest_sha256", "minimum_upgrade_from", "recorded_version", "plan_id",
+                             "planner_receipt_sha256", "floor_refused", "migration_blocked"})
+        for key in ("manifest_sha256", "plan_id", "planner_receipt_sha256"):
+            pattern(floor[key], HEX)
+        pattern(floor["minimum_upgrade_from"], SEMVER)
+        pattern(floor["recorded_version"], VERSION)
+        boolean(floor["floor_refused"])
+        boolean(floor["migration_blocked"])
     flags(value["checks"], {"injection_observed", "expectation_verified", "no_duplicate_mutation", "exclusive_operation",
                             "redaction_verified", "prerequisites_verified", "data_verified"})
     if m15_positive:
@@ -724,6 +743,30 @@ def version(tag):
     return tuple(int(part) for part in tag.removeprefix("v").split("."))
 
 
+def qualified_floor(item, source, target):
+    floor = item.get("floor_evidence")
+    if floor is None:
+        return False
+
+    operation = item["operation"]
+    # Source and target are stable tags. At identical numeric precedence a
+    # stable release meets both stable and prerelease floors.
+    minimum = tuple(int(part) for part in SEMVER.fullmatch(floor["minimum_upgrade_from"]).groups()[:3])
+    return (
+        version(source["tag"]) < minimum <= version(target["tag"])
+        and floor["recorded_version"] == source["tag"][1:]
+        and floor["manifest_sha256"] == target["manifest_sha256"]
+        and floor["floor_refused"] and floor["migration_blocked"]
+        and floor["plan_id"] == operation["plan_id"]
+        and operation["phase"] == "blocked" and operation["checkpoint"] == "plan_reported"
+        and operation["error"] == "prerequisites_unmet"
+        and operation["revision"] > 0
+        and all(operation[key] is not None for key in ("operation_id", "request_id", "source", "target"))
+        and not operation["mutation_started"] and operation["apply"] is None and operation["protection"] is None
+        and all(service["before_id"] == service["after_id"] for service in item["serving"]["services"].values())
+    )
+
+
 def qualified_scenario(item, artifacts, environments, issues, data, schema=1):
     if schema == 2 and item["id"] == "unsupported_ownership":
         qualified_m04(item, artifacts, environments, issues)
@@ -735,11 +778,11 @@ def qualified_scenario(item, artifacts, environments, issues, data, schema=1):
         issues.add("identity_mismatch")
     if schema == 2 and any(artifact_store(selected) != environments[item["environment_id"]]["image_store"] for selected in (source, target)):
         issues.add("identity_mismatch")
-    # Stable updates and the published M15 helper upgrade have no injected
-    # fault. M15's separate compatibility and journal proof is checked below.
+    # Stable updates, a published upgrade floor and the M15 helper upgrade
+    # exercise declared behavior without injecting a fault.
     required_checks = (value for name, value in item["checks"].items()
                        if name != "injection_observed" or schema != 2
-                       or ident not in {"stable_patch", "stable_minor", "old_app_new_helper"})
+                       or ident not in {"stable_patch", "stable_minor", "below_floor", "old_app_new_helper"})
     if item["execution"] != "actual_vm" or item["observer"] != "vm_probe_v1" or environments[item["environment_id"]]["kind"] != "actual_vm" or not all(required_checks):
         issues.add("scenario_unverified")
     if (version(target["tag"]) <= version(source["tag"]) or current["requested_tag"] != target["tag"]
@@ -774,6 +817,8 @@ def qualified_scenario(item, artifacts, environments, issues, data, schema=1):
             issues.add("major_actions_unverified")
     elif action is not None:
         issues.add("major_actions_unverified")
+    if schema == 2 and ident == "below_floor" and not qualified_floor(item, source, target):
+        issues.add("below_floor_unverified")
     if current["source"] is not None and current["source"] != {"version": source["tag"][1:], "commit": source["commit"]}:
         issues.add("identity_mismatch")
     expected = {"tag": target["tag"], "version": target["tag"][1:], "commit": target["commit"], "image_digest": target["index_digest"]}
