@@ -5,10 +5,10 @@ a help centre, consent-based cobrowsing, and durable ticketing — with reportin
 over the conversations and tickets it handles. The project reached `v1.0.0` on
 September 30, 2026.
 
-The latest stable release is [`v1.7.1`](https://github.com/adamgreenwell/wayfindr/releases/tag/v1.7.1)
-at `c47a3d6f`, published December 3, 2026. It needs no operator action,
-migration or configuration change; read its [tagged changelog](https://github.com/adamgreenwell/wayfindr/blob/v1.7.1/CHANGELOG.md).
-The tagged source includes host helper `0.11.0` for explicit opt-in
+See the [latest stable release](https://github.com/adamgreenwell/wayfindr/releases/latest)
+for the official artifacts and release notes.
+
+The `v1.7.1` release shipped host helper `0.11.0` for explicit opt-in
 enrollment. Replacing an installed helper remains a separate root-only
 upgrade; an application image update preserves it. Two ordinary
 `v1.7.0` → `v1.7.1` patch updates passed on separate fresh ARM64 guests
@@ -19,8 +19,9 @@ restore passed the [second schema-2 case](https://github.com/adamgreenwell/wayfi
 A separate populated `v1.6.0` → `v1.7.0`
 ARM64/containerd minor update and independent source-archive restore passed
 the [first schema-2 case](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/evidence/managed-update/2026-12-03-m01-stable-minor-arm64-containerd-schema2.json).
-The [full acceptance matrix](https://github.com/adamgreenwell/wayfindr/issues/1115)
-is **2/100**; managed updates remain **not qualified for production use**.
+Managed updates remain **unqualified for production use**. The
+[qualification ledger](https://github.com/adamgreenwell/wayfindr/blob/main/docs/self-hosting/managed-update-qualification.md)
+tracks the current acceptance matrix.
 
 ## October 2026 checkpoint
 

@@ -30,6 +30,8 @@ missed while skimming.
 
 ## [Unreleased]
 
+## [1.7.5] - 2026-12-10
+
 **No operator action required.**
 
 ### Fixed
