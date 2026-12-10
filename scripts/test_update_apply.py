@@ -86,6 +86,7 @@ class Engine(FIX.Engine):
         self.crash = None
         self.origin_stale = False
         self.target_image = TARGET_IMAGE
+        self.target_contract = copy.deepcopy(APPLY.OPERATOR_CONTRACT)
 
     def trip(self, stage):
         if self.crash == stage:
@@ -175,7 +176,7 @@ class Engine(FIX.Engine):
         self.calls.append(action)
         if action == "protocol":
             self.trip("protocol")
-            return copy.deepcopy(APPLY.OPERATOR_CONTRACT)
+            return copy.deepcopy(self.target_contract)
         assert self.held and not self.running
         if action == "assess":
             self.trip("assessment")
@@ -355,21 +356,33 @@ class ApplyTests(unittest.TestCase):
                 target.write_bytes(good)
 
     def test_incompatible_target_protocol_refuses_before_fencing_draining_or_backup(self):
-        original = self.engine.oneoff
-        self.engine.oneoff = lambda directory, operation, state, action: {} if action == "protocol" else original(directory, operation, state, action)
+        self.engine.target_contract = {}
+        self.assert_pre_protection_contract_refusal()
+
+    def test_higher_target_helper_minimum_keeps_the_original_services_running(self):
+        major, minor, patch = (int(part) for part in UP.VERSION.split("."))
+        self.engine.target_contract["minimum_helper_version"] = f"{major}.{minor}.{patch + 1}"
+        self.assert_pre_protection_contract_refusal()
+
+    def assert_pre_protection_contract_refusal(self):
         frozen_config = copy.deepcopy(self.config.value)
         self.apply()
+        status = self.status()
+        operation = status["operation"]
+        self.assertEqual(self.operation, status["active_operation"])
+        self.assertEqual(1, self.engine.calls.count("protocol"))
         for forbidden in ("enter", "ensure_fence", "drain", "backup", "start", "release", "assess", "migrate"):
             self.assertNotIn(forbidden, self.engine.calls, "An incompatible target must not interrupt the running source: " + forbidden)
-        self.assertEqual("recovery_required", self.status()["operation"]["phase"])
-        self.assertEqual("apply_unavailable", self.status()["operation"]["error"])
-        self.assertFalse(self.status()["operation"]["mutation_started"])
-        self.assertFalse(self.status()["operation"]["apply"]["hold_owned"])
-        self.assertFalse(self.status()["operation"]["protection"]["hold_owned"])
-        self.assertFalse(self.status()["operation"]["apply"]["services_verified"])
-        self.assertFalse(self.status()["operation"]["apply"]["origin_verified"])
-        self.assertIsNone(self.status()["operation"]["apply"]["runtime_receipt_sha256"])
-        self.assertIsNone(self.status()["operation"]["apply"]["migration_receipt_sha256"])
+        self.assertEqual("recovery_required", operation["phase"])
+        self.assertEqual("target_verified", operation["checkpoint"])
+        self.assertEqual("apply_unavailable", operation["error"])
+        self.assertFalse(operation["mutation_started"])
+        self.assertFalse(operation["apply"]["hold_owned"])
+        self.assertFalse(operation["protection"]["hold_owned"])
+        self.assertFalse(operation["apply"]["services_verified"])
+        self.assertFalse(operation["apply"]["origin_verified"])
+        self.assertIsNone(operation["apply"]["runtime_receipt_sha256"])
+        self.assertIsNone(operation["apply"]["migration_receipt_sha256"])
         self.assertTrue(self.engine.running)
         self.assertFalse(self.engine.held)
         self.assertFalse(self.engine.targets)
