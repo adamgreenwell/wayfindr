@@ -134,6 +134,7 @@ self-host-test: php-version-test host-release-manifest-test host-updater-test
 	scripts/test-disposable-vm-evidence-runner.sh
 	scripts/test-self-host-env-generator.sh
 	scripts/test-self-host-install-args.sh
+	bash scripts/test-self-host-install-project.sh
 	scripts/test-self-host-compose-template.sh
 	scripts/test-self-host-env-value.sh
 	scripts/test-self-host-classification.sh
