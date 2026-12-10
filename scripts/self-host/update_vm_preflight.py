@@ -39,6 +39,7 @@ COMMIT = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}\Z")
 SEMVER = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?\Z")
 CAPABILITIES = ["plan", "status", "start", "history", "cancel"]
+MANAGED_HELPER_MINIMUM = "0.4.0"
 UPDATER = "scripts/self-host/updater.py"
 INSTALLATION = "apps/server/app/Support/Updates/InstallationCapabilities.php"
 PROBE = "apps/server/app/Console/Commands/HostUpdaterStatusCommand.php"
@@ -389,7 +390,7 @@ def _occurrences(tokens, sequence):
     return sum(tokens[index:index + len(sequence)] == sequence for index in range(len(tokens)))
 
 
-def _protocol(reader, files):
+def _protocol(reader, files, *, inspect_helper_minimum=False):
     updater = _blob(reader, files[UPDATER])
     try:
         module = ast.parse(updater)
@@ -402,14 +403,24 @@ def _protocol(reader, files):
                             raise ValueError()
                         values[target.id] = ast.literal_eval(statement.value)
         version, protocol = values["VERSION"], values["PROTOCOL"]
-        if not _stable("v" + version) or _numbers("v" + version) < (0, 4, 0) or type(protocol) is not int or protocol != 1:
+        if not _stable("v" + version) or type(protocol) is not int or protocol != 1:
             raise ValueError()
     except (ValueError, TypeError, KeyError, SyntaxError, RecursionError):
         raise Refusal("helper_protocol_unpublished") from None
     installation = _php_tokens(_blob(reader, files[INSTALLATION]))
+    declaration = ["public", "const", "MINIMUM_HELPER_VERSION", "="]
+    minimums = [installation[index + 4][1:-1] for index in range(len(installation) - 5)
+                if installation[index:index + 4] == declaration
+                and re.fullmatch(r"'[0-9.]{1,126}'", installation[index + 4])
+                and installation[index + 5] == ";"]
+    if (_occurrences(installation, declaration) != 1 or len(minimums) != 1 or not _stable("v" + minimums[0])):
+        raise Refusal("helper_protocol_unpublished")
+    minimum = minimums[0]
+    if (not inspect_helper_minimum and minimum != MANAGED_HELPER_MINIMUM
+            or not _numbers("v" + MANAGED_HELPER_MINIMUM) <= _numbers("v" + minimum) <= _numbers("v" + version)):
+        raise Refusal("helper_protocol_unpublished")
     expected = (
         "public const HELPER_PROTOCOL = 1;",
-        "public const MINIMUM_HELPER_VERSION = '0.4.0';",
         "public const REQUIRED_HELPER_CAPABILITIES = ['plan', 'status', 'start', 'history', 'cancel'];",
     )
     if any(_occurrences(installation, _php_tokens(declaration)) != 1 for declaration in expected):
@@ -427,7 +438,7 @@ def _protocol(reader, files):
             or "wayfindr:updater-status" not in signatures[0] or "--protocol-contract" not in signatures[0]
             or any(_occurrences(probe, _php_tokens(field)) < 1 for field in fields)):
         raise Refusal("helper_protocol_unpublished")
-    return version, protocol
+    return version, protocol, minimum
 
 
 def _identity(tag):
@@ -439,7 +450,7 @@ def _identity(tag):
             "metadata_verified": False, "source_tree_verified": False, "required_files": {}}
 
 
-def _release(reader, identity):
+def _release(reader, identity, *, inspect_helper_minimum=False):
     tag = identity["tag"]
     value = reader.object(API + "/releases/tags/" + tag)
     if (type(value.get("id")) is not int or value["id"] < 1 or value.get("draft") is not False
@@ -469,9 +480,11 @@ def _release(reader, identity):
     if set(files) != set(REQUIRED_FILES):
         raise Refusal("helper_not_published")
     identity["required_files_present"] = True
-    version, protocol = _protocol(reader, files)
+    version, protocol, minimum = _protocol(reader, files, inspect_helper_minimum=inspect_helper_minimum)
     identity.update(helper_version=version, helper_protocol=protocol,
                     protocol_probe_present=True, source_tree_verified=True)
+    if inspect_helper_minimum:
+        identity["minimum_helper_version"] = minimum
 
 
 def _helper_distribution(reader, identity):
@@ -491,7 +504,7 @@ def _helper_distribution(reader, identity):
             "upgrade_cli_sha256": hashes.get(UPGRADE)}
 
 
-def assess(source_tag, target_tag, fetch=None, *, helper_tag=None):
+def assess(source_tag, target_tag, fetch=None, *, helper_tag=None, incompatible_helper_tag=None):
     """Return a schema-1 classified publication gate without any host writes.
 
     ``fetch`` is an optional callable ``fetch(official_url) -> bytes`` for
@@ -499,10 +512,17 @@ def assess(source_tag, target_tag, fetch=None, *, helper_tag=None):
     URL/body/request-count bounds even to an injected fetch. The default
     network fetch bounds timeouts/redirects and uses no credentials or proxies.
     """
+    if incompatible_helper_tag is not None:
+        if helper_tag is not None:
+            raise ValueError("Choose one helper publication check.")
+        helper_tag = incompatible_helper_tag
+    inspect_helper_minimum = incompatible_helper_tag is not None
     report = {"schema": 1, "status": "blocked", "qualification": False,
               "scope": "published_artifact_declarations", "source": None, "target": None, "reasons": [],
               "verification": {"public_release_metadata": False, "source_tree_declarations": False,
                                "baked_image": False, "release_guards": False, "host": False, "reboot": False}}
+    if inspect_helper_minimum:
+        report["scope"] = "published_helper_compatibility_declarations"
     tags = (("source", source_tag), ("target", target_tag))
     if helper_tag is not None:
         tags += (("helper", helper_tag),)
@@ -521,7 +541,7 @@ def assess(source_tag, target_tag, fetch=None, *, helper_tag=None):
         identity = _identity(tag)
         report[role] = identity
         try:
-            _release(reader, identity)
+            _release(reader, identity, inspect_helper_minimum=inspect_helper_minimum and role == "target")
         except Refusal as error:
             report["reasons"].append({"code": error.code, "role": role})
     report["verification"]["public_release_metadata"] = all(report[role]["metadata_verified"] for role in ("source", "target"))
@@ -540,6 +560,9 @@ def assess(source_tag, target_tag, fetch=None, *, helper_tag=None):
             report["helpers"]["source"] = _helper_distribution(reader, report["source"])
             report["helpers"]["selected"] = (report["helpers"]["source"] if helper_tag == source_tag
                                               else _helper_distribution(reader, selected))
+            if inspect_helper_minimum and _numbers("v" + selected["helper_version"]) >= _numbers(
+                    "v" + report["target"]["minimum_helper_version"]):
+                report["reasons"].append({"code": "helper_meets_target_minimum", "role": "pair"})
         except Refusal as error:
             report["reasons"].append({"code": error.code, "role": "helper"})
     if not report["reasons"]:
@@ -551,9 +574,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, help="Exact published stable source tag, e.g. v1.2.0")
     parser.add_argument("--target", required=True, help="Exact newer published stable target tag")
+    parser.add_argument("--m15-old-helper", metavar="TAG",
+                        help="Check whether a published helper is below the target's declared minimum")
     parser.add_argument("--output", type=Path, help="Write the JSON report here; omit for stdout")
     args = parser.parse_args(argv)
-    raw = json.dumps(assess(args.source, args.target), indent=2, sort_keys=True) + "\n"
+    report = assess(args.source, args.target, incompatible_helper_tag=args.m15_old_helper)
+    raw = json.dumps(report, indent=2, sort_keys=True) + "\n"
     try:
         if args.output is None:
             sys.stdout.write(raw)
@@ -562,7 +588,7 @@ def main(argv=None):
     except OSError:
         sys.stderr.write("Could not write the publication preflight report.\n")
         return 1
-    return 0 if json.loads(raw)["status"] == "ready" else 2
+    return 0 if report["status"] == "ready" else 2
 
 
 if __name__ == "__main__":

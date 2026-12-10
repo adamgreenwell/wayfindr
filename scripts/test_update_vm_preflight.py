@@ -197,6 +197,44 @@ class PublicationGateTest(unittest.TestCase):
         return preflight.assess(self.fixture.source, self.fixture.target, fetch=self.fixture.fetch,
                                 helper_tag=helper or self.fixture.target)
 
+    def incompatible_helper_gate(self):
+        self.fixture.helper_files(self.fixture.source)
+        return preflight.assess(self.fixture.source, self.fixture.target, fetch=self.fixture.fetch,
+                                incompatible_helper_tag=self.fixture.source)
+
+    def test_m15_declared_incompatibility_uses_target_minimum_and_exact_helper_bundle(self):
+        self.fixture.rewrite_blob(preflight.INSTALLATION, lambda raw: raw.replace(b"'0.4.0'", b"'0.12.0'"))
+        self.fixture.rewrite_blob(preflight.UPDATER, lambda raw: raw.replace(b'"0.4.0"', b'"0.12.0"'))
+        self.blocked("helper_protocol_unpublished")
+
+        report = self.incompatible_helper_gate()
+        self.assertEqual(report["status"], "ready")
+        self.assertEqual(report["scope"], "published_helper_compatibility_declarations")
+        self.assertEqual(report["target"]["minimum_helper_version"], "0.12.0")
+        self.assertEqual(report["helpers"]["selected"]["helper_version"], "0.4.0")
+        self.assertEqual(report["helpers"]["selected"]["commit"], report["source"]["commit"])
+        self.assertRegex(report["helpers"]["selected"]["bundle_sha256"], r"^[0-9a-f]{64}$")
+        self.assertFalse(report["qualification"])
+        self.assertFalse(report["verification"]["baked_image"])
+
+    def test_m15_helper_that_meets_target_minimum_does_not_qualify_as_incompatible(self):
+        report = self.incompatible_helper_gate()
+        self.assertEqual(report["status"], "blocked")
+        self.assertEqual(report["reasons"], [{"code": "helper_meets_target_minimum", "role": "pair"}])
+        self.assertFalse(report["qualification"])
+
+    def test_m15_requires_an_unambiguous_minimum_supported_by_the_bundled_helper(self):
+        declaration = b"public const MINIMUM_HELPER_VERSION = '0.4.0';"
+        for replacement in (declaration + b" " + declaration,
+                            b"public const MINIMUM_HELPER_VERSION = '0.12.0';",
+                            b"public const MINIMUM_HELPER_VERSION = '0.04.0';"):
+            with self.subTest(replacement=replacement):
+                self.fixture = Fixture()
+                self.fixture.rewrite_blob(preflight.INSTALLATION, lambda raw: raw.replace(declaration, replacement))
+                report = self.incompatible_helper_gate()
+                self.assertEqual(report["status"], "blocked")
+                self.assertEqual(report["reasons"], [{"code": "helper_protocol_unpublished", "role": "target"}])
+
     def test_exact_complete_published_helper_bytes_and_cli_are_hashed_without_execution(self):
         self.fixture.helper_files(self.fixture.source)
         self.fixture.helper_files(self.fixture.target, current=True)
@@ -523,7 +561,18 @@ class PublicationGateTest(unittest.TestCase):
                     exit_code = preflight.main(["--source", self.fixture.source, "--target", self.fixture.target, "--output", str(path)])
                 self.assertEqual(exit_code, 0 if ready else 2)
                 self.assertEqual(json.loads(path.read_text()), report)
-                assessment.assert_called_once_with(self.fixture.source, self.fixture.target)
+                assessment.assert_called_once_with(self.fixture.source, self.fixture.target, incompatible_helper_tag=None)
+
+    def test_cli_m15_reports_the_published_helper_compatibility_scope(self):
+        self.fixture.helper_files(self.fixture.source)
+        output = io.StringIO()
+        with patch.object(preflight, "public_fetch", self.fixture.fetch), contextlib.redirect_stdout(output):
+            exit_code = preflight.main(["--source", self.fixture.source, "--target", self.fixture.target,
+                                        "--m15-old-helper", self.fixture.source])
+        report = json.loads(output.getvalue())
+        self.assertEqual(exit_code, 2)
+        self.assertEqual(report["scope"], "published_helper_compatibility_declarations")
+        self.assertEqual(report["reasons"], [{"code": "helper_meets_target_minimum", "role": "pair"}])
 
     def test_cli_invalid_input_is_json_without_network_or_echoing_input(self):
         output = io.StringIO()
