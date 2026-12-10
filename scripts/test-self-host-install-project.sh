@@ -19,6 +19,7 @@ case "$*" in
     info|'compose version') ;;
     'compose '*' config') printf 'name: %s\n' "$project" ;;
     'compose '*' up -d') ;;
+    'compose '*' port web 8000') printf '%s\n' '127.0.0.1:18090' ;;
     'container ls '*)
         case "$WF_TEST_MODE" in
             foreign-container|same-directory) printf '%s\n' existing-container ;;
@@ -74,7 +75,7 @@ setup_case() {
 }
 
 install() {
-    COMPOSE_PROJECT_NAME=wf-test WAYFINDR_LOCAL_BIND=127.0.0.1:18090 \
+    COMPOSE_PROJECT_NAME=wf-test \
         bash "$ROOT_DIR/scripts/self-host/install.sh" --source-dir "$ROOT_DIR" \
         --ref v1.7.5 --app-url http://127.0.0.1:18089 --dir "$WF_TEST_DIRECTORY" "$@"
 }
@@ -117,4 +118,4 @@ grep -Fq "io.wayfindr.install-directory=$WF_TEST_DIRECTORY wf-test_wayfindr-post
 grep -Fq 'http://127.0.0.1:18090/up' "$WF_TEST_LOG"
 test ! -e "$WF_TEST_DIRECTORY/.wayfindr-install-pending"
 
-printf '%s\n' 'Installer protects existing Compose projects and checks the effective local health port.'
+printf '%s\n' 'Installer protects existing Compose projects and checks the published local health port.'

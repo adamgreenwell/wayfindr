@@ -2610,8 +2610,11 @@ guard_install_project
 say "Starting the stack (first run downloads the application image)."
 compose up -d
 
-LOCAL_BIND="${WAYFINDR_LOCAL_BIND:-$(env_value WAYFINDR_LOCAL_BIND)}"
-LOCAL_URL="http://${LOCAL_BIND:-127.0.0.1:8000}"
+LOCAL_BIND="$(compose port web 8000)" || die "Could not find the web service's published local port."
+if [ -z "$LOCAL_BIND" ] || [[ "$LOCAL_BIND" == *$'\n'* ]]; then
+    die "Expected a single published local port for the web service."
+fi
+LOCAL_URL="http://$LOCAL_BIND"
 
 say "Waiting for the application to come up."
 tries=0
@@ -2643,8 +2646,8 @@ DONE
 # it is no longer always 127.0.0.1:8000. When the operator's own port collides
 # with the ops site -- `--behind-proxy` with https://host:8000 -- the ops site
 # moves, and a proxy pointed at the documented 8000 would be aimed at its own
-# public listener, which loops or 502s. The env file is the truth; this reads
-# it back rather than restating a constant.
+# public listener, which loops or 502s. Use the port Compose published for
+# this project, including environment overrides.
 if [ "$(env_value TRUSTED_PROXIES)" = "*" ]; then
     cat <<PROXY
   Point your reverse proxy at:  $LOCAL_URL
