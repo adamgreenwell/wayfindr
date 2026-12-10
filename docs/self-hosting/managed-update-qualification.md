@@ -2270,6 +2270,14 @@ A ready result establishes only that the helper version falls below the
 declaration. Verify the baked target contract and the refusal on the VM before
 reviewing a qualification report.
 
+For this pre-protection refusal, the helper keeps the operation active at
+`target_verified` with `recovery_required` and `apply_unavailable`. Record the
+baked contract from the digest-bound, platform-specific target. Independently
+check that the original service IDs and writer availability are unchanged, the
+source still serves, and the helper acquired no maintenance hold or migration
+admission. A fixture checks this path with a higher target helper minimum. The
+published qualification still needs observations from the native guest.
+
 If no actual public span exercises a required floor/action/compatibility case,
 record it as blocked with the missing artifact prerequisite. Do not manufacture
 release metadata inside the independent artifact verifier and then call that a
