@@ -6,12 +6,6 @@
         :title="__('operator.backups.title')"
         :subtitle="__('operator.backups.subtitle')" />
 
-    @foreach (['status', 'error'] as $feedbackType)
-        @if ($feedback = session($feedbackType))
-            <p class="status-message"><x-operator-feedback :feedback="$feedback" /></p>
-        @endif
-    @endforeach
-
     @include('operator.settings.partials.restore-status', ['status' => $restoreStatus])
 
     <section class="section" aria-labelledby="backup-run-heading">

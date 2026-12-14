@@ -6,12 +6,6 @@
         :title="__('operator.storage.title')"
         :subtitle="__('operator.storage.subtitle')" />
 
-    @foreach (['status', 'error'] as $feedbackType)
-        @if ($feedback = session($feedbackType))
-            <p class="status-message"><x-operator-feedback :feedback="$feedback" /></p>
-        @endif
-    @endforeach
-
     <section class="section" aria-labelledby="storage-config-heading">
         <div class="section-header">
             <h2 id="storage-config-heading">{{ __('operator.storage.heading') }}</h2>
