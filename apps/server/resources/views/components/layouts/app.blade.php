@@ -1971,10 +1971,31 @@
             border-color: var(--accent);
         }
 
+        /* Feedback is a tinted block with a signal rail on its leading edge
+           (D04). The rail and tint carry the signal; the words stay ink. */
         .field-error {
-            margin: 6px 0 0;
-            color: var(--danger);
+            margin: var(--wf-space-2) 0 0;
+            padding: var(--wf-space-2) var(--wf-space-3);
+            border-inline-start: var(--wf-rail) solid var(--wf-signal-stop);
+            background: color-mix(in srgb, var(--wf-signal-stop) 8%, var(--wf-surface));
+            color: var(--wf-ink);
             font-size: var(--wf-text-ui);
+        }
+
+        /* A 2px stop edge: the border plus an inset shadow, so the box does
+           not grow. Focus keeps the stop colour. */
+        .field :is(input, select, textarea)[aria-invalid="true"],
+        .meta-item :is(input, select, textarea)[aria-invalid="true"],
+        .compact-form :is(input, select)[aria-invalid="true"] {
+            border-color: var(--wf-signal-stop);
+            box-shadow: inset 0 0 0 var(--wf-border) var(--wf-signal-stop);
+        }
+
+        .field :is(input, select, textarea)[aria-invalid="true"]:focus,
+        .meta-item :is(input, select, textarea)[aria-invalid="true"]:focus,
+        .compact-form :is(input, select)[aria-invalid="true"]:focus {
+            border-color: var(--wf-signal-stop);
+            outline-color: color-mix(in srgb, var(--wf-signal-stop) 22%, transparent);
         }
 
         .sr-only {
@@ -2168,13 +2189,23 @@
             }
         }
 
+        /* An action is .text-link; a title that opens its own record is ink,
+           as in .wf-queue-subject (D33). Links in running text keep the
+           underline: brand is 2.96:1 against ink. */
         .text-link {
-            color: var(--accent-strong);
+            color: var(--wf-brand);
             font-weight: 600;
             text-decoration: none;
         }
 
-        .text-link:hover {
+        td > a:not([class]) {
+            color: var(--wf-ink);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .text-link:hover,
+        td > a:not([class]):hover {
             text-decoration: underline;
         }
 
@@ -2626,10 +2657,19 @@
             color: var(--muted);
         }
 
+        /* The same block for a flash. Go, unless role="alert" says it is a
+           failure. */
         .status-message {
             margin: var(--wf-space-5) 0 0;
-            color: var(--accent-strong);
-            font-weight: 600;
+            padding: var(--wf-space-3) var(--wf-space-4);
+            border-inline-start: var(--wf-rail) solid var(--wf-signal-go);
+            background: color-mix(in srgb, var(--wf-signal-go) 8%, var(--wf-surface));
+            color: var(--wf-ink);
+        }
+
+        .status-message[role="alert"] {
+            border-inline-start-color: var(--wf-signal-stop);
+            background: color-mix(in srgb, var(--wf-signal-stop) 8%, var(--wf-surface));
         }
 
         /* Closing the desk early is an operational act, not configuration, so
@@ -3055,29 +3095,33 @@
             margin: 6px 0 0;
         }
 
+        /* State is a dot and a word (D11), the mark .wf-queue-state already
+           uses. Brand never means a state; no data-status rests. */
         .readiness-status {
-            border: 1px solid var(--border);
-            border-radius: 999px;
             display: inline-flex;
             align-items: center;
-            min-height: 30px;
-            padding: 0 10px;
-            color: var(--muted);
+            gap: 6px;
+            color: var(--wf-ink);
             font-size: var(--wf-text-small);
-            font-weight: 600;
+            font-weight: 500;
             white-space: nowrap;
         }
 
-        .readiness-status[data-status="ready"] {
-            background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-            border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
-            color: var(--accent-strong);
+        .readiness-status::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            flex: none;
+            border-radius: var(--wf-radius-full);
+            background: var(--wf-signal-rest);
         }
 
-        .readiness-status[data-status="attention"] {
-            background: color-mix(in srgb, var(--danger) 8%, var(--surface));
-            border-color: color-mix(in srgb, var(--danger) 36%, var(--border));
-            color: var(--danger);
+        .readiness-status[data-status="ready"]::before {
+            background: var(--wf-signal-go);
+        }
+
+        .readiness-status[data-status="attention"]::before {
+            background: var(--wf-signal-stop);
         }
 
         .break-glass-banner,
@@ -3091,10 +3135,8 @@
             color: var(--danger);
         }
 
-        .readiness-status[data-status="manual"] {
-            background: color-mix(in srgb, var(--wf-signal-hold) 14%, var(--wf-surface));
-            border-color: color-mix(in srgb, var(--wf-signal-hold) 45%, var(--wf-rule));
-            color: color-mix(in srgb, var(--wf-signal-hold) 72%, var(--wf-ink));
+        .readiness-status[data-status="manual"]::before {
+            background: var(--wf-signal-hold);
         }
 
         .readiness-action {
@@ -3183,13 +3225,12 @@
         /* A credential shown exactly once. Every other notice on a page is
            explanation and stays muted; this one is the reader's only chance to
            copy a secret, so it takes the hold signal and full-strength text.
-           Inset with its own radius, so the tint does not paint across the
-           rounded corners of the section it closes. */
+           The same rail block as the other feedback (D04), inset to the card's
+           own padding. */
         .notice-copy[data-state="warning"] {
             margin: var(--wf-space-5);
-            padding: 16px;
-            border: 1px solid color-mix(in srgb, var(--wf-signal-hold) 45%, var(--wf-rule));
-            border-radius: 6px;
+            padding: var(--wf-space-3) var(--wf-space-4);
+            border-inline-start: var(--wf-rail) solid var(--wf-signal-hold);
             background: color-mix(in srgb, var(--wf-signal-hold) 14%, var(--wf-surface));
             color: var(--text);
         }
