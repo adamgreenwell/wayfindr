@@ -91,3 +91,30 @@ test('an operator failure is announced assertively, not politely', function (): 
     expect($html)->toContain('role="alert"')
         ->and($html)->not->toContain('role="status"');
 });
+
+test('a settings page leaves its flash to the layout', function (string $route, string $key, string $role): void {
+    $operator = operatorConsoleUser();
+
+    // Mail, agent copilot, storage, scanning and backups were the five pages
+    // that rendered a flash before the layout grew its region, and they kept
+    // their own beside it. Theirs carried no role, so a failed mail test was
+    // printed twice: once as an alert, and once as an ordinary flash that the
+    // stylesheet draws as a confirmation.
+    $html = (string) $this->actingAs($operator)
+        ->withSession([$key => 'operator.readiness.confirmation.saved'])
+        ->get(route($route))
+        ->assertOk()
+        ->getContent();
+
+    expect(substr_count($html, 'class="status-message"'))->toBe(1)
+        ->and($html)->toContain('<p class="status-message" role="'.$role.'">');
+})->with([
+    'operator.settings.mail.edit',
+    'operator.settings.ai.edit',
+    'operator.settings.storage.edit',
+    'operator.settings.scanning.edit',
+    'operator.settings.backups.edit',
+])->with([
+    'a confirmation' => ['status', 'status'],
+    'a failure' => ['error', 'alert'],
+]);

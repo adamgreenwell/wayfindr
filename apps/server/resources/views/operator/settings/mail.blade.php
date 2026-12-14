@@ -6,12 +6,6 @@
         :title="__('operator.mail.title')"
         :subtitle="__('operator.mail.subtitle')" />
 
-    @foreach (['status', 'error'] as $feedbackType)
-        @if ($feedback = session($feedbackType))
-            <p class="status-message"><x-operator-feedback :feedback="$feedback" /></p>
-        @endif
-    @endforeach
-
     <section class="section" aria-labelledby="mail-config-heading">
         <div class="section-header">
             <h2 id="mail-config-heading">{{ __('operator.mail.heading') }}</h2>

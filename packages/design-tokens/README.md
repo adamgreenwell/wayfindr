@@ -55,7 +55,7 @@ check enforces that they match this file — the same way a lockfile is enforced
 | `font` | The three IBM Plex stacks. |
 | `text` | Type sizes named by role, not by size. |
 | `space` | A 4px base scale. Queue density depends on the low end staying small. |
-| `structure` | Radii, border and rail widths, minimum row height. |
+| `structure` | Radii, border and rail widths, minimum row height, and the two control heights: `control-compact` for toolbars and filters, `control-form` for forms. |
 
 A token with no `dark` value resolves to its `light` value in both themes, and
 the generator omits it from the dark blocks — so the dark blocks show only what

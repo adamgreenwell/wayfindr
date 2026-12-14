@@ -138,6 +138,7 @@
             --wf-muted: #63676A;
             --wf-rule: #DCDCD6;
             --wf-rule-firm: #C4C4BD;
+            --wf-rule-control: #85898C;
             --wf-brand: var(--wf-brand-configured,#0D6F68);
             --wf-signal-rest: #8C9194;
             --wf-signal-go: #1E7A4C;
@@ -172,6 +173,8 @@
             --wf-border: 1px;
             --wf-rail: 3px;
             --wf-row-min: 34px;
+            --wf-control-compact: 32px;
+            --wf-control-form: 40px;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -184,6 +187,7 @@
                 --wf-muted: #9BA0A3;
                 --wf-rule: #2E3134;
                 --wf-rule-firm: #3D4145;
+                --wf-rule-control: #6E7377;
                 --wf-brand: var(--wf-brand-configured-dark,#3FA69D);
                 --wf-signal-rest: #7E8386;
                 --wf-signal-go: #4CA97A;
@@ -207,6 +211,7 @@
             --wf-muted: #9BA0A3;
             --wf-rule: #2E3134;
             --wf-rule-firm: #3D4145;
+            --wf-rule-control: #6E7377;
             --wf-brand: var(--wf-brand-configured-dark,#3FA69D);
             --wf-signal-rest: #7E8386;
             --wf-signal-go: #4CA97A;
@@ -418,7 +423,7 @@
             display: flex;
             gap: 1px;
             margin: 0 var(--wf-space-3);
-            border: var(--wf-border) solid var(--wf-rule);
+            border: var(--wf-border) solid var(--wf-rule-control);
             border-radius: var(--wf-radius);
             overflow: hidden;
         }
@@ -483,7 +488,7 @@
         .wf-signout button {
             width: 100%;
             appearance: none;
-            border: var(--wf-border) solid var(--wf-rule);
+            border: var(--wf-border) solid var(--wf-rule-control);
             border-radius: var(--wf-radius);
             background: transparent;
             color: var(--wf-muted);
@@ -495,7 +500,7 @@
 
         .wf-signout button:hover {
             color: var(--wf-ink);
-            border-color: var(--wf-rule-firm);
+            border-color: var(--wf-ink);
         }
 
         .wf-main {
@@ -555,11 +560,13 @@
         .wf-topbar-search input {
             width: 232px;
             max-width: 40vw;
-            border: var(--wf-border) solid var(--wf-rule);
+            border: var(--wf-border) solid var(--wf-rule-control);
             border-radius: var(--wf-radius);
             background: var(--wf-paper);
             color: var(--wf-ink);
-            padding: 5px var(--wf-space-2);
+            min-height: var(--wf-control-compact);
+            padding: calc((var(--wf-control-compact) - 1.5em - 2 * var(--wf-border)) / 2) var(--wf-space-2);
+            line-height: 1.5;
             font-size: var(--wf-text-small);
         }
 
@@ -570,25 +577,26 @@
 
         .wf-topbar-search button {
             appearance: none;
-            border: var(--wf-border) solid var(--wf-rule);
+            border: var(--wf-border) solid var(--wf-rule-control);
             border-radius: var(--wf-radius);
             background: transparent;
             color: var(--wf-muted);
             font-size: var(--wf-text-small);
             font-weight: 500;
-            padding: 5px var(--wf-space-3);
+            min-height: var(--wf-control-compact);
+            padding: 0 var(--wf-space-3);
             cursor: pointer;
         }
 
         .wf-topbar-search button:hover {
             color: var(--wf-ink);
-            border-color: var(--wf-rule-firm);
+            border-color: var(--wf-ink);
         }
 
         .wf-command-trigger,
         .wf-command-dismiss {
             appearance: none;
-            border: var(--wf-border) solid var(--wf-rule);
+            border: var(--wf-border) solid var(--wf-rule-control);
             border-radius: var(--wf-radius);
             background: transparent;
             color: var(--wf-muted);
@@ -611,7 +619,7 @@
         .wf-command-dismiss:hover,
         .wf-command-dismiss:focus-visible {
             color: var(--wf-ink);
-            border-color: var(--wf-rule-firm);
+            border-color: var(--wf-ink);
         }
 
         .wf-command-trigger:focus-visible,
@@ -624,7 +632,7 @@
         .wf-command-item kbd,
         .wf-shortcut-row kbd {
             border: var(--wf-border) solid var(--wf-rule-firm);
-            border-radius: 3px;
+            border-radius: var(--wf-radius);
             background: var(--wf-surface-2);
             color: var(--wf-muted);
             padding: 1px 5px;
@@ -640,7 +648,7 @@
             padding: 0;
             overflow: hidden;
             border: var(--wf-border) solid var(--wf-rule-firm);
-            border-radius: calc(var(--wf-radius) * 2);
+            border-radius: var(--wf-radius);
             background: var(--wf-surface);
             color: var(--wf-ink);
             box-shadow: 0 24px 80px rgba(19, 25, 25, 0.24);
@@ -989,11 +997,13 @@
 
         .wf-filter input,
         .wf-filter select {
-            border: var(--wf-border) solid var(--wf-rule);
+            border: var(--wf-border) solid var(--wf-rule-control);
             border-radius: var(--wf-radius);
             background: var(--wf-surface);
             color: var(--wf-ink);
-            padding: 5px 8px;
+            min-height: var(--wf-control-compact);
+            padding: calc((var(--wf-control-compact) - 1.5em - 2 * var(--wf-border)) / 2) var(--wf-space-2);
+            line-height: 1.5;
             font-size: var(--wf-text-small);
         }
 
@@ -1019,7 +1029,7 @@
         }
 
         .wf-filter-actions .button {
-            min-height: 30px;
+            min-height: var(--wf-control-compact);
             padding: 0 12px;
             font-size: var(--wf-text-small);
         }
@@ -1097,10 +1107,10 @@
 
         .wf-bulk-toolbar select {
             background: var(--wf-surface);
-            border: var(--wf-border) solid var(--wf-rule);
+            border: var(--wf-border) solid var(--wf-rule-control);
             border-radius: var(--wf-radius);
             color: var(--wf-ink);
-            min-height: 30px;
+            min-height: var(--wf-control-compact);
             padding: 4px 8px;
         }
 
@@ -1798,9 +1808,9 @@
         .panel {
             width: min(100%, 420px);
             background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 28px;
+            border: var(--wf-border) solid var(--wf-rule-firm);
+            border-radius: var(--wf-radius);
+            padding: var(--wf-space-6);
         }
 
         /* A bare h2 inside .panel matched NO authored rule, so login's "Single
@@ -1824,7 +1834,7 @@
         }
 
         .auth-form > :not(input[type="hidden"], [hidden]) ~ .field {
-            margin-top: 18px;
+            margin-top: var(--wf-space-4);
         }
 
         .auth-form .button.full {
@@ -1893,7 +1903,7 @@
         }
 
         .field {
-            margin-top: 18px;
+            margin-top: var(--wf-space-4);
         }
 
         /* A fieldset groups the radios for assistive technology, but its UA
@@ -1926,9 +1936,11 @@
         .field select,
         .field textarea {
             width: 100%;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 11px 12px;
+            min-height: var(--wf-control-form);
+            border: var(--wf-border) solid var(--wf-rule-control);
+            border-radius: var(--wf-radius);
+            padding: calc((var(--wf-control-form) - 1.5em - 2 * var(--wf-border)) / 2) var(--wf-space-3);
+            line-height: 1.5;
             background: var(--wf-surface);
             color: var(--text);
             /* Below 16px, iOS zooms the page into a focused field. */
@@ -1940,6 +1952,18 @@
             resize: vertical;
         }
 
+        /* Text controls set their height twice on purpose: the padding
+           centres a 1.5 line and min-height holds a <select>, which draws its
+           own. A checkbox or radio would be stretched, so those opt out. */
+        .field input[type="checkbox"],
+        .field input[type="radio"],
+        .meta-item input[type="checkbox"],
+        .meta-item input[type="radio"],
+        .compact-form input[type="checkbox"],
+        .compact-form input[type="radio"] {
+            min-height: 0;
+        }
+
         .field input:focus,
         .field select:focus,
         .field textarea:focus {
@@ -1947,10 +1971,31 @@
             border-color: var(--accent);
         }
 
+        /* Feedback is a tinted block with a signal rail on its leading edge
+           (D04). The rail and tint carry the signal; the words stay ink. */
         .field-error {
-            margin: 6px 0 0;
-            color: var(--danger);
+            margin: var(--wf-space-2) 0 0;
+            padding: var(--wf-space-2) var(--wf-space-3);
+            border-inline-start: var(--wf-rail) solid var(--wf-signal-stop);
+            background: color-mix(in srgb, var(--wf-signal-stop) 8%, var(--wf-surface));
+            color: var(--wf-ink);
             font-size: var(--wf-text-ui);
+        }
+
+        /* A 2px stop edge: the border plus an inset shadow, so the box does
+           not grow. Focus keeps the stop colour. */
+        .field :is(input, select, textarea)[aria-invalid="true"],
+        .meta-item :is(input, select, textarea)[aria-invalid="true"],
+        .compact-form :is(input, select)[aria-invalid="true"] {
+            border-color: var(--wf-signal-stop);
+            box-shadow: inset 0 0 0 var(--wf-border) var(--wf-signal-stop);
+        }
+
+        .field :is(input, select, textarea)[aria-invalid="true"]:focus,
+        .meta-item :is(input, select, textarea)[aria-invalid="true"]:focus,
+        .compact-form :is(input, select)[aria-invalid="true"]:focus {
+            border-color: var(--wf-signal-stop);
+            outline-color: color-mix(in srgb, var(--wf-signal-stop) 22%, transparent);
         }
 
         .sr-only {
@@ -2008,9 +2053,9 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-height: 42px;
-            border: 1px solid transparent;
-            border-radius: 6px;
+            min-height: var(--wf-control-form);
+            border: var(--wf-border) solid transparent;
+            border-radius: var(--wf-radius);
             padding: 0 16px;
             background: var(--wf-ink);
             color: var(--wf-ink-invert);
@@ -2026,7 +2071,7 @@
         .button.secondary {
             background: transparent;
             color: var(--text);
-            border-color: var(--border);
+            border-color: var(--wf-rule-control);
         }
 
         .button.secondary:hover {
@@ -2053,7 +2098,7 @@
 
         .button.full {
             width: 100%;
-            margin-top: 22px;
+            margin-top: var(--wf-space-5);
         }
 
         /* The pager (resources/views/vendor/pagination/tailwind.blade.php)
@@ -2064,7 +2109,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px 16px;
-            padding: 16px 20px;
+            padding: 16px var(--wf-space-5);
             border-top: 1px solid var(--border);
         }
 
@@ -2093,11 +2138,11 @@
             align-items: center;
             justify-content: center;
             gap: 4px;
-            min-width: 36px;
-            min-height: 36px;
+            min-width: var(--wf-control-compact);
+            min-height: var(--wf-control-compact);
             padding: 0 10px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
+            border: var(--wf-border) solid var(--wf-rule-control);
+            border-radius: var(--wf-radius);
             color: var(--text);
             font-size: var(--wf-text-ui);
             font-weight: 600;
@@ -2144,21 +2189,31 @@
             }
         }
 
+        /* An action is .text-link; a title that opens its own record is ink,
+           as in .wf-queue-subject (D33). Links in running text keep the
+           underline: brand is 2.96:1 against ink. */
         .text-link {
-            color: var(--accent-strong);
+            color: var(--wf-brand);
             font-weight: 600;
             text-decoration: none;
         }
 
-        .text-link:hover {
+        td > a:not([class]) {
+            color: var(--wf-ink);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .text-link:hover,
+        td > a:not([class]):hover {
             text-decoration: underline;
         }
 
         .section {
-            margin-top: 28px;
+            margin-top: var(--wf-space-5);
             background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 8px;
+            border: var(--wf-border) solid var(--wf-rule-firm);
+            border-radius: var(--wf-radius);
         }
 
         .section[id] {
@@ -2258,9 +2313,9 @@
             --pair-column-min: 440px;
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(min(var(--pair-column-min), 100%), 1fr));
-            gap: 28px;
+            gap: var(--wf-space-5);
             align-items: start;
-            margin-top: 28px;
+            margin-top: var(--wf-space-5);
         }
 
         /* Visitor intake's radio table is 478px of nowrap content in Italian
@@ -2293,7 +2348,7 @@
             display: flex;
             flex-wrap: wrap;
             gap: 4px;
-            margin-top: 28px;
+            margin-top: var(--wf-space-5);
             border-bottom: 1px solid var(--border);
         }
 
@@ -2329,7 +2384,7 @@
         .tabs__tab:focus-visible {
             outline: 2px solid var(--accent);
             outline-offset: 2px;
-            border-radius: 4px;
+            border-radius: var(--wf-radius);
         }
 
         .tabs__badge {
@@ -2337,7 +2392,7 @@
             font-weight: 600;
             line-height: 1;
             padding: 4px 8px;
-            border-radius: 999px;
+            border-radius: var(--wf-radius);
             background: var(--surface-muted);
             border: 1px solid var(--border);
             color: var(--muted);
@@ -2356,7 +2411,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            padding: 18px 20px;
+            padding: var(--wf-space-4) var(--wf-space-5);
             border-bottom: 1px solid var(--border);
         }
 
@@ -2409,7 +2464,7 @@
         .section-item-body {
             display: grid;
             gap: 14px;
-            padding: 14px 20px 20px;
+            padding: 14px var(--wf-space-5) var(--wf-space-5);
         }
 
         /* Positioned so it is the containing block of what it scrolls. A
@@ -2522,7 +2577,7 @@
 
         th,
         td {
-            padding: 14px 20px;
+            padding: 14px var(--wf-space-5);
             border-bottom: 1px solid var(--border);
             text-align: left;
             white-space: nowrap;
@@ -2598,14 +2653,23 @@
         }
 
         .empty {
-            padding: 20px;
+            padding: var(--wf-space-5);
             color: var(--muted);
         }
 
+        /* The same block for a flash. Go, unless role="alert" says it is a
+           failure. */
         .status-message {
-            margin: 20px 0 0;
-            color: var(--accent-strong);
-            font-weight: 600;
+            margin: var(--wf-space-5) 0 0;
+            padding: var(--wf-space-3) var(--wf-space-4);
+            border-inline-start: var(--wf-rail) solid var(--wf-signal-go);
+            background: color-mix(in srgb, var(--wf-signal-go) 8%, var(--wf-surface));
+            color: var(--wf-ink);
+        }
+
+        .status-message[role="alert"] {
+            border-inline-start-color: var(--wf-signal-stop);
+            background: color-mix(in srgb, var(--wf-signal-stop) 8%, var(--wf-surface));
         }
 
         /* Closing the desk early is an operational act, not configuration, so
@@ -2616,7 +2680,7 @@
             flex-wrap: wrap;
             align-items: center;
             gap: 12px 16px;
-            padding: 16px 20px;
+            padding: 16px var(--wf-space-5);
             border-bottom: 1px solid var(--wf-border);
         }
 
@@ -2635,7 +2699,7 @@
         }
 
         .section-form {
-            padding: 20px;
+            padding: var(--wf-space-5);
         }
 
         /* Hidden CSRF, method and return inputs precede the first field in
@@ -2647,7 +2711,7 @@
         }
 
         .section-form > :not(input[type="hidden"], [hidden]) ~ .field {
-            margin-top: 18px;
+            margin-top: var(--wf-space-4);
         }
 
         .section-form .button {
@@ -2669,7 +2733,7 @@
             margin-top: 24px;
             border: 0;
             border-top: 1px solid var(--border);
-            padding: 20px 0 0;
+            padding: var(--wf-space-5) 0 0;
         }
 
         .automation-builder > legend {
@@ -2685,7 +2749,7 @@
             padding: 16px;
             margin-top: 12px;
             border: 1px solid var(--border);
-            border-radius: 6px;
+            border-radius: var(--wf-radius);
             background: var(--surface-muted);
         }
 
@@ -2708,14 +2772,14 @@
         }
 
         .automation-preview-result {
-            padding: 20px;
+            padding: var(--wf-space-5);
             border-top: 1px solid var(--border);
         }
 
         /* Stands between the page header and the tabs, outside any section,
            so it takes the section rhythm itself. */
         .automation-safety {
-            margin-top: 28px;
+            margin-top: var(--wf-space-5);
         }
 
         .automation-safety p {
@@ -2724,7 +2788,7 @@
 
         .automation-definition-list {
             margin: 8px 0 0;
-            padding-left: 22px;
+            padding-left: var(--wf-space-5);
             white-space: normal;
         }
 
@@ -2753,7 +2817,7 @@
 
         .meta-item {
             background: var(--surface);
-            padding: 16px 20px;
+            padding: 16px var(--wf-space-5);
             box-shadow: 0 0 0 1px var(--border);
         }
 
@@ -2775,13 +2839,13 @@
            before it. A POST form's token and method inputs come first but
            draw nothing, so they do not count. */
         .meta-grid:has(> .field) {
-            gap: 18px 16px;
+            gap: var(--wf-space-4) 16px;
             border-top: 0;
             background: none;
         }
 
         :not(input[type="hidden"]) ~ .meta-grid:has(> .field) {
-            margin-top: 18px;
+            margin-top: var(--wf-space-4);
         }
 
         .meta-grid > .field {
@@ -2807,9 +2871,11 @@
         .meta-item textarea {
             width: 100%;
             margin-top: 8px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 10px 11px;
+            min-height: var(--wf-control-form);
+            border: var(--wf-border) solid var(--wf-rule-control);
+            border-radius: var(--wf-radius);
+            padding: calc((var(--wf-control-form) - 1.5em - 2 * var(--wf-border)) / 2) var(--wf-space-3);
+            line-height: 1.5;
             background: var(--wf-surface);
             color: var(--text);
         }
@@ -2829,7 +2895,7 @@
                 display: grid;
                 gap: 16px;
                 grid-template-columns: minmax(0, 1fr) auto;
-                padding: 18px 20px;
+                padding: var(--wf-space-4) var(--wf-space-5);
                 text-decoration: none;
             }
 
@@ -2845,7 +2911,7 @@
                 border-bottom: 1px solid var(--border);
                 display: grid;
                 gap: 10px;
-                padding-bottom: 18px;
+                padding-bottom: var(--wf-space-4);
             }
 
             .connection-item:last-child {
@@ -2859,7 +2925,7 @@
 
             .connection-item > .connection-sync-status,
             .connection-item > .connection-settings {
-                margin: 0 20px;
+                margin: 0 var(--wf-space-5);
             }
 
             /* Only a row that navigates answers the pointer. The same grid
@@ -2919,15 +2985,17 @@
         .compact-form select {
             width: auto;
             min-width: 120px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 9px 10px;
+            min-height: var(--wf-control-compact);
+            border: var(--wf-border) solid var(--wf-rule-control);
+            border-radius: var(--wf-radius);
+            padding: calc((var(--wf-control-compact) - 1.5em - 2 * var(--wf-border)) / 2) var(--wf-space-2);
+            line-height: 1.5;
             background: var(--wf-surface);
             color: var(--text);
         }
 
         .compact-form .button {
-            min-height: 38px;
+            min-height: var(--wf-control-compact);
         }
 
         .external-issue-retry-form {
@@ -2980,7 +3048,7 @@
                do. Borrows the system's existing label treatment (condensed,
                uppercase, muted) rather than adding an eighth type step. */
             margin: 0;
-            padding: 18px 20px 0;
+            padding: var(--wf-space-4) var(--wf-space-5) 0;
             font-family: var(--wf-font-cond);
             font-size: var(--wf-text-micro);
             font-weight: 600;
@@ -2991,7 +3059,7 @@
 
         .readiness-check {
             border-bottom: 1px solid var(--border);
-            padding: 18px 20px;
+            padding: var(--wf-space-4) var(--wf-space-5);
         }
 
         .readiness-check:last-child {
@@ -3027,29 +3095,33 @@
             margin: 6px 0 0;
         }
 
+        /* State is a dot and a word (D11), the mark .wf-queue-state already
+           uses. Brand never means a state; no data-status rests. */
         .readiness-status {
-            border: 1px solid var(--border);
-            border-radius: 999px;
             display: inline-flex;
             align-items: center;
-            min-height: 30px;
-            padding: 0 10px;
-            color: var(--muted);
+            gap: 6px;
+            color: var(--wf-ink);
             font-size: var(--wf-text-small);
-            font-weight: 600;
+            font-weight: 500;
             white-space: nowrap;
         }
 
-        .readiness-status[data-status="ready"] {
-            background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-            border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
-            color: var(--accent-strong);
+        .readiness-status::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            flex: none;
+            border-radius: var(--wf-radius-full);
+            background: var(--wf-signal-rest);
         }
 
-        .readiness-status[data-status="attention"] {
-            background: color-mix(in srgb, var(--danger) 8%, var(--surface));
-            border-color: color-mix(in srgb, var(--danger) 36%, var(--border));
-            color: var(--danger);
+        .readiness-status[data-status="ready"]::before {
+            background: var(--wf-signal-go);
+        }
+
+        .readiness-status[data-status="attention"]::before {
+            background: var(--wf-signal-stop);
         }
 
         .break-glass-banner,
@@ -3063,10 +3135,8 @@
             color: var(--danger);
         }
 
-        .readiness-status[data-status="manual"] {
-            background: color-mix(in srgb, var(--wf-signal-hold) 14%, var(--wf-surface));
-            border-color: color-mix(in srgb, var(--wf-signal-hold) 45%, var(--wf-rule));
-            color: color-mix(in srgb, var(--wf-signal-hold) 72%, var(--wf-ink));
+        .readiness-status[data-status="manual"]::before {
+            background: var(--wf-signal-hold);
         }
 
         .readiness-action {
@@ -3110,7 +3180,7 @@
         }
 
         .notice-copy {
-            padding: 20px;
+            padding: var(--wf-space-5);
             color: var(--muted);
         }
 
@@ -3131,7 +3201,7 @@
            prose, and the widget's block rhythm: headings at body size, a gap
            after every block. */
         .article-preview {
-            padding: 20px;
+            padding: var(--wf-space-5);
         }
 
         .article-preview h3 {
@@ -3155,13 +3225,12 @@
         /* A credential shown exactly once. Every other notice on a page is
            explanation and stays muted; this one is the reader's only chance to
            copy a secret, so it takes the hold signal and full-strength text.
-           Inset with its own radius, so the tint does not paint across the
-           rounded corners of the section it closes. */
+           The same rail block as the other feedback (D04), inset to the card's
+           own padding. */
         .notice-copy[data-state="warning"] {
-            margin: 20px;
-            padding: 16px;
-            border: 1px solid color-mix(in srgb, var(--wf-signal-hold) 45%, var(--wf-rule));
-            border-radius: 6px;
+            margin: var(--wf-space-5);
+            padding: var(--wf-space-3) var(--wf-space-4);
+            border-inline-start: var(--wf-rail) solid var(--wf-signal-hold);
             background: color-mix(in srgb, var(--wf-signal-hold) 14%, var(--wf-surface));
             color: var(--text);
         }
@@ -3214,7 +3283,7 @@
             display: flex;
             gap: 16px;
             justify-content: space-between;
-            padding: 16px 20px;
+            padding: 16px var(--wf-space-5);
         }
 
         .filter-summary strong {
@@ -3232,13 +3301,13 @@
             align-items: center;
             background: var(--surface-muted);
             border: 1px solid var(--border);
-            border-radius: 999px;
+            border-radius: var(--wf-radius);
             color: var(--text);
             display: inline-flex;
             font-size: var(--wf-text-ui);
             font-weight: 600;
             gap: 8px;
-            min-height: 34px;
+            min-height: var(--wf-control-compact);
             padding: 0 12px;
             text-decoration: none;
             white-space: nowrap;
@@ -3275,7 +3344,7 @@
         code {
             background: var(--surface-muted);
             border: 1px solid var(--border);
-            border-radius: 4px;
+            border-radius: var(--wf-radius);
             color: var(--text);
             padding: 1px var(--wf-space-1);
             font-family: var(--wf-font-mono);
@@ -3304,8 +3373,8 @@
         .support-reference-copy {
             align-items: center;
             background: transparent;
-            border: 1px solid var(--border);
-            border-radius: 6px;
+            border: var(--wf-border) solid var(--wf-rule-control);
+            border-radius: var(--wf-radius);
             color: var(--muted);
             cursor: pointer;
             display: inline-flex;
@@ -3330,7 +3399,7 @@
         .code-block {
             margin: 0;
             overflow-x: auto;
-            padding: 18px 20px;
+            padding: var(--wf-space-4) var(--wf-space-5);
             border-top: 1px solid var(--border);
             background: var(--surface-muted);
             color: var(--text);
@@ -3362,7 +3431,7 @@
             height: 360px;
             overflow: hidden;
             border: 1px solid var(--border);
-            border-radius: 6px;
+            border-radius: var(--wf-radius);
             background: #ffffff;
         }
 
@@ -3381,7 +3450,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            padding: 14px 20px;
+            padding: 14px var(--wf-space-5);
         }
 
         .live-update strong {
@@ -3438,7 +3507,7 @@
 
         .message-card {
             border: var(--wf-border) solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--wf-radius);
             padding: 14px;
         }
 
@@ -3559,7 +3628,7 @@
 
         .message-attachment-image {
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--wf-radius);
             display: block;
             max-height: 240px;
             max-width: 100%;
@@ -3569,7 +3638,7 @@
             align-items: center;
             background: var(--surface-muted);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--wf-radius);
             color: var(--text);
             display: inline-flex;
             font-size: var(--wf-text-ui);
@@ -3615,7 +3684,7 @@
             align-items: center;
             background: var(--surface-muted);
             border: 1px solid var(--border);
-            border-radius: 999px;
+            border-radius: var(--wf-radius);
             color: var(--text);
             display: inline-flex;
             font-size: var(--wf-text-small);
@@ -3665,7 +3734,7 @@
 
         .details-disclosure {
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--wf-radius);
             background: var(--surface-muted);
         }
 
@@ -3727,9 +3796,9 @@
             flex-wrap: wrap;
             gap: 1px;
             overflow: hidden;
-            margin-bottom: 18px;
+            margin-bottom: var(--wf-space-4);
             border: var(--wf-border) solid var(--border);
-            border-radius: 6px;
+            border-radius: var(--wf-radius);
             background: var(--surface);
         }
 
@@ -3743,7 +3812,7 @@
 
         .reply-assist {
             background: var(--surface-muted);
-            padding: 20px;
+            padding: var(--wf-space-5);
         }
 
         .reply-assist h3 {
@@ -3755,7 +3824,7 @@
             margin-top: 14px;
             padding: 14px;
             border: 1px solid var(--border);
-            border-radius: 6px;
+            border-radius: var(--wf-radius);
             background: var(--surface);
         }
 
@@ -3785,7 +3854,7 @@
 
         .timeline-item {
             border-bottom: 1px solid var(--border);
-            padding: 18px 20px;
+            padding: var(--wf-space-4) var(--wf-space-5);
         }
 
         .timeline-item:last-child {
@@ -3804,7 +3873,7 @@
         .timeline-item.agent-message .timeline-content {
             border-color: var(--accent-strong);
             background: color-mix(in srgb, var(--surface-muted) 65%, transparent);
-            border-radius: 0 6px 6px 0;
+            border-radius: 0 var(--wf-radius) var(--wf-radius) 0;
             padding-bottom: 12px;
             padding-top: 12px;
         }

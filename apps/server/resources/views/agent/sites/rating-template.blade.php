@@ -12,9 +12,11 @@
                 .rating-template-input {
                     width: 100%;
                     min-width: 12rem;
-                    border: 1px solid var(--border);
-                    border-radius: 6px;
-                    padding: 8px 10px;
+                    min-height: var(--wf-control-form);
+                    border: var(--wf-border) solid var(--wf-rule-control);
+                    border-radius: var(--wf-radius);
+                    padding: calc((var(--wf-control-form) - 1.5em - 2 * var(--wf-border)) / 2) var(--wf-space-3);
+                    line-height: 1.5;
                     background: var(--wf-surface);
                     color: var(--text);
                     font-size: 1rem;
