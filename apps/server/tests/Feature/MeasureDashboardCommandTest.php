@@ -86,6 +86,15 @@ test('the detail page is the control, and does not grow with the desk', function
     // against 200 failed the guard at 2.3x, which is the guard working. The
     // bytes come from the number of rows rather than what is behind each one.
     //
+    // That chrome has since grown to about 200KB, and the guard was being
+    // spent on it. At 400 conversations the queue was 670,693 bytes against
+    // 223,055: a ratio of 3.007, 764 bytes of chrome away from failing, and
+    // an earlier draft of a stylesheet-only change did fail it without
+    // touching a row. 800 puts 141 open rows on the queue and about 1.01MB on
+    // the wire, a ratio of 4.5, which leaves room for roughly 170KB more
+    // chrome. The lane caps at 200 rows (#837), so past about 1,150
+    // conversations a larger desk buys nothing here.
+    //
     // MESSAGES was cut to one while chasing a PostgreSQL CI job that hung to
     // its 20-minute timeout, and is back at three now that #843 has a
     // mechanism rather than a correlation.
@@ -104,7 +113,7 @@ test('the detail page is the control, and does not grow with the desk', function
     Artisan::call('wayfindr:seed-desk', ['--conversations' => 20, '--messages' => 3, '--fresh' => true]);
     $small = $measure();
 
-    Artisan::call('wayfindr:seed-desk', ['--conversations' => 400, '--messages' => 3, '--fresh' => true]);
+    Artisan::call('wayfindr:seed-desk', ['--conversations' => 800, '--messages' => 3, '--fresh' => true]);
     $large = $measure();
 
     // The queue grew with the data, so the sizes really are different.
